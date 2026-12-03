@@ -3,6 +3,17 @@ import { UserRole } from './enums';
 export interface LoginRequest {
   email: string;
   password: string;
+  /** "Recordar sesión en este equipo": el token dura 30 días y se renueva con el uso. */
+  remember?: boolean;
+}
+
+export interface RefreshSessionRequest {
+  /** Lo que eligió al entrar: decide cuánto dura el token nuevo. */
+  remember: boolean;
+}
+
+export interface RefreshSessionResponse {
+  accessToken: string;
 }
 
 export interface RegisterRequest {

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Icon } from '../ui/Icon';
@@ -37,6 +38,9 @@ export function AdminLogin({ keyInput, keyError, loading, onKeyChange, onSubmit 
             />
             <Button type="submit" fullWidth size="lg" loading={loading} disabled={!keyInput.trim()}>Entrar</Button>
           </form>
+          <p className="mt-4 text-center">
+            <Link to="/login" className="text-label text-soft hover:text-main hover:underline">Volver al inicio de sesión</Link>
+          </p>
         </Card>
       </div>
     </div>

@@ -146,6 +146,10 @@ export function LoginPage() {
                 ¿Olvidaste tu contraseña?
               </Button>
             </div>
+            {/* La app instalada no tiene barra de direcciones: sin este enlace no hay cómo llegar a /admin. */}
+            <p className="mt-2 text-center">
+              <Link to="/admin" className="text-caption text-muted hover:text-soft hover:underline">Administración</Link>
+            </p>
           </section>
         </div>
       </main>

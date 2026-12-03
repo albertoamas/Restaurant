@@ -5,15 +5,20 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { AuthProvider, useAuth } from './auth.context';
 
 const mocks = vi.hoisted(() => ({
-  getMe:      vi.fn(),
-  clearToken: vi.fn(),
+  getMe:        vi.fn(),
+  refresh:      vi.fn(),
+  clearToken:   vi.fn(),
+  setToken:     vi.fn(),
+  needsRenewal: vi.fn(() => false),
 }));
 
-vi.mock('../api/auth.api', () => ({ authApi: { getMe: mocks.getMe, login: vi.fn() } }));
+vi.mock('../api/auth.api', () => ({ authApi: { getMe: mocks.getMe, refresh: mocks.refresh, login: vi.fn() } }));
 vi.mock('../utils/token-storage', () => ({
-  getToken:   () => 'token-guardado',
-  setToken:   vi.fn(),
-  clearToken: mocks.clearToken,
+  getToken:     () => 'token-guardado',
+  setToken:     mocks.setToken,
+  clearToken:   mocks.clearToken,
+  isRemembered: () => true,
+  needsRenewal: mocks.needsRenewal,
 }));
 
 const USER = { id: 'u1', name: 'Cajero', email: 'c@demo.com', role: 'CASHIER', tenantId: 't1', tenantName: 'Demo', branchId: 'b1' };
@@ -87,5 +92,47 @@ describe('AuthProvider — validación de la sesión guardada', () => {
 
     await act(async () => { window.dispatchEvent(new Event('online')); });
     expect(screen.getByText('autenticado')).toBeInTheDocument();
+  });
+});
+
+describe('AuthProvider: renovación de la sesión', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mocks.getMe.mockReset().mockResolvedValue(USER);
+    mocks.refresh.mockReset().mockResolvedValue({ accessToken: 'token-nuevo' });
+    mocks.setToken.mockReset();
+    mocks.needsRenewal.mockReset().mockReturnValue(false);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('con un token reciente no pide otro', async () => {
+    renderAuth();
+    await act(async () => {});
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it('al abrir la app con un token viejo lo renueva y lo guarda recordado', async () => {
+    mocks.needsRenewal.mockReturnValue(true);
+    renderAuth();
+    await act(async () => {});
+    expect(mocks.refresh).toHaveBeenCalledWith(true);
+    expect(mocks.setToken).toHaveBeenCalledWith('token-nuevo', true);
+  });
+
+  it('con la app abierta todo el día, lo renueva en la revisión de cada hora', async () => {
+    renderAuth();
+    await act(async () => {});
+    mocks.needsRenewal.mockReturnValue(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60 * 60 * 1000); });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la renovación falla no cierra la sesión', async () => {
+    mocks.needsRenewal.mockReturnValue(true);
+    mocks.refresh.mockRejectedValue(networkError());
+    renderAuth();
+    await act(async () => {});
+    expect(screen.getByText('autenticado')).toBeInTheDocument();
+    expect(mocks.clearToken).not.toHaveBeenCalled();
   });
 });

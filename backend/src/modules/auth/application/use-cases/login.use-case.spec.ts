@@ -1,5 +1,6 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { REMEMBERED_SESSION_SECONDS } from '../services/session-token';
 import { mock, MockProxy } from 'jest-mock-extended';
 import * as bcrypt from 'bcryptjs';
 import { UserRole, SaasPlan, OrderNumberResetPeriod } from '@pos/shared';
@@ -119,5 +120,15 @@ describe('LoginUseCase', () => {
       branchId: null,
       role:     UserRole.OWNER,
     }));
+  });
+
+  it('sin "Recordar", el token usa la duración configurada (JWT_EXPIRATION)', async () => {
+    await useCase.execute({ email: 'admin@hamburgos.com', password: PASSWORD });
+    expect(jwtService.sign.mock.calls[0]).toHaveLength(1);
+  });
+
+  it('con "Recordar", el token dura 30 días', async () => {
+    await useCase.execute({ email: 'admin@hamburgos.com', password: PASSWORD, remember: true });
+    expect(jwtService.sign.mock.calls[0][1]).toEqual({ expiresIn: REMEMBERED_SESSION_SECONDS });
   });
 });
