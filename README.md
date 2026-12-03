@@ -158,7 +158,7 @@ pnpm --filter frontend typecheck
 
 # Tests
 pnpm --filter backend test                                            # todos
-pnpm --filter backend test -- --testPathPattern="create-order"       # uno específico
+pnpm --filter backend test --testPathPatterns="create-order"       # uno específico
 pnpm --filter frontend test:run                                       # todos
 pnpm --filter frontend test:run -- src/store/cart.store.spec.ts      # uno específico
 
