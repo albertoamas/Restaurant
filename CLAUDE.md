@@ -17,7 +17,7 @@ Socket.IO 4 for real time; JWT via `@nestjs/jwt` + `passport-jwt`.
 
 ```bash
 # First time
-pnpm install && docker-compose up -d
+pnpm install && cp backend/.env.example backend/.env && docker-compose up -d
 pnpm --filter backend prisma:migrate && pnpm --filter backend prisma:generate
 pnpm --filter backend seed          # demo data — NEVER in production (well-known credentials)
 
@@ -32,7 +32,7 @@ pnpm --filter backend lint          # backend only; zero-warning policy
 pnpm test:backend                   # Jest
 pnpm test:frontend                  # Vitest
 pnpm test:e2e                       # Playwright (starts/reuses the dev stack)
-pnpm --filter backend test -- --testPathPattern="create-order"
+pnpm --filter backend test --testPathPatterns="create-order"   # Jest 30: plural flag
 pnpm --filter frontend test:run -- src/store/cart.store.spec.ts
 pnpm test:e2e -- e2e/order-flow.spec.ts
 
@@ -171,10 +171,10 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
     only the increase to the entry; cancelling reverts exactly the ledger entry, never
     `order.total`: an order that never contributed (CORTESIA, created before the raffle) reverts
     nothing. Orders from before that ledger existed have no entry.
-  - The draw happens in a physical urn: the owner types the ticket number that came out
-    (`POST /raffles/:id/winners`), positions are registered last to first, and there is no random
-    draw in the system. It needs the raffle CLOSED (or already DRAWING); each customer wins one
-    prize per raffle.
+  - The draw happens in a physical urn: the system prints one slip per ticket and a per-customer
+    summary, and the owner types the ticket number that came out (`POST /raffles/:id/winners`).
+    Positions are registered last to first, and there is no random draw in the system. It needs
+    the raffle CLOSED (or already DRAWING); each customer wins one prize per raffle.
   - Voiding a winner requires a reason and records who and when; the prize of a position that
     already has an active winner is not editable (the winner keeps the text it was drawn with).
   - Revoking never touches DRAWING/DRAWN raffles; tickets already printed (in the urn) are retired
@@ -182,14 +182,26 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
   - Customers and products are hard-deleted, and their raffle rows cascade or go null: deleting a
     customer with tickets in an unfinished raffle (or any winner row), or a product used by any
     raffle, is refused (409). Deactivate the product instead.
-  - Raffles are drawn in a physical urn: the system prints one slip per ticket and a per-customer
-    summary. `RaffleTicket.printedAt` (null = pending) is the only state; "Imprimir pendientes"
+  - `RaffleTicket.printedAt` (null = pending) is the only state; "Imprimir pendientes"
     prints just the pending ones. Changing it emits `RAFFLE_PRINT_CHANGED` and the screen
     refetches, it keeps no local copy. `delivered`/`delivered_at` are legacy columns, unused, to be
     dropped in a later migration (expand/contract).
   - A raffle can be deleted unless it is ACTIVE (close it first); deletion is permanent.
 - **admin** — `POST /admin/tenants` creates tenant + owner + first branch in one transaction;
   `/admin/tenants/:id/health` is the onboarding checklist (`docs/onboarding-cliente.md`).
+  **Cobros** (YankoSoft's monthly fee): `tenant_billing` (one row per tenant: contact, WhatsApp
+  as digits with country code, custom amount or null = plan price, due day, first billed month)
+  and `tenant_payments` (unique per tenant + month). Debt is computed, never stored:
+  `billingStanding()` (`admin/domain/billing-calendar.ts`) counts every month from the start
+  with no payment; a month is overdue the day after its due date, clamped to the month's last
+  day. Messages go out as `api.whatsapp.com/send` links built in
+  `frontend/src/utils/billing-messages.ts` (the only copy of the four templates). Not `wa.me`:
+  its redirect turns 4-byte emojis into "?" in WhatsApp Desktop. Nothing is sent by the server and nothing suspends on
+  its own: "Suspender y avisar" and reactivating on payment reuse `ToggleTenantActiveUseCase`.
+  Monthly cycle (paid at month end for that month): reminder 9 days before the due date, notice
+  on the due date, suspend the day after; `utils/billing-timeline.ts` derives each tenant's ficha
+  from that. `tenant_billing_messages` logs a message when the admin opens it in WhatsApp or
+  copies it (not proof it was sent). The suspension message charges only overdue months.
 - **auth** — `PATCH /auth/me/password` (Mi cuenta) needs only the JWT and the current password; throttled to 5/min.
   Token lifetime is decided in one place, `signSessionToken()` (`auth/application/services/session-token.ts`).
   The login screen links to `/admin`: the installed PWA has no address bar.
@@ -250,7 +262,7 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
 
 ## Data model
 
-Schema: `backend/prisma/schema.prisma` (23 models). `Plan` is global; everything else hangs off
+Schema: `backend/prisma/schema.prisma` (26 models). `Plan` is global; everything else hangs off
 `Tenant`: users, branches, `BranchOrderSequence`, catalog, orders (+ items, payments), cash
 sessions, expenses (+ items, categories, concepts), customers and raffles (+ prizes, tickets,
 winners, categories, per-customer and per-order spending). Enums are stored as plain strings.
@@ -344,7 +356,9 @@ DB model.
 
 Project skills (`.claude/skills/`, source of truth): `nest-module`, `prisma-change`,
 `realtime-event`, `frontend-data`, `e2e-test`, `verify`. `.agents/skills/` mirrors
-them for Codex / Gemini CLI / Copilot — after editing one, `cp -r .claude/skills/. .agents/skills/`.
+them for Codex / Gemini CLI / Copilot — after editing one, copy only that skill
+(`cp -r .claude/skills/<name> .agents/skills/`); copying the whole folder also drags in the
+third-party skills, which do not belong in the mirror.
 
 Third-party skills are installed with the official CLI and pinned in `skills-lock.json`; never
 edit their files: `npx skills update -p`, `npx skills add <owner/repo> --skill <name> -a claude-code`,

@@ -87,8 +87,68 @@ model Tenant {
   customerRaffleSpending  CustomerRaffleSpending[]
   raffleOrderSpending     RaffleOrderSpending[]
   raffleCategories        RaffleCategory[]
+  billing                 TenantBilling?
+  payments                TenantPayment[]
+  billingMessages         TenantBillingMessage[]
 
   @@map("tenants")
+}
+
+// Cobro de YankoSoft a cada negocio (la mensualidad del sistema). Solo lo usa /admin.
+// Una fila por negocio; sin fila, el negocio figura "sin configurar" en Cobros.
+model TenantBilling {
+  tenantId        String   @id @map("tenant_id")
+  // A quién se le escribe por la mensualidad: no es el teléfono de los tickets.
+  contactName     String?  @map("contact_name") @db.VarChar(100)
+  // Solo dígitos, con código de país (591XXXXXXXX), listo para wa.me.
+  whatsapp        String?  @db.VarChar(20)
+  // null = el precio del plan; un valor = precio especial de este negocio.
+  monthlyAmountBs Decimal? @map("monthly_amount_bs") @db.Decimal(10, 2)
+  // Día del mes en que vence (1 a 31); en meses más cortos vence el último día.
+  dueDay          Int      @default(29) @map("due_day")
+  // Primer mes que se le cobra: los meses sin pago desde acá son deuda.
+  startYear       Int      @map("start_year")
+  startMonth      Int      @map("start_month")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_billing")
+}
+
+// Un pago de mensualidad recibido. Un solo pago por negocio y mes.
+model TenantPayment {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  periodYear  Int      @map("period_year")
+  periodMonth Int      @map("period_month")
+  amountBs    Decimal  @map("amount_bs") @db.Decimal(10, 2)
+  note        String?  @db.VarChar(255)
+  paidAt      DateTime @default(now()) @map("paid_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, periodYear, periodMonth])
+  @@map("tenant_payments")
+}
+
+// Mensaje de cobro que el admin abrió en WhatsApp (o copió). Es lo que la ficha muestra como
+// "enviado": el sistema no sabe si de verdad se mandó, solo que se abrió para mandarlo.
+model TenantBillingMessage {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  // RECORDATORIO | AVISO_SUSPENSION | SUSPENDIDO | RENOVACION
+  type        String   @db.VarChar(30)
+  // Mes del que habla el mensaje; null si no habla de uno.
+  periodYear  Int?     @map("period_year")
+  periodMonth Int?     @map("period_month")
+  sentAt      DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, sentAt])
+  @@map("tenant_billing_messages")
 }
 
 // ─── User ─────────────────────────────────────────────────────

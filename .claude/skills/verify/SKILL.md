@@ -24,7 +24,7 @@ Scope it to what changed: shared-types change → everything; frontend-only chan
 Single files:
 
 ```bash
-pnpm --filter backend test -- --testPathPattern="create-order"
+pnpm --filter backend test --testPathPatterns="create-order"
 pnpm --filter frontend test:run -- src/store/cart.store.spec.ts
 ```
 
