@@ -5,6 +5,7 @@ import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
 import { PlanLimitService } from '../../../plans/application/plan-limit.service';
 import { LoginDto } from '../dto/login.dto';
+import { signSessionToken } from '../services/session-token';
 
 @Injectable()
 export class LoginUseCase {
@@ -37,14 +38,11 @@ export class LoginUseCase {
 
     const plan = await this.planLimitService.getPlan(tenant.plan);
 
-    const payload = {
-      sub: user.id,
-      tenantId: user.tenantId,
-      branchId: user.branchId,
-      role: user.role,
-    };
-
-    const token = this.jwtService.sign(payload);
+    const token = signSessionToken(
+      this.jwtService,
+      { sub: user.id, tenantId: user.tenantId, branchId: user.branchId, role: user.role },
+      dto.remember === true,
+    );
 
     return {
       accessToken: token,

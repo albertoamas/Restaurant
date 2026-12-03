@@ -9,6 +9,7 @@ import { EventsModule } from '../events/events.module';
 import { ActiveSessionService } from './application/services/active-session.service';
 import { GetProfileUseCase } from './application/use-cases/get-profile.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
+import { RefreshSessionUseCase } from './application/use-cases/refresh-session.use-case';
 import { RegisterUseCase } from './application/use-cases/register.use-case';
 import { CreateCashierUseCase } from './application/use-cases/create-cashier.use-case';
 import { ListUsersUseCase } from './application/use-cases/list-users.use-case';
@@ -48,6 +49,7 @@ import { AuthController } from './infrastructure/controllers/auth.controller';
     ActiveSessionService,
     JwtStrategy,
     LoginUseCase,
+    RefreshSessionUseCase,
     RegisterUseCase,
     GetProfileUseCase,
     CreateCashierUseCase,

@@ -191,6 +191,8 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
 - **admin** — `POST /admin/tenants` creates tenant + owner + first branch in one transaction;
   `/admin/tenants/:id/health` is the onboarding checklist (`docs/onboarding-cliente.md`).
 - **auth** — `PATCH /auth/me/password` (Mi cuenta) needs only the JWT and the current password; throttled to 5/min.
+  Token lifetime is decided in one place, `signSessionToken()` (`auth/application/services/session-token.ts`).
+  The login screen links to `/admin`: the installed PWA has no address bar.
 - **catalog** — pagination via `X-Total-Count` header.
 
 ## Frontend
@@ -204,7 +206,11 @@ Data-layer rules: `frontend-data` skill. Visual design: `frontend-design` skill.
   `retry: 1`. The socket is the freshness mechanism; real-time views poll only while it is
   disconnected and invalidate on reconnect. Query keys only from `lib/query-keys.ts`.
 - The socket reconnects indefinitely (1 s → 5 s backoff).
-- JWT in `localStorage['pos_token']`; a 401 clears it and redirects to `/login`. Selected branch in
+- JWT in `localStorage['pos_token']` with "Recordar sesión" (30-day token), otherwise in
+  `sessionStorage` (`JWT_EXPIRATION`, gone when the app closes). The lifetime is the token's own
+  `exp`, never a local timer; `auth.context` renews it via `POST /auth/refresh` once it is 12 h old
+  (on load, hourly, and on returning to the foreground), so a remembered session only ends after
+  30 days unused. A 401 clears it and redirects to `/login`. Selected branch in
   `localStorage['pos_branch']`; an OWNER starts with `null` (auto-selected if there is one branch).
 - Server-controlled flags (`kitchenEnabled`, module flags, `orderNumberResetPeriod`) are **not**
   persisted in `settings.store` — `applyModules()` in `auth.context.tsx` sets them on every login/me.

@@ -21,6 +21,8 @@ import { Roles } from '../../../../common/decorators/roles.decorator';
 import { RequiresModule } from '../../../../common/decorators/module-flags.decorator';
 import { CurrentTenant, CurrentUser, JwtPayload } from '../../../../common/decorators/tenant.decorator';
 import { LoginDto } from '../../application/dto/login.dto';
+import { RefreshSessionDto } from '../../application/dto/refresh-session.dto';
+import { RefreshSessionUseCase } from '../../application/use-cases/refresh-session.use-case';
 import { CreateCashierDto } from '../../application/dto/create-cashier.dto';
 import { ChangePasswordDto } from '../../application/dto/change-password.dto';
 import { GetProfileUseCase } from '../../application/use-cases/get-profile.use-case';
@@ -39,6 +41,7 @@ import { ResetCashierPasswordDto } from '../../application/dto/reset-cashier-pas
 export class AuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase,
+    private readonly refreshSessionUseCase: RefreshSessionUseCase,
     private readonly getProfileUseCase: GetProfileUseCase,
     private readonly createCashierUseCase: CreateCashierUseCase,
     private readonly listUsersUseCase: ListUsersUseCase,
@@ -54,6 +57,14 @@ export class AuthController {
   @Throttle({ global: { ttl: 60000, limit: 10 } })
   login(@Body() dto: LoginDto) {
     return this.loginUseCase.execute(dto);
+  }
+
+  /** Renueva el token mientras la app se usa: una sesión recordada solo vence tras 30 días sin abrirla. */
+  @Post('refresh')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  refresh(@CurrentUser() user: JwtPayload, @Body() dto: RefreshSessionDto) {
+    return this.refreshSessionUseCase.execute(user, dto.remember);
   }
 
   @Get('me')

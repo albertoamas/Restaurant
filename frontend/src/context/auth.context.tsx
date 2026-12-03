@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { authApi } from '../api/auth.api';
 import { useSettingsStore, type ServerConfig } from '../store/settings.store';
-import { getToken, setToken, clearToken } from '../utils/token-storage';
+import { getToken, setToken, clearToken, isRemembered, needsRenewal } from '../utils/token-storage';
 import type { UserRole, SaasPlan, PlanLimits, OrderNumberResetPeriod } from '@pos/shared';
 
 interface TenantModules {
@@ -60,6 +60,9 @@ export const BRANCH_PINNED_KEY = 'pos_branch_pinned';
 
 /** Reintento de la validación de sesión cuando falla la red o el servidor (no el token). */
 const SESSION_RETRY_MS = 5_000;
+
+/** Cada cuánto se revisa si el token pide renovarse, con la app abierta. */
+const RENEWAL_CHECK_MS = 60 * 60 * 1000;
 
 /** El servidor rechazó el token (vencido, usuario inactivo): la sesión ya no sirve. */
 function isSessionRejected(err: unknown): boolean {
@@ -149,6 +152,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [applyUser]);
 
+  // Renovar el token mientras se usa la app: al validar la sesión, cada hora y al volver a
+  // primer plano (en el iPhone los temporizadores se pausan con la app en segundo plano).
+  // Así una sesión recordada solo vence tras 30 días sin abrir la app. Si falla, no se cierra
+  // nada: el token actual sigue valiendo y se reintenta en la próxima revisión.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    let renewing = false;
+    const renew = () => {
+      const current = getToken();
+      if (renewing || !current || !needsRenewal(current)) return;
+      renewing = true;
+      const remember = isRemembered();
+      authApi.refresh(remember)
+        .then(({ accessToken }) => {
+          // Si cerró sesión mientras tanto, no revivirla.
+          if (getToken() === null) return;
+          setToken(accessToken, remember);
+          setTokenState(accessToken);
+        })
+        .catch(() => {})
+        .finally(() => { renewing = false; });
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') renew(); };
+
+    renew();
+    const timer = setInterval(renew, RENEWAL_CHECK_MS);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [userId]);
+
   const setCurrentBranch = useCallback((id: string | null) => {
     if (id === null) localStorage.removeItem('pos_branch');
     else             localStorage.setItem('pos_branch', id);
@@ -156,7 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string, remember: boolean) => {
-    const res = await authApi.login({ email, password });
+    const res = await authApi.login({ email, password, remember });
     setToken(res.accessToken, remember);
     setTokenState(res.accessToken);
     applyUser(res.user as AuthUser);
