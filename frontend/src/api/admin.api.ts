@@ -1,6 +1,10 @@
 import axios from 'axios';
 import client from './client';
-import type { SaasPlan, PlanDto } from '@pos/shared';
+import type {
+  SaasPlan, PlanDto, TenantBillingDto, TenantPaymentDto, UpdateTenantBillingRequest,
+  RegisterTenantPaymentRequest, RegisterTenantPaymentResponse, TenantBillingHistoryDto,
+  TenantBillingMessageDto, LogBillingMessageRequest,
+} from '@pos/shared';
 
 export interface TenantModules {
   ordersEnabled: boolean;
@@ -68,7 +72,7 @@ export interface TenantHealth {
   ok: boolean;
 }
 
-export type { PlanDto };
+export type { PlanDto, TenantBillingDto, TenantPaymentDto };
 
 export interface CreateTenantPayload {
   businessName: string;
@@ -128,6 +132,28 @@ export const adminApi = {
 
   updateModules: (id: string, modules: Partial<TenantModules>) =>
     guard(client.patch<TenantModules>(`/api/v1/admin/tenants/${id}/modules`, modules, { headers: adminHeaders() }).then((r) => r.data)),
+
+  // ── Cobros ─────────────────────────────────────────────────
+  getBilling: () =>
+    guard(client.get<TenantBillingDto[]>('/api/v1/admin/billing', { headers: adminHeaders() }).then((r) => r.data)),
+
+  updateBilling: (id: string, data: UpdateTenantBillingRequest) =>
+    guard(client.put<TenantBillingDto>(`/api/v1/admin/tenants/${id}/billing`, data, { headers: adminHeaders() }).then((r) => r.data)),
+
+  getPayments: (id: string) =>
+    guard(client.get<TenantPaymentDto[]>(`/api/v1/admin/tenants/${id}/payments`, { headers: adminHeaders() }).then((r) => r.data)),
+
+  registerPayment: (id: string, data: RegisterTenantPaymentRequest) =>
+    guard(client.post<RegisterTenantPaymentResponse>(`/api/v1/admin/tenants/${id}/payments`, data, { headers: adminHeaders() }).then((r) => r.data)),
+
+  getBillingHistory: (id: string) =>
+    guard(client.get<TenantBillingHistoryDto>(`/api/v1/admin/tenants/${id}/billing-history`, { headers: adminHeaders() }).then((r) => r.data)),
+
+  logBillingMessage: (id: string, data: LogBillingMessageRequest) =>
+    guard(client.post<TenantBillingMessageDto>(`/api/v1/admin/tenants/${id}/billing-messages`, data, { headers: adminHeaders() }).then((r) => r.data)),
+
+  deletePayment: (id: string, paymentId: string) =>
+    guard(client.delete<TenantBillingDto>(`/api/v1/admin/tenants/${id}/payments/${paymentId}`, { headers: adminHeaders() }).then((r) => r.data)),
 
   // ── Plans ──────────────────────────────────────────────────
   getPlans: () =>

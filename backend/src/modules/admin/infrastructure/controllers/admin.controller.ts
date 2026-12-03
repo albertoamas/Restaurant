@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -9,6 +10,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -28,6 +30,16 @@ import { UpdatePlanDto } from '../../application/dto/update-plan.dto';
 import { UpdateModulesDto } from '../../application/dto/update-modules.dto';
 import { UpdatePlanLimitsDto } from '../../application/dto/update-plan-limits.dto';
 import { ResetUserPasswordDto } from '../../application/dto/reset-user-password.dto';
+import {
+  LogBillingMessageDto, RegisterTenantPaymentDto, UpdateTenantBillingDto,
+} from '../../application/dto/update-tenant-billing.dto';
+import { LogBillingMessageUseCase } from '../../application/use-cases/log-billing-message.use-case';
+import { GetBillingHistoryUseCase } from '../../application/use-cases/get-billing-history.use-case';
+import { ListBillingUseCase } from '../../application/use-cases/list-billing.use-case';
+import { UpdateTenantBillingUseCase } from '../../application/use-cases/update-tenant-billing.use-case';
+import { ListTenantPaymentsUseCase } from '../../application/use-cases/list-tenant-payments.use-case';
+import { RegisterTenantPaymentUseCase } from '../../application/use-cases/register-tenant-payment.use-case';
+import { DeleteTenantPaymentUseCase } from '../../application/use-cases/delete-tenant-payment.use-case';
 
 @Controller('admin')
 @UseGuards(AdminGuard)
@@ -45,6 +57,13 @@ export class AdminController {
     private readonly registerUseCase: RegisterUseCase,
     private readonly resetUserPasswordAdminUseCase: ResetUserPasswordAdminUseCase,
     private readonly getTenantHealthUseCase: GetTenantHealthUseCase,
+    private readonly listBillingUseCase: ListBillingUseCase,
+    private readonly updateTenantBillingUseCase: UpdateTenantBillingUseCase,
+    private readonly listTenantPaymentsUseCase: ListTenantPaymentsUseCase,
+    private readonly registerTenantPaymentUseCase: RegisterTenantPaymentUseCase,
+    private readonly deleteTenantPaymentUseCase: DeleteTenantPaymentUseCase,
+    private readonly logBillingMessageUseCase: LogBillingMessageUseCase,
+    private readonly getBillingHistoryUseCase: GetBillingHistoryUseCase,
   ) {}
 
   @Get('ping')
@@ -99,6 +118,62 @@ export class AdminController {
   ) {
     const result = await this.updateTenantModulesUseCase.execute(id, dto);
     this.logger.log(`updateModules tenantId=${id} ${JSON.stringify(dto)}`);
+    return result;
+  }
+
+  // ── Cobros (mensualidad de YankoSoft) ───────────────────────
+
+  @Get('billing')
+  listBilling() {
+    return this.listBillingUseCase.execute();
+  }
+
+  @Put('tenants/:id/billing')
+  updateTenantBilling(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTenantBillingDto,
+  ) {
+    return this.updateTenantBillingUseCase.execute(id, dto);
+  }
+
+  @Get('tenants/:id/billing-history')
+  getBillingHistory(@Param('id', ParseUUIDPipe) id: string) {
+    return this.getBillingHistoryUseCase.execute(id);
+  }
+
+  @Post('tenants/:id/billing-messages')
+  logBillingMessage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LogBillingMessageDto,
+  ) {
+    return this.logBillingMessageUseCase.execute(id, dto);
+  }
+
+  @Get('tenants/:id/payments')
+  listTenantPayments(@Param('id', ParseUUIDPipe) id: string) {
+    return this.listTenantPaymentsUseCase.execute(id);
+  }
+
+  @Post('tenants/:id/payments')
+  async registerTenantPayment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RegisterTenantPaymentDto,
+  ) {
+    const result = await this.registerTenantPaymentUseCase.execute(id, dto);
+    this.logger.log(
+      `registerTenantPayment tenantId=${id} period=${dto.periodYear}-${dto.periodMonth} ` +
+      `amountBs=${dto.amountBs} reactivated=${result.reactivated}`,
+    );
+    return result;
+  }
+
+  @Delete('tenants/:id/payments/:paymentId')
+  async deleteTenantPayment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+  ) {
+    const result = await this.deleteTenantPaymentUseCase.execute(id, paymentId);
+    this.logger.log(`deleteTenantPayment tenantId=${id} paymentId=${paymentId}`);
     return result;
   }
 

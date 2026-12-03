@@ -15,6 +15,15 @@ import { ListPlansUseCase } from './application/use-cases/list-plans.use-case';
 import { UpdatePlanLimitsUseCase } from './application/use-cases/update-plan-limits.use-case';
 import { ResetUserPasswordAdminUseCase } from './application/use-cases/reset-user-password-admin.use-case';
 import { GetTenantHealthUseCase } from './application/use-cases/get-tenant-health.use-case';
+import { ListBillingUseCase } from './application/use-cases/list-billing.use-case';
+import { UpdateTenantBillingUseCase } from './application/use-cases/update-tenant-billing.use-case';
+import { ListTenantPaymentsUseCase } from './application/use-cases/list-tenant-payments.use-case';
+import { RegisterTenantPaymentUseCase } from './application/use-cases/register-tenant-payment.use-case';
+import { DeleteTenantPaymentUseCase } from './application/use-cases/delete-tenant-payment.use-case';
+import { LogBillingMessageUseCase } from './application/use-cases/log-billing-message.use-case';
+import { GetBillingHistoryUseCase } from './application/use-cases/get-billing-history.use-case';
+import { BILLING_REPOSITORY_PORT } from './domain/ports/billing-repository.port';
+import { BillingRepository } from './infrastructure/persistence/billing.repository';
 
 @Module({
   imports: [TenantModule, AuthModule, PlansModule, EventsModule, BranchModule, CatalogModule, UploadModule],
@@ -28,6 +37,14 @@ import { GetTenantHealthUseCase } from './application/use-cases/get-tenant-healt
     UpdatePlanLimitsUseCase,
     ResetUserPasswordAdminUseCase,
     GetTenantHealthUseCase,
+    { provide: BILLING_REPOSITORY_PORT, useClass: BillingRepository },
+    ListBillingUseCase,
+    UpdateTenantBillingUseCase,
+    ListTenantPaymentsUseCase,
+    RegisterTenantPaymentUseCase,
+    DeleteTenantPaymentUseCase,
+    LogBillingMessageUseCase,
+    GetBillingHistoryUseCase,
   ],
 })
 export class AdminModule {}

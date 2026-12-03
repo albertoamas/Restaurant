@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { isUnlimited } from '@pos/shared';
-import { ADMIN_KEY_INVALID_EVENT, adminApi, type CreateTenantPayload, type PlanDto, type TenantRow } from '../api/admin.api';
+import {
+  ADMIN_KEY_INVALID_EVENT, adminApi, type CreateTenantPayload, type PlanDto, type TenantBillingDto, type TenantRow,
+} from '../api/admin.api';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
@@ -12,6 +14,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { Skeleton } from '../components/ui/Skeleton';
 import { AdminLogin } from '../components/admin/AdminLogin';
 import { PlansSection } from '../components/admin/PlansSection';
+import { BillingSection } from '../components/admin/BillingSection';
 import { TenantFormModal } from '../components/admin/TenantFormModal';
 import { TenantSheet } from '../components/admin/TenantSheet';
 import { PlanBadge } from '../components/admin/PlanBadge';
@@ -21,7 +24,7 @@ import { BrandLogo } from '../components/ui/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Avatar } from '../components/ui/Avatar';
 
-type Tab = 'tenants' | 'plans';
+type Tab = 'tenants' | 'billing' | 'plans';
 
 /**
  * Algo a revisar en un negocio, con lo que ya trae la lista (el chequeo completo vive en la
@@ -53,6 +56,9 @@ export function AdminPage() {
   const [creating, setCreating] = useState(false);
   const [toggling, setToggling] = useState<TenantRow | null>(null);
   const [busy, setBusy] = useState(false);
+  // Cobros se pide recién al abrir su pestaña (el panel tiene un límite de 10 pedidos por minuto).
+  const [billing, setBilling] = useState<TenantBillingDto[] | null>(null);
+  const [billingLoading, setBillingLoading] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -69,6 +75,15 @@ export function AdminPage() {
   }, []);
 
   useEffect(() => { if (authenticated) void loadData(); }, [authenticated, loadData]);
+
+  useEffect(() => {
+    if (!authenticated || tab !== 'billing' || billing !== null || billingLoading) return;
+    setBillingLoading(true);
+    adminApi.getBilling()
+      .then(setBilling)
+      .catch((err) => { setTab('tenants'); handleApiError(err, 'No se pudieron cargar los cobros'); })
+      .finally(() => setBillingLoading(false));
+  }, [authenticated, tab, billing, billingLoading]);
 
   // La clave dejó de servir a mitad de sesión: de vuelta al ingreso, con el motivo.
   useEffect(() => {
@@ -102,11 +117,21 @@ export function AdminPage() {
     adminApi.clearKey();
     setAuthenticated(false);
     setTenants([]);
+    setBilling(null);
     setKeyInput('');
   };
 
-  const updateTenant = (id: string, changes: Partial<TenantRow>) =>
+  const updateTenant = (id: string, changes: Partial<TenantRow>) => {
     setTenants((prev) => prev.map((t) => (t.id === id ? { ...t, ...changes } : t)));
+    // Suspender o reactivar desde cualquier pestaña se ve igual en Cobros.
+    if (changes.isActive !== undefined) {
+      const isActive = changes.isActive;
+      setBilling((prev) => prev?.map((b) => (b.tenantId === id ? { ...b, isActive } : b)) ?? null);
+    }
+  };
+
+  const updateBillingRow = (row: TenantBillingDto) =>
+    setBilling((prev) => prev?.map((b) => (b.tenantId === row.tenantId ? row : b)) ?? null);
 
   const updatePlan = (updated: PlanDto) =>
     setPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
@@ -116,6 +141,7 @@ export function AdminPage() {
       await adminApi.createTenant(data);
       toast.success(`${data.businessName} creado`);
       setCreating(false);
+      setBilling(null);
       await loadData();
     } catch (err) {
       handleApiError(err, 'No se pudo crear el negocio');
@@ -178,7 +204,11 @@ export function AdminPage() {
               label="Sección"
               value={tab}
               onChange={setTab}
-              options={[{ value: 'tenants', label: 'Negocios' }, { value: 'plans', label: 'Planes' }]}
+              options={[
+                { value: 'tenants', label: 'Negocios' },
+                { value: 'billing', label: 'Cobros' },
+                { value: 'plans', label: 'Planes' },
+              ]}
             />
             {tab === 'tenants' && (
               <Button onClick={() => setCreating(true)}>
@@ -189,7 +219,14 @@ export function AdminPage() {
           </div>
         </div>
 
-        {tab === 'plans' ? (
+        {tab === 'billing' ? (
+          <BillingSection
+            rows={billing}
+            loading={billingLoading}
+            onRowChange={updateBillingRow}
+            onActiveChange={(id, isActive) => updateTenant(id, { isActive })}
+          />
+        ) : tab === 'plans' ? (
           loading ? <div className="grid gap-4 md:grid-cols-3"><Skeleton variant="card" /><Skeleton variant="card" /><Skeleton variant="card" /></div>
             : <PlansSection plans={plans} onUpdate={updatePlan} />
         ) : (
