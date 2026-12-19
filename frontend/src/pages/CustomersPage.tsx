@@ -70,11 +70,10 @@ export function CustomersPage() {
   useEffect(() => { setQ(q); }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [selected, setSelected] = useState<CustomerStatsDto | null>(null);
-  const [form, setForm]         = useState<{ open: boolean; customer: CustomerStatsDto | null }>({ open: false, customer: null });
+  const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<CustomerStatsDto | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
-  const periodLabel = filters.period === 'all' ? 'En todo el historial' : `Del período: ${filters.rangeLabel}`;
   const sortValue = SORTS.find((s) => s.by === sortBy && s.dir === sortDir)?.value ?? '';
 
   const handleDelete = async () => {
@@ -98,7 +97,7 @@ export function CustomersPage() {
         title="Clientes"
         description="Lo gastado y las compras de cada cliente son del período elegido."
         actions={
-          <Button onClick={() => setForm({ open: true, customer: null })}>
+          <Button onClick={() => setCreating(true)}>
             <Icon name="plus" size={18} />
             Nuevo cliente
           </Button>
@@ -144,7 +143,7 @@ export function CustomersPage() {
           icon="users"
           title={q ? `Ningún cliente con "${q}"` : 'Todavía no tienes clientes'}
           description={q ? 'Prueba con otro nombre o teléfono.' : 'Los clientes se crean aquí o al cobrar en el punto de venta.'}
-          action={!q ? <Button onClick={() => setForm({ open: true, customer: null })}>Crear el primero</Button> : undefined}
+          action={!q ? <Button onClick={() => setCreating(true)}>Crear el primero</Button> : undefined}
         />
       ) : (
         <section className="overflow-hidden rounded-card border border-line bg-surface-card shadow-raised">
@@ -220,15 +219,14 @@ export function CustomersPage() {
       {selected && (
         <CustomerSheet
           customer={selected}
-          periodLabel={periodLabel}
           onClose={() => setSelected(null)}
-          onEdit={() => { setForm({ open: true, customer: selected }); setSelected(null); }}
+          onSaved={(updated) => { setSelected((s) => (s ? { ...s, ...updated } : s)); reload(); }}
           onDelete={() => { setDeleting(selected); setSelected(null); }}
         />
       )}
 
-      {form.open && (
-        <CustomerFormModal customer={form.customer} onClose={() => setForm({ open: false, customer: null })} onSaved={reload} />
+      {creating && (
+        <CustomerFormModal onClose={() => setCreating(false)} onSaved={reload} />
       )}
 
       <ConfirmModal

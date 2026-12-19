@@ -10,6 +10,8 @@ interface ModalProps {
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full' | '2xl' | '3xl' | '4xl';
   variant?: 'dialog' | 'drawer';
+  /** Franja fija bajo el título (por ejemplo, pestañas): no se desplaza con el contenido. */
+  subheader?: ReactNode;
 }
 
 const FOCUSABLE =
@@ -73,6 +75,7 @@ export function Modal({
   footer,
   size = 'md',
   variant = 'dialog',
+  subheader,
 }: ModalProps) {
   const titleId = useId();
   const { dialogRef, onKeyDown } = useDialogBehavior(isOpen, onClose);
@@ -115,8 +118,8 @@ export function Modal({
           <div className="w-10 h-1 bg-line-strong rounded-full" />
         </div>
         {title && (
-          <div className="flex items-center justify-between gap-3 pl-6 pr-3 py-3 sm:py-4 border-b border-line shrink-0">
-            <h2 id={titleId} className="text-heading font-semibold text-main font-heading">{title}</h2>
+          <div className={`flex items-center justify-between gap-3 pl-6 pr-3 py-3 sm:py-4 shrink-0 ${subheader ? '' : 'border-b border-line'}`}>
+            <h2 id={titleId} className="min-w-0 flex-1 truncate text-heading font-semibold text-main font-heading">{title}</h2>
             <button
               type="button"
               onClick={onClose}
@@ -127,6 +130,7 @@ export function Modal({
             </button>
           </div>
         )}
+        {subheader && <div className="px-4 shrink-0">{subheader}</div>}
         <div data-modal-body className="px-6 py-5 overflow-y-auto min-h-0 flex-1">{children}</div>
         {footer && (
           <div className="px-6 py-4 border-t border-line shrink-0">{footer}</div>
