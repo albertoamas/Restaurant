@@ -1,6 +1,6 @@
-# YankoPOS — Sistema de Punto de Venta SaaS para Restaurantes y Locales
+# YankoPOS: Sistema de Punto de Venta SaaS para Restaurantes y Locales
 
-Plataforma multi-tenant de punto de venta diseñada para restaurantes, cafeterías, hamburgueserías y cualquier negocio de comida. Cada local tiene su propio entorno aislado. Gestiona pedidos, caja, reportes, productos, clientes y sorteos — todo en tiempo real, desde cualquier dispositivo.
+Plataforma multiempresa de punto de venta diseñada para restaurantes, cafeterías, hamburgueserías y cualquier negocio de comida. Cada local tiene su propio entorno aislado. Gestiona pedidos, caja, reportes, productos, clientes y sorteos, todo en tiempo real, desde cualquier dispositivo.
 
 ---
 
@@ -91,7 +91,7 @@ pnpm install
 # 2. Configurar variables de entorno (obligatorio antes de continuar)
 cp backend/.env.example backend/.env
 # En Windows CMD: copy backend\.env.example backend\.env
-# Los valores por defecto sirven para desarrollo local — ajusta JWT_SECRET si quieres mayor seguridad
+# Los valores por defecto sirven para desarrollo local: ajusta JWT_SECRET si quieres mayor seguridad
 
 # 3. Levantar la base de datos
 docker-compose up -d
@@ -185,7 +185,7 @@ pnpm build
 └── docker-compose.yml
 ```
 
-### Backend — Hexagonal por módulo
+### Backend: Hexagonal por módulo
 
 Cada módulo en `backend/src/modules/` sigue la misma estructura:
 
@@ -209,7 +209,7 @@ Base de datos compartida, esquema compartido. Todas las tablas tienen `tenant_id
 
 Los cajeros tienen `branchId` en el JWT. Los owners tienen `branchId: null` y lo pasan en el request.
 
-### Frontend — Capas
+### Frontend: Capas
 
 ```
 api/        Funciones Axios por recurso (sin estado)
@@ -273,7 +273,7 @@ Las migraciones se aplican automáticamente al iniciar el contenedor (`prisma mi
 # Cron recomendado: 0 3 * * * /opt/pos/scripts/backup-db.sh
 ```
 
-TLS mediante Cloudflare (modo "Full"). Los uploads (`/uploads/<uuid>.<ext>`) son públicamente accesibles — úsalos solo para imágenes de productos y logos.
+TLS mediante Cloudflare (modo "Full"). Los uploads (`/uploads/<uuid>.<ext>`) son públicamente accesibles: úsalos solo para imágenes de productos y logos.
 
 ---
 
@@ -282,4 +282,4 @@ TLS mediante Cloudflare (modo "Full"). Los uploads (`/uploads/<uuid>.<ext>`) son
 - **`prisma migrate dev` se cuelga**: aplica el SQL manualmente con `docker exec pos-postgres psql -U pos_user -d pos_db -c "..."` y registra con `npx prisma migrate resolve --applied <name>` desde `backend/`.
 - **`prisma generate` da EPERM**: el binario está bloqueado mientras el backend corre. Para el backend, genera y reinicia.
 - **pnpm build scripts**: después de `pnpm add`, verifica en `pnpm-workspace.yaml` que las dependencias nativas necesarias sigan permitidas en `onlyBuiltDependencies`.
-- **Tipos de columna en SQL de migración escrito a mano**: todos los ids del schema son `String @id @default(uuid())` en Prisma — ningún modelo usa `@db.Uuid`, así que en Postgres son `TEXT`, no `UUID` nativo. Escribir `id`, `tenant_id` o una FK como `UUID` en `migration.sql` rompe la constraint (`incompatible types: uuid and text`). Si escribís SQL a mano, copiá el tipo de una migración existente (ej. `expense_categories`) en vez de asumirlo.
+- **Tipos de columna en SQL de migración escrito a mano**: todos los ids del schema son `String @id @default(uuid())` en Prisma: ningún modelo usa `@db.Uuid`, así que en Postgres son `TEXT`, no `UUID` nativo. Escribir `id`, `tenant_id` o una FK como `UUID` en `migration.sql` rompe la constraint (`incompatible types: uuid and text`). Si escribís SQL a mano, copiá el tipo de una migración existente (ej. `expense_categories`) en vez de asumirlo.
