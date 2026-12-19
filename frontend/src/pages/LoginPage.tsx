@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link } from 'react-router';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/auth.context';

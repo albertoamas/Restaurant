@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router';
 import type { RaffleStatus } from '@pos/shared';
 import { useAuth } from '../context/auth.context';
 import { useSettingsStore } from '../store/settings.store';

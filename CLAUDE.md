@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 pnpm workspaces monorepo:
 - `backend/` — NestJS 11 + Prisma 6 + PostgreSQL
-- `frontend/` — React 19 + Vite 6 + Tailwind CSS 4, React Router 6, Zustand 5, TanStack Query 5
+- `frontend/` — React 19 + Vite 6 + Tailwind CSS 4, React Router 7, Zustand 5, TanStack Query 5
 - `packages/shared/` — `@pos/shared`: enums, DTO types and `SOCKET_EVENTS` shared by both sides
 
 Socket.IO 4 for real time; JWT via `@nestjs/jwt` + `passport-jwt`.
