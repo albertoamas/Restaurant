@@ -24,12 +24,12 @@ export function PwaUpdatePrompt() {
       className="fixed z-[60] bottom-4 left-4 right-4 sm:left-auto sm:w-96 rounded-card border border-line bg-surface-card shadow-floating p-4 animate-slide"
     >
       <div className="flex gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary-500/10 text-primary-700 dark:text-primary-400">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface-2 text-main">
           <Icon name="refresh" size={18} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-body font-semibold text-main">
-            Hay una versión nueva de YankoPOS
+            Hay una versión nueva
           </p>
           <p className="mt-0.5 text-label text-soft">
             {blockedByCart
