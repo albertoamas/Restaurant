@@ -2,6 +2,10 @@ import client from './client';
 import type { RaffleDetailDto, RaffleDto, CreateRaffleRequest, RegisterWinnerRequest, SetTicketsPrintedRequest, UpdateRaffleRequest, VoidWinnerRequest } from '@pos/shared';
 
 export const rafflesApi = {
+  /** Lo lee también el cajero: solo dice si hay un sorteo activo. */
+  hasActive: (): Promise<boolean> =>
+    client.get<{ active: boolean }>('/api/v1/raffles/active').then((r) => r.data.active),
+
   getAll: (): Promise<RaffleDto[]> =>
     client.get<RaffleDto[]>('/api/v1/raffles').then((r) => r.data),
 

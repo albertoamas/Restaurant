@@ -4,6 +4,7 @@ import { Icon, type IconName } from './Icon';
 const TONES = {
   warning: { box: 'border-warning-line bg-warning-soft text-main', icon: 'text-warning' },
   error:   { box: 'border-danger-line bg-danger-soft text-main', icon: 'text-danger' },
+  info:    { box: 'border-info-line bg-info-soft text-main', icon: 'text-info' },
 };
 
 /**
