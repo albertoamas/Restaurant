@@ -14,5 +14,5 @@ export const BRAND_COLOR = '#f54d00';
 /** `--surface-page` de cada tema: la barra del navegador se funde con el Header. */
 export const THEME_COLORS = {
   dark:  '#151311', // tinta
-  light: '#f6f1e7', // papel, tema predeterminado
+  light: '#f5f3ef', // blanco cálido, tema predeterminado
 } as const;

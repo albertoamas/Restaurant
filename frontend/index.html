@@ -20,7 +20,7 @@
 
     <!-- Color de la barra del navegador / ventana de la app. Lo ajusta el script de abajo y
          luego useTheme al cambiar de tema. Valores = THEME_COLORS de src/theme-colors.ts (lo verifica src/index-html.spec.ts). -->
-    <meta name="theme-color" content="#f6f1e7" />
+    <meta name="theme-color" content="#f5f3ef" />
 
     <!-- FOUC prevention: apply stored theme before first paint -->
     <script>
@@ -28,7 +28,7 @@
         var t = localStorage.getItem('pos_color_theme') || 'light';
         if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
         document.querySelector('meta[name="theme-color"]')
-          .setAttribute('content', t === 'dark' ? '#151311' : '#f6f1e7');
+          .setAttribute('content', t === 'dark' ? '#151311' : '#f5f3ef');
       } catch(e) {}
     </script>
   </head>
