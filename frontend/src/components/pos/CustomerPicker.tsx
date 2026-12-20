@@ -117,8 +117,8 @@ export function CustomerPicker({ onCustomerChange }: CustomerPickerProps) {
       : `${selected.createCustomer.name}${selected.createCustomer.phone ? `, ${selected.createCustomer.phone}` : ''} (nuevo)`;
 
     return (
-      <div className="flex items-center gap-2 min-h-12 pl-3.5 pr-1 rounded-control bg-green-600/10 border border-green-600/30">
-        <Icon name="check" size={16} strokeWidth={2} className="text-green-700 dark:text-green-400 shrink-0" />
+      <div className="flex items-center gap-2 min-h-12 pl-3.5 pr-1 rounded-control bg-success-soft border border-success-line">
+        <Icon name="check" size={16} strokeWidth={2} className="text-success-text shrink-0" />
         <span className="text-body text-main font-medium flex-1 truncate">{label}</span>
         <button type="button" onClick={clearSelection} aria-label="Quitar cliente" className="w-10 h-10 flex items-center justify-center rounded-full text-muted hover:text-main hover:bg-surface-2 transition-colors">
           <Icon name="x" size={16} strokeWidth={2} />

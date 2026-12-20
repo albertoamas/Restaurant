@@ -65,7 +65,7 @@ function CashChange({ s }: { s: PaymentSelection }) {
         ))}
       </div>
       {hasValue && (
-        <p className={`flex items-baseline justify-between text-body font-semibold ${diff < 0 ? 'text-amber-700 dark:text-amber-300' : 'text-main'}`}>
+        <p className={`flex items-baseline justify-between text-body font-semibold ${diff < 0 ? 'text-warning-text' : 'text-main'}`}>
           <span>{diff < 0 ? 'Falta' : 'Cambio'}</span>
           <span className="text-heading font-bold tabular-nums">{bs(Math.abs(diff))}</span>
         </p>
@@ -132,7 +132,7 @@ export function PaymentMethodSection({ selection: s, allowCortesia = false }: Pr
           aria-valuenow={s.assigned}
         >
           <div
-            className={`h-full rounded-full transition-all duration-300 ${s.splitComplete ? 'bg-green-600' : 'bg-amber-500'}`}
+            className={`h-full rounded-full transition-all duration-300 ${s.splitComplete ? 'bg-success' : 'bg-warning'}`}
             style={{ width: `${Math.min((s.assigned / s.total) * 100, 100)}%` }}
           />
         </div>
@@ -140,7 +140,7 @@ export function PaymentMethodSection({ selection: s, allowCortesia = false }: Pr
           <span className="text-soft">
             Asignado <span className="font-semibold text-main">{bs(s.assigned)}</span>
           </span>
-          <span className={s.splitComplete ? 'text-green-700 dark:text-green-400 font-semibold' : 'text-amber-700 dark:text-amber-300 font-semibold'}>
+          <span className={s.splitComplete ? 'text-success-text font-semibold' : 'text-warning-text font-semibold'}>
             {s.splitComplete ? 'Completo' : `Falta ${bs(s.remaining)}`}
           </span>
         </div>
@@ -154,7 +154,7 @@ export function PaymentMethodSection({ selection: s, allowCortesia = false }: Pr
               <span className="text-soft">{bs(p.amount)}</span>
               <button
                 onClick={() => s.removeSplit(i)}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-red-700 hover:bg-red-500/10 transition-colors"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-danger-text hover:bg-danger-soft transition-colors"
                 aria-label={`Quitar ${paymentMethodLabel(p.method)} ${bs(p.amount)}`}
               >
                 <Icon name="x" size={14} strokeWidth={2.5} />

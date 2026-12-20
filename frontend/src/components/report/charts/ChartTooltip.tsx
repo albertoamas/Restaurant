@@ -17,7 +17,7 @@ export function ChartTooltip({ active, payload, label, formatter }: Props) {
   return (
     <div
       style={{
-        background:   'var(--color-surface-card)',
+        background:   'var(--surface-card)',
         border:       '1px solid var(--border-strong)',
         borderRadius: '12px',
         padding:      '10px 14px',
@@ -32,7 +32,7 @@ export function ChartTooltip({ active, payload, label, formatter }: Props) {
       {payload.map((item, i) => (
         <p key={i} style={{ fontSize: 12, fontWeight: 600, lineHeight: '1.6', color: item.color }}>
           {item.name}:{' '}
-          <span style={{ color: 'var(--color-text-main)' }}>
+          <span style={{ color: 'var(--text-main)' }}>
             {formatter ? formatter(item.value, item.name) : item.value}
           </span>
         </p>

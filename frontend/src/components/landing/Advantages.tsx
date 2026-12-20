@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { bs } from '../../utils/money';
+import { Stamp } from '../ui/Stamp';
 import { LANDING_CONTAINER, SectionTitle } from './parts';
 
 /** Pedazo de la pantalla real dentro de un cuadro: ilustra, no se usa (lo explica el texto). */
@@ -64,9 +65,7 @@ export function Advantages() {
               <Row label="Esperado" value={<span>{bs(1240)}</span>} />
               <Row label="Contado" value={<span>{bs(1240)}</span>} />
               <p className="mt-2.5 text-center">
-                <span className="inline-block -rotate-3 rounded-md border-[2.5px] border-success px-2.5 pt-1 pb-0.5 font-display text-heading font-extrabold uppercase text-success-text">
-                  Cuadra
-                </span>
+                <Stamp>Cuadra</Stamp>
               </p>
             </Screen>
           </Card>

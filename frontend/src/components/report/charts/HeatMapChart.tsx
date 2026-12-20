@@ -145,7 +145,7 @@ export function HeatMapChart({ data }: Props) {
             transform: hovered.showBelow
               ? 'translateX(-50%)'
               : 'translateX(-50%) translateY(-100%)',
-            background:   'var(--color-surface-card)',
+            background:   'var(--surface-card)',
             border:       '1px solid var(--border-strong)',
             borderRadius: '10px',
             padding:      '8px 12px',
@@ -159,10 +159,10 @@ export function HeatMapChart({ data }: Props) {
           {hovered.totalSales > 0 ? (
             <>
               <p style={{ color: C.primary, fontSize: 12, fontWeight: 700 }}>
-                Ventas: <span style={{ color: 'var(--color-text-main)' }}>{bs(hovered.totalSales)}</span>
+                Ventas: <span style={{ color: 'var(--text-main)' }}>{bs(hovered.totalSales)}</span>
               </p>
               <p style={{ color: C.emerald, fontSize: 12, fontWeight: 700 }}>
-                Pedidos: <span style={{ color: 'var(--color-text-main)' }}>{hovered.orderCount}</span>
+                Pedidos: <span style={{ color: 'var(--text-main)' }}>{hovered.orderCount}</span>
               </p>
             </>
           ) : (

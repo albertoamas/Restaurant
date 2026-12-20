@@ -27,7 +27,7 @@ function ToHandIn({ report }: { report: DailyReportDto }) {
   const p = report.paymentBreakdown;
   return (
     <Card>
-      <p className="text-label font-semibold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5">
+      <p className="text-label font-semibold text-success-text inline-flex items-center gap-1.5">
         <Icon name="cash" size={16} />
         Efectivo a entregar
       </p>

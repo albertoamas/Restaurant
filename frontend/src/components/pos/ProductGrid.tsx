@@ -59,7 +59,7 @@ function ProductCard({
 
       <div className="flex flex-1 flex-col justify-between gap-1 p-3">
         <span className="text-body font-semibold text-main leading-snug line-clamp-2">{product.name}</span>
-        <span className="text-body font-bold text-primary-700 dark:text-primary-400">
+        <span className="font-display text-heading font-extrabold text-main">
           {bs(product.price)}
         </span>
       </div>

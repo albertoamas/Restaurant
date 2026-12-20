@@ -9,7 +9,7 @@
  * Uso:
  *   <Icon name="cart" />
  *   <Icon name="search" size={16} />
- *   <Icon name="check" strokeWidth={2.5} className="text-emerald-600" />
+ *   <Icon name="check" strokeWidth={2.5} className="text-success-text" />
  */
 
 /** Nombres válidos de íconos */

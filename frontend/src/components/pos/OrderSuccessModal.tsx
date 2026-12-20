@@ -2,6 +2,7 @@ import type { OrderDto } from '@pos/shared';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { Stamp } from '../ui/Stamp';
 import { printReceipt } from '../../utils/print';
 import { orderTypeLabels } from '../../utils/order';
 import { useReceiptSettings } from '../../hooks/useReceiptSettings';
@@ -38,9 +39,8 @@ export function OrderSuccessModal({ isOpen, onClose, order, title = 'Pedido crea
       }
     >
       <div className="flex flex-col items-center text-center py-2">
-        <div className="w-14 h-14 rounded-full bg-green-600/12 border border-green-600/30 flex items-center justify-center mb-4">
-          {/* El trazo se dibuja solo: stroke-dasharray/dashoffset se heredan al path del ícono. */}
-          <Icon name="check" size={32} strokeWidth={2.5} className="text-green-700 dark:text-green-400 animate-success-check" />
+        <div className="mb-4 animate-in">
+          <Stamp tone={order.isPaid ? 'success' : 'warning'} size="lg">{order.isPaid ? 'Cobrado' : 'Sin cobrar'}</Stamp>
         </div>
 
         <p className="text-label text-soft">

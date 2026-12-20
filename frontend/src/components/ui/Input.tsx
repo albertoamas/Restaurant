@@ -26,7 +26,7 @@ function Field({ id, label, error, hint, children }: FieldProps & { id: string; 
       )}
       {children}
       {error && (
-        <span id={`${id}-error`} className="text-caption text-red-700 dark:text-red-300 font-medium flex items-center gap-1">
+        <span id={`${id}-error`} className="text-caption text-danger-text font-medium flex items-center gap-1">
           <Icon name="warning" size={14} strokeWidth={2} className="shrink-0" />
           {error}
         </span>
@@ -44,7 +44,7 @@ function boxClasses(error?: string, disabled?: boolean) {
     'rounded-control border bg-surface-card transition-[border-color,box-shadow] duration-150',
     'focus-within:ring-[3px] focus-within:ring-primary-500/20 focus-within:border-primary-500',
     disabled ? 'opacity-60 pointer-events-none' : '',
-    error ? 'border-red-600/70' : 'border-line hover:border-line-strong',
+    error ? 'border-danger' : 'border-line hover:border-line-strong',
   ].join(' ');
 }
 

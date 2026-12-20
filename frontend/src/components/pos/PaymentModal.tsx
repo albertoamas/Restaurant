@@ -33,7 +33,7 @@ function StepHeader({ n, label, done }: { n: number; label: string; done: boolea
     <div className="flex items-center gap-3 mb-3">
       <span
         className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-label font-bold transition-colors ${
-          done ? 'bg-green-700 text-white' : 'bg-surface-2 border border-line text-soft'
+          done ? 'bg-success-solid text-white' : 'bg-surface-2 border border-line text-soft'
         }`}
         aria-hidden="true"
       >

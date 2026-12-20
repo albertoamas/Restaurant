@@ -33,9 +33,9 @@ export const ORDER_STATUS_UI: Record<OrderStatus, {
   [OrderStatus.CANCELLED]: ui('Cancelado', 'danger'),
 };
 
-/** Fases que recorre un pedido, en orden, para la barra de progreso. */
+/** Fases que recorre un pedido, en orden, para la barra de progreso. Mismos nombres que los filtros. */
 export const ORDER_STEPS = [
-  { status: OrderStatus.PENDING,   label: 'Recibido' },
+  { status: OrderStatus.PENDING,   label: 'Pendiente' },
   { status: OrderStatus.PREPARING, label: 'Preparando' },
   { status: OrderStatus.DELIVERED, label: 'Entregado' },
 ] as const;
