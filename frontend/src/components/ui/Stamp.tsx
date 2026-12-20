@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 const TONES = {
   success: 'border-success text-success-text',
   warning: 'border-warning text-warning-text',
+  danger:  'border-danger text-danger-text',
 } as const;
 
 /**

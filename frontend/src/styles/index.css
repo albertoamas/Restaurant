@@ -31,6 +31,8 @@
   --on-primary:         #ffffff;
   /* Estados: fuerte (relleno, punto), suave (fondo), texto y borde */
   --success:      #1f7a4d;  --success-soft: #e1f0e6;  --success-text: #1a6640;  --success-line: #a9d3b9;
+  /* Texto sobre un relleno ámbar: siempre oscuro (el blanco no llega a 3:1) */
+  --on-warning:   #151311;
   --warning:      #e0a000;  --warning-soft: #f8ebd3;  --warning-text: #8a4f06;  --warning-line: #e6c48c;
   /* Error: rojo frío, separado del bermellón de la marca (#b9360c) para que un aviso no parezca un botón */
   --danger:       #c8233c;  --danger-soft:  #fbe4e7;  --danger-text:  #a3142a;  --danger-line:  #f0b2ba;
@@ -381,6 +383,7 @@
   --color-warning-soft:  var(--warning-soft);
   --color-warning-text:  var(--warning-text);
   --color-warning-line:  var(--warning-line);
+  --color-on-warning:    var(--on-warning);
   --color-danger:        var(--danger);
   --color-danger-soft:   var(--danger-soft);
   --color-danger-text:   var(--danger-text);
