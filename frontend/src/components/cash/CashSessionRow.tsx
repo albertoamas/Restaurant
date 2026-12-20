@@ -1,49 +1,31 @@
 import type { CashSessionDto } from '@pos/shared';
-import { Badge } from '../ui/Badge';
-import { formatBoliviaDateShort, formatBoliviaTime } from '../../utils/date';
-import { toBoliviaDateString } from '../../utils/timezone';
-import { cashResult } from './cash-result';
-import { bs } from '../../utils/money';
+import { cashResult, type CashResultTone } from './cash-result';
+import { cashDay, cashSpan } from './cash-dates';
 
-/** "08:00 a. m. a 11:27 p. m."; si cerró otro día, también la fecha del cierre. */
-function shiftHours(s: CashSessionDto): string {
-  const opened = formatBoliviaTime(s.openedAt);
-  if (!s.closedAt) return opened;
-  const sameDay = toBoliviaDateString(new Date(s.openedAt)) === toBoliviaDateString(new Date(s.closedAt));
-  const closed = formatBoliviaTime(s.closedAt);
-  return `${opened} a ${sameDay ? closed : `${formatBoliviaDateShort(s.closedAt)}, ${closed}`}`;
-}
+/** Resultado como texto de color, sin etiqueta: cuadra en verde, sobró en ámbar, faltó en rojo. */
+export const RESULT_TEXT: Record<CashResultTone, string> = {
+  success: 'text-green-700 dark:text-green-400',
+  warning: 'text-amber-700 dark:text-amber-300',
+  error:   'text-red-700 dark:text-red-400',
+};
 
-function Figure({ label, value, strong = false }: { label: string; value: number | null; strong?: boolean }) {
-  return (
-    <div>
-      <dt className="text-caption text-muted">{label}</dt>
-      <dd className={`text-label tabular-nums ${strong ? 'font-semibold text-main' : 'text-soft'}`}>
-        {value === null ? '-' : bs(value)}
-      </dd>
-    </div>
-  );
-}
-
-/** Un cierre de caja: cuándo, el resultado en palabras y las tres cifras que lo explican. */
-export function CashSessionRow({ session: s }: { session: CashSessionDto }) {
+/** Un cierre en una línea: día, horario y resultado. Al tocarlo se abre el detalle. */
+export function CashSessionRow({ session: s, onSelect }: { session: CashSessionDto; onSelect: (s: CashSessionDto) => void }) {
   const result = s.difference === null ? null : cashResult(s.difference);
 
   return (
-    <li className="py-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-body font-semibold text-main">{formatBoliviaDateShort(s.openedAt)}</p>
-          <p className="text-caption text-muted">{shiftHours(s)}</p>
-        </div>
-        {result && <Badge variant={result.tone}>{result.label}</Badge>}
-      </div>
-      <dl className="mt-2 grid grid-cols-3 gap-2">
-        <Figure label="Inicial" value={s.openingAmount} />
-        <Figure label="Esperado" value={s.expectedAmount} />
-        <Figure label="Contado" value={s.closingAmount} strong />
-      </dl>
-      {s.notes && <p className="mt-1.5 text-caption text-soft">Nota: {s.notes}</p>}
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(s)}
+        className="w-full flex items-baseline gap-3 min-h-12 py-2.5 px-2 -mx-2 rounded-control text-left hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60"
+      >
+        <span className="w-14 shrink-0 text-body font-semibold text-main">{cashDay(s.openedAt)}</span>
+        <span className="flex-1 min-w-0 truncate text-label text-muted tabular-nums">{cashSpan(s)}</span>
+        <span className={`shrink-0 text-label font-semibold tabular-nums ${result ? RESULT_TEXT[result.tone] : 'text-muted'}`}>
+          {result?.label ?? '-'}
+        </span>
+      </button>
     </li>
   );
 }

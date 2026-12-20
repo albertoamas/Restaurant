@@ -14,6 +14,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { TeamPage } from './pages/TeamPage';
 import { KitchenPage } from './pages/KitchenPage';
 import { CashPage } from './pages/CashPage';
+import { CashHistoryPage } from './pages/CashHistoryPage';
 import { AppLayout } from './components/layout/AppLayout';
 import { OwnerRoute } from './routes/OwnerRoute';
 import { BranchesPage } from './pages/BranchesPage';
@@ -77,6 +78,10 @@ function AppRoutes() {
 
           <Route element={<OwnerRoute />}>
             <Route path="/report"    element={<ReportPage />} />
+            <Route
+              path="/cash/history"
+              element={<ModuleRoute enabled={cashEnabled} element={<CashHistoryPage />} />}
+            />
             <Route path="/expenses"  element={<ExpensesPage />} />
             <Route path="/customers" element={<CustomersPage />} />
             <Route

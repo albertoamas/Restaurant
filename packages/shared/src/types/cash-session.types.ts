@@ -6,6 +6,8 @@ export interface CashSessionDto {
   openedBy: string;
   openedByName: string;
   closedBy: string | null;
+  /** Quién cerró. Viene en el historial de cierres; null si sigue abierta. */
+  closedByName?: string | null;
   openingAmount: number;
   closingAmount: number | null;
   expectedAmount: number | null;

@@ -1,9 +1,9 @@
 import { useState, useEffect, useId } from 'react';
 import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { cashResult } from './cash-result';
+import { RESULT_TEXT } from './CashSessionRow';
 import { bs } from '../../utils/money';
 
 interface Breakdown {
@@ -17,15 +17,21 @@ interface CashAmountModalProps {
   onClose: () => void;
   onConfirm: (amount: number, notes?: string) => Promise<void>;
   title: string;
-  subtitle?: string;
   amountLabel: string;
-  /** Qué hay que escribir, bajo el campo del monto. */
-  amountHint?: string;
   confirmLabel: string;
-  /** Cierre: desglose apertura + ventas = esperado, y el resultado en vivo al escribir el conteo. */
+  /** Cierre: inicial + ventas = esperado, y el resultado en vivo al escribir el conteo. */
   breakdown?: Breakdown;
-  /** Apertura: atajo para repetir un monto conocido (ej.: el inicial del último turno). */
-  suggestion?: { amount: number; label: string };
+  /** Apertura: atajo para repetir un monto conocido (el inicial del último turno). */
+  suggestion?: { amount: number; note: string };
+}
+
+function Row({ label, value, strong = false }: { label: string; value: number; strong?: boolean }) {
+  return (
+    <div className="flex gap-3 py-1.5">
+      <dt className="w-40 shrink-0 text-body text-muted">{label}</dt>
+      <dd className={`text-body tabular-nums ${strong ? 'font-semibold text-main' : 'text-main'}`}>{bs(value)}</dd>
+    </div>
+  );
 }
 
 /**
@@ -33,8 +39,7 @@ interface CashAmountModalProps {
  * no confirmar el esperado (prellenarlo escondía los faltantes).
  */
 export function CashAmountModal({
-  isOpen, onClose, onConfirm, title, subtitle, amountLabel, amountHint, confirmLabel,
-  breakdown, suggestion,
+  isOpen, onClose, onConfirm, title, amountLabel, confirmLabel, breakdown, suggestion,
 }: CashAmountModalProps) {
   const formId = useId();
   const [amount, setAmount] = useState('');
@@ -52,7 +57,7 @@ export function CashAmountModal({
   const hasAmount = amount !== '' && !isNaN(counted) && counted >= 0;
   const result = breakdown && hasAmount ? cashResult(counted - breakdown.expectedAmount, true) : null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
     if (!hasAmount) return;
     setLoading(true);
@@ -69,29 +74,18 @@ export function CashAmountModal({
       onClose={onClose}
       title={title}
       footer={
-        <div className="flex gap-3">
-          <Button type="button" variant="secondary" fullWidth onClick={onClose} disabled={loading}>Cancelar</Button>
-          <Button type="submit" form={formId} fullWidth loading={loading} disabled={!hasAmount}>{confirmLabel}</Button>
+        <div className="flex items-center justify-between gap-3">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>Cancelar</Button>
+          <Button type="submit" form={formId} loading={loading} disabled={!hasAmount}>{confirmLabel}</Button>
         </div>
       }
     >
-      <form id={formId} onSubmit={handleSubmit} className="space-y-4">
-        {subtitle && <p className="text-label text-soft -mt-1">{subtitle}</p>}
-
+      <form id={formId} onSubmit={handleSubmit} className="space-y-5">
         {breakdown && (
-          <dl className="rounded-card bg-surface-2 border border-line px-4 py-3 space-y-2">
-            <div className="flex justify-between text-label">
-              <dt className="text-soft">Monto inicial</dt>
-              <dd className="text-main tabular-nums">{bs(breakdown.openingAmount)}</dd>
-            </div>
-            <div className="flex justify-between text-label">
-              <dt className="text-soft">Ventas en efectivo</dt>
-              <dd className="text-main tabular-nums">{bs(breakdown.cashSales)}</dd>
-            </div>
-            <div className="flex justify-between items-baseline pt-2 border-t border-line">
-              <dt className="text-body font-semibold text-main">Esperado en caja</dt>
-              <dd className="text-heading font-bold text-main tabular-nums">{bs(breakdown.expectedAmount)}</dd>
-            </div>
+          <dl>
+            <Row label="Monto inicial" value={breakdown.openingAmount} />
+            <Row label="Ventas en efectivo" value={breakdown.cashSales} />
+            <Row label="Esperado" value={breakdown.expectedAmount} strong />
           </dl>
         )}
 
@@ -109,27 +103,26 @@ export function CashAmountModal({
             placeholder="0.00"
             leftAddon="Bs"
             inputSize="lg"
-            hint={amountHint}
           />
+          {result && (
+            <p className={`mt-2 text-body font-semibold tabular-nums ${RESULT_TEXT[result.tone]}`} aria-live="polite">
+              {result.label}
+            </p>
+          )}
           {suggestion && (
-            <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => setAmount(suggestion.amount.toFixed(2))}>
-              {suggestion.label}
-            </Button>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={() => setAmount(suggestion.amount.toFixed(2))}>
+                Usar {bs(suggestion.amount)}
+              </Button>
+              <span className="text-label text-muted">{suggestion.note}</span>
+            </div>
           )}
         </div>
-
-        {result && (
-          <div className="flex items-center justify-between gap-3 rounded-card border border-line px-4 py-3" aria-live="polite">
-            <span className="text-body font-semibold text-main">Resultado del conteo</span>
-            <Badge variant={result.tone}>{result.label}</Badge>
-          </div>
-        )}
 
         <Input
           label="Nota (opcional)"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Ej.: turno mañana"
         />
       </form>
     </Modal>

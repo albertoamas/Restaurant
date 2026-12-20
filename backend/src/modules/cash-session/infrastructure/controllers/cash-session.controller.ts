@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Response } from 'express';
 import { JwtAuthGuard } from '../../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../common/guards/roles.guard';
 import { ModuleGuard } from '../../../../common/guards/module.guard';
@@ -8,6 +9,7 @@ import { CurrentTenant, CurrentUser, JwtPayload } from '../../../../common/decor
 import { UserRole } from '@pos/shared';
 import { OpenCashSessionDto } from '../../application/dto/open-cash-session.dto';
 import { CloseCashSessionDto } from '../../application/dto/close-cash-session.dto';
+import { CashHistoryQueryDto } from '../../application/dto/cash-history-query.dto';
 import { OpenCashSessionUseCase } from '../../application/use-cases/open-cash-session.use-case';
 import { CloseCashSessionUseCase } from '../../application/use-cases/close-cash-session.use-case';
 import { GetCurrentSessionUseCase } from '../../application/use-cases/get-current-session.use-case';
@@ -37,16 +39,21 @@ export class CashSessionController {
     return this.getCurrentUseCase.execute(tenantId, branchId);
   }
 
+  /** Cierres de la sucursal por páginas; el total viene en X-Total-Count. Solo el dueño: muestran el esperado y la diferencia. */
   @Get('history')
-  getHistory(
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.OWNER)
+  async getHistory(
     @CurrentTenant() tenantId: string,
     @CurrentUser() user: JwtPayload,
-    @Query('branchId') queryBranchId?: string,
-    @Query('limit') limit?: string,
+    @Res({ passthrough: true }) res: Response,
+    @Query() query: CashHistoryQueryDto,
   ) {
-    const branchId = scopedBranchId(user, queryBranchId);
+    const branchId = scopedBranchId(user, query.branchId);
     if (!branchId) throw new BadRequestException('Selecciona una sucursal primero');
-    return this.getHistoryUseCase.execute(tenantId, branchId, limit ? Number(limit) : 20);
+    const page = await this.getHistoryUseCase.execute(tenantId, branchId, query.limit ?? 20, query.offset ?? 0);
+    res.setHeader('X-Total-Count', page.total);
+    return page.items;
   }
 
   @Post('open')

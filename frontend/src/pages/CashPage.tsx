@@ -1,52 +1,56 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { CashSessionStatus, UserRole } from '@pos/shared';
+import type { CashSessionDto } from '@pos/shared';
 import { cashSessionApi } from '../api/cash-session.api';
 import { useAuth } from '../context/auth.context';
 import { useSettingsStore } from '../store/settings.store';
-import { Button } from '../components/ui/Button';
+import { buttonClasses } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { PageShell } from '../components/ui/PageShell';
 import { Skeleton } from '../components/ui/Skeleton';
-import { useCashSession } from '../hooks/useCashSession';
+import { useCashSession, useCashClosings } from '../hooks/useCashSession';
 import { useBranchNames } from '../hooks/useBranches';
-import { formatBoliviaDayMonth, formatBoliviaTime } from '../utils/date';
 import { handleApiError } from '../utils/api-error';
 import { CashAmountModal } from '../components/cash/CashAmountModal';
-import { HistoryModal } from '../components/cash/HistoryModal';
+import { ClosingDetailModal } from '../components/cash/ClosingDetailModal';
 import { CashSessionRow } from '../components/cash/CashSessionRow';
 import { OpenShift, ClosedShift } from '../components/cash/CurrentShift';
 import { PickBranch } from '../components/branch/PickBranch';
-import { bs } from '../utils/money';
 
-/** Cierres que se ven en la página; el resto, en "Ver todos". */
-const RECENT_CLOSINGS = 5;
+/** Cierres que se ven en la página; el resto, en el historial. */
+const RECENT_CLOSINGS = 3;
 
 export function CashPage() {
   const { cashEnabled } = useSettingsStore();
   const { currentBranchId, user } = useAuth();
   const isOwner = user?.role === UserRole.OWNER;
-  const { session, history, loading, reload } = useCashSession(currentBranchId);
+  const { session, loading, reload } = useCashSession(currentBranchId);
+  // Los cierres muestran el esperado y la diferencia: son del dueño.
+  const closingsQuery = useCashClosings(currentBranchId, isOwner);
+  const [selectedClosing, setSelectedClosing] = useState<CashSessionDto | null>(null);
   const { branchName } = useBranchNames();
   const branchLabel = branchName(currentBranchId);
   const [showOpen, setShowOpen] = useState(false);
   const [showClose, setShowClose] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
 
   if (!cashEnabled) return <Navigate to="/pos" replace />;
 
   const isOpen = session?.status === CashSessionStatus.OPEN;
-  const closedSessions = history.filter((s) => s.status === CashSessionStatus.CLOSED);
+  const closedSessions = closingsQuery.closings;
   const lastClosed = closedSessions[0] ?? null;
 
   const header = (
     <PageHeader
       title="Caja"
       description={branchLabel ? `Sucursal ${branchLabel}` : undefined}
+      actions={isOwner && currentBranchId ? (
+        <Link to="/cash/history" className={buttonClasses({ variant: 'secondary' })}>Historial</Link>
+      ) : undefined}
       meta={currentBranchId && !loading && (
         isOpen ? <Badge variant="success" dot>Abierta</Badge> : <Badge dot>Cerrada</Badge>
       )}
@@ -79,7 +83,6 @@ export function CashPage() {
     }
   };
 
-  // Los cierres muestran el esperado y la diferencia: son del dueño.
   const showClosings = isOwner;
 
   return (
@@ -97,22 +100,26 @@ export function CashPage() {
 
         {showClosings && (
           <Card padding="none">
-            <div className="flex items-center justify-between gap-3 px-5 pt-4">
+            <div className="px-5 pt-4">
               <h2 className="text-heading font-semibold text-main">Últimos cierres</h2>
-              {closedSessions.length > RECENT_CLOSINGS && (
-                <Button variant="ghost" size="sm" onClick={() => setShowHistory(true)}>
-                  Ver todos ({closedSessions.length})
-                </Button>
-              )}
             </div>
-            {loading ? (
+            {closingsQuery.loading ? (
               <div className="p-5"><Skeleton variant="rect" h="160px" /></div>
             ) : closedSessions.length === 0 ? (
               <EmptyState compact icon="cash" title="Todavía no hay cierres" description="Aquí verás cada cierre con lo que se contó y si cuadró." />
             ) : (
-              <ul className="px-5 pb-2 divide-y divide-line">
-                {closedSessions.slice(0, RECENT_CLOSINGS).map((s) => <CashSessionRow key={s.id} session={s} />)}
-              </ul>
+              <>
+                <ul className="px-5 pt-1 pb-2 divide-y divide-line">
+                  {closedSessions.slice(0, RECENT_CLOSINGS).map((s) => (
+                    <CashSessionRow key={s.id} session={s} onSelect={setSelectedClosing} />
+                  ))}
+                </ul>
+                {closingsQuery.total > RECENT_CLOSINGS && (
+                  <div className="px-5 py-3 border-t border-line">
+                    <Link to="/cash/history" className={buttonClasses({ variant: 'ghost', size: 'sm' })}>Ver historial</Link>
+                  </div>
+                )}
+              </>
             )}
           </Card>
         )}
@@ -123,13 +130,9 @@ export function CashPage() {
         onClose={() => setShowOpen(false)}
         onConfirm={handleOpen}
         title="Abrir caja"
-        amountLabel="Efectivo con el que empieza el cajón"
-        amountHint="Billetes y monedas para dar cambio."
+        amountLabel="Efectivo en el cajón"
         confirmLabel="Abrir caja"
-        suggestion={lastClosed ? {
-          amount: lastClosed.openingAmount,
-          label: `Usar ${bs(lastClosed.openingAmount)}, como el turno del ${formatBoliviaDayMonth(lastClosed.openedAt)}`,
-        } : undefined}
+        suggestion={lastClosed ? { amount: lastClosed.openingAmount, note: 'como el último turno' } : undefined}
       />
 
       <CashAmountModal
@@ -137,9 +140,7 @@ export function CashPage() {
         onClose={() => setShowClose(false)}
         onConfirm={handleClose}
         title="Cerrar caja"
-        subtitle={session ? `Abierta el ${formatBoliviaDayMonth(session.openedAt)} a las ${formatBoliviaTime(session.openedAt)}` : undefined}
         amountLabel="Efectivo contado"
-        amountHint="Cuenta el efectivo del cajón y escribe el total."
         confirmLabel="Cerrar caja"
         breakdown={session ? {
           openingAmount: session.openingAmount,
@@ -148,11 +149,7 @@ export function CashPage() {
         } : undefined}
       />
 
-      <HistoryModal
-        isOpen={showHistory}
-        sessions={closedSessions}
-        onClose={() => setShowHistory(false)}
-      />
+      <ClosingDetailModal session={selectedClosing} onClose={() => setSelectedClosing(null)} />
     </PageShell>
   );
 }
