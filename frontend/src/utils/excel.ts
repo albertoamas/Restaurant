@@ -26,29 +26,29 @@ function buildSummarySheet(
   const rows: (string | number)[][] = [
     ['Período', rangeLabel],
     [],
-    ['VENTAS GENERALES'],
+    ['Ventas'],
     ['Concepto', 'Valor'],
-    ['Ventas Totales (Bs)', report.totalSales],
+    ['Ventas totales (Bs)', report.totalSales],
     ['Pedidos', report.orderCount],
-    ['Ticket Promedio (Bs)', report.averageTicket],
+    ['Ticket promedio (Bs)', report.averageTicket],
     [],
-    ['MÉTODOS DE PAGO'],
+    ['Métodos de pago'],
     ['Método', 'Monto (Bs)'],
     ['Efectivo', report.paymentBreakdown.cash],
     ['QR', report.paymentBreakdown.qr],
     ['Transferencia', report.paymentBreakdown.transfer],
     ['Cortesía', report.paymentBreakdown.cortesia],
     [],
-    ['TIPOS DE PEDIDO'],
+    ['Tipos de pedido'],
     ['Tipo', 'Cantidad'],
-    ['Local / Mesa', report.ordersByType.dineIn],
-    ['Para Llevar', report.ordersByType.takeout],
+    ['Local', report.ordersByType.dineIn],
+    ['Para llevar', report.ordersByType.takeout],
     ['Delivery', report.ordersByType.delivery],
     [],
-    ['GASTOS Y GANANCIA'],
+    ['Gastos y ganancia'],
     ['Concepto', 'Monto (Bs)'],
-    ['Total Gastos', totalExpenses],
-    ['Ganancia Neta', netProfit],
+    ['Total de gastos', totalExpenses],
+    ['Ganancia neta', netProfit],
   ];
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -68,7 +68,7 @@ function buildProductsSheet(products: TopProductDto[]): XLSX.WorkSheet {
 
 function buildCustomersSheet(customers: TopCustomerDto[]): XLSX.WorkSheet {
   const rows: (string | number)[][] = [
-    ['Posición', 'Cliente', 'Teléfono', 'Pedidos', 'Total Gastado (Bs)'],
+    ['Posición', 'Cliente', 'Teléfono', 'Pedidos', 'Total gastado (Bs)'],
     ...customers.map((c, i) => [i + 1, c.customerName, c.customerPhone ?? '-', c.orderCount, c.totalSpent]),
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -84,7 +84,7 @@ function buildExpensesSheet(summary: ExpenseSummaryDto): XLSX.WorkSheet {
       .sort(([, a], [, b]) => b - a)
       .map(([cat, amount]) => [EXPENSE_LABELS[cat] ?? cat, amount]),
     [],
-    ['TOTAL', summary.total],
+    ['Total', summary.total],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [col(20), col(14)];
