@@ -40,6 +40,8 @@ export interface RaffleDto {
   /** Puesto cuyo ganador se registra a continuación (del último al primero). null cuando status === 'DRAWN'. */
   nextPositionToDraw: number | null;
   ticketCount: number;
+  /** Tickets todavía sin imprimir para el ánfora (`printedAt` null). */
+  pendingPrintCount: number;
   createdAt: string;
   updatedAt: string;
 }

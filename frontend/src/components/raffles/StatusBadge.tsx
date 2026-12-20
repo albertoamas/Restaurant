@@ -11,7 +11,7 @@ export const STATUS_CONFIG: Record<RaffleStatus, { label: string; badge: string;
   ACTIVE:  cfg('Activo', 'success'),
   CLOSED:  cfg('Cerrado', 'warning'),
   DRAWING: cfg('Sorteando', 'brand'),
-  DRAWN:   cfg('Sorteado', 'neutral'),
+  DRAWN:   cfg('Terminado', 'neutral'),
 };
 
 export function StatusBadge({ status }: { status: RaffleStatus }) {

@@ -28,8 +28,20 @@ interface Participant {
 
 type SetPrinted = (ticketIds: string[], printed: boolean) => Promise<void>;
 
+const numClass = (t: Ticket, selected: boolean) => [
+  'h-9 rounded-control border text-label font-semibold tabular-nums transition-colors',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60',
+  t.winnerPosition !== undefined
+    ? 'border-warning bg-warning text-on-warning'
+    : t.printed
+      ? 'border-line bg-surface-card text-main hover:border-line-strong'
+      : 'border-dashed border-warning bg-warning-soft text-warning-text',
+  selected ? 'ring-2 ring-primary-500/60' : '',
+].join(' ');
+
 function ParticipantRow({ p, threshold, raffleName, printSettings, onSetPrinted }: {
   p: Participant;
+  /** Monto por ticket; null si el sorteo no es por monto o ya no está activo. */
   threshold: number | null;
   raffleName: string;
   printSettings: RaffleTicketPrintSettings;
@@ -37,8 +49,8 @@ function ParticipantRow({ p, threshold, raffleName, printSettings, onSetPrinted 
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Ticket | null>(null);
   const pending = p.tickets.filter((t) => !t.printed);
-  const inUrn = p.tickets.length - pending.length;
   const isWinner = p.winnerPositions.length > 0;
 
   const run = async (key: string, action: () => Promise<void>) => {
@@ -61,29 +73,33 @@ function ParticipantRow({ p, threshold, raffleName, printSettings, onSetPrinted 
     remainingForNext: threshold !== null && p.progress !== undefined ? threshold - p.progress : undefined,
   }, printSettings);
 
-  const summary = [
-    p.tickets.length === 1 ? '1 ticket' : `${p.tickets.length} tickets`,
-    p.tickets.length > 0 ? (pending.length === 0 ? 'todos en el ánfora' : inUrn === 0 ? 'ninguno en el ánfora' : `${inUrn} en el ánfora`) : null,
-  ].filter(Boolean).join(', ');
+  const count = p.tickets.length === 1 ? '1 ticket' : `${p.tickets.length} tickets`;
 
   return (
-    <li className={isWinner ? 'bg-warning-soft' : ''}>
+    <li className={isWinner ? 'bg-warning-soft/60' : ''}>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { setOpen((o) => !o); setSelected(null); }}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:outline-none focus-visible:bg-surface-2"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:outline-none focus-visible:bg-surface-2 sm:px-5"
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="min-w-0 truncate text-body font-semibold text-main">{p.name}</p>
-            {p.winnerPositions.map((pos) => <Badge key={pos} variant="warning">Ganó el {positionLabel(pos)}</Badge>)}
+            {p.winnerPositions.map((pos) => <Badge key={pos} variant="warning">{positionLabel(pos)}</Badge>)}
           </div>
-          <p className="mt-0.5 text-caption text-muted">{[p.phone, summary].filter(Boolean).join('. ')}</p>
+          <p className="mt-0.5 text-caption text-muted">
+            {p.phone && `${p.phone}. `}
+            {p.tickets.length === 0
+              ? 'Todavía sin tickets'
+              : <>{count}. {pending.length === 0
+                  ? 'Todo en el ánfora'
+                  : <span className="font-semibold text-warning-text">{pending.length} sin imprimir</span>}</>}
+          </p>
           {threshold !== null && p.progress !== undefined && (
             <div className="mt-1.5 flex items-center gap-2">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
-                <div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.min(100, (p.progress / threshold) * 100)}%` }} />
+                <div className="h-full rounded-full bg-soft" style={{ width: `${Math.min(100, (p.progress / threshold) * 100)}%` }} />
               </div>
               <span className="shrink-0 text-caption text-muted tabular-nums">Bs {p.progress.toFixed(0)} de {threshold} para el próximo</span>
             </div>
@@ -93,48 +109,70 @@ function ParticipantRow({ p, threshold, raffleName, printSettings, onSetPrinted 
       </button>
 
       {open && (
-        <div className="border-t border-line bg-surface-2 px-4 py-3">
+        <div className="border-t border-line bg-surface-2/60 px-4 py-3 sm:px-5">
           {p.tickets.length === 0 ? (
             <p className="text-label text-soft">Todavía no completó un ticket.</p>
           ) : (
             <>
-              <div className="mb-2 flex flex-wrap gap-2">
+              <div className="mb-3 flex flex-wrap gap-2">
                 {pending.length > 0 && (
                   <Button size="sm" loading={busy === 'pending'} onClick={() => run('pending', () => printSlips(pending))}>
                     <Icon name="print" size={16} />
-                    Imprimir {pending.length === 1 ? 'el pendiente' : `los ${pending.length} pendientes`}
+                    Imprimir {pending.length === 1 ? 'el pendiente' : `${pending.length} pendientes`}
                   </Button>
                 )}
                 <Button size="sm" variant="secondary" onClick={printSummary}>
                   <Icon name="print" size={16} />
-                  Imprimir resumen
+                  Resumen para el cliente
                 </Button>
               </div>
-              <ul className="divide-y divide-line rounded-control border border-line bg-surface-card">
+
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1.5" aria-label={`Tickets de ${p.name}`}>
                 {p.tickets.map((t) => (
-                  <li key={t.id} className="flex items-center gap-3 px-3 py-1.5">
-                    <span className="w-14 shrink-0 text-label font-semibold text-main tabular-nums">#{t.number}</span>
-                    <span className="min-w-0 flex-1 text-label">
-                      {t.winnerPosition !== undefined
-                        ? <span className="font-semibold text-warning-text">Ganó el {positionLabel(t.winnerPosition)}</span>
-                        : t.printed ? <span className="text-success-text">En el ánfora</span> : <span className="text-muted">Sin imprimir</span>}
-                    </span>
-                    {t.printed && (
-                      <Button size="sm" variant="ghost" loading={busy === t.id} onClick={() => run(t.id, () => onSetPrinted([t.id], false))}>
-                        Deshacer
-                      </Button>
-                    )}
+                  <li key={t.id}>
                     <button
                       type="button"
-                      onClick={() => { void run(t.id, () => printSlips([t])); }}
-                      aria-label={`Imprimir ticket ${t.number}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-2 hover:text-main"
+                      onClick={() => setSelected(selected?.id === t.id ? null : t)}
+                      aria-pressed={selected?.id === t.id}
+                      aria-label={`Ticket ${t.number}: ${t.winnerPosition !== undefined ? `ganó el ${positionLabel(t.winnerPosition)}` : t.printed ? 'en el ánfora' : 'sin imprimir'}`}
+                      className={`w-full ${numClass(t, selected?.id === t.id)}`}
                     >
-                      <Icon name="print" size={16} />
+                      {t.number}
                     </button>
                   </li>
                 ))}
               </ul>
+
+              {selected ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface-card px-3 py-2">
+                  <p className="mr-auto text-label text-main">
+                    <span className="font-semibold tabular-nums">Ticket #{selected.number}</span>
+                    <span className="text-soft">
+                      {selected.winnerPosition !== undefined
+                        ? `: ganó el ${positionLabel(selected.winnerPosition)}`
+                        : selected.printed ? ': en el ánfora' : ': sin imprimir'}
+                    </span>
+                  </p>
+                  <Button size="sm" variant="secondary" loading={busy === `print-${selected.id}`}
+                    onClick={() => run(`print-${selected.id}`, async () => { await printSlips([selected]); setSelected(null); })}>
+                    <Icon name="print" size={14} />
+                    {selected.printed ? 'Reimprimir' : 'Imprimir'}
+                  </Button>
+                  {selected.printed && selected.winnerPosition === undefined && (
+                    <Button size="sm" variant="ghost" loading={busy === `undo-${selected.id}`}
+                      onClick={() => run(`undo-${selected.id}`, async () => { await onSetPrinted([selected.id], false); setSelected(null); })}>
+                      Volver a pendientes
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted">
+                  <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] border border-line-strong bg-surface-card" />En el ánfora</span>
+                  {pending.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] border border-dashed border-warning bg-warning-soft" />Sin imprimir</span>
+                  )}
+                </p>
+              )}
             </>
           )}
         </div>
@@ -144,9 +182,9 @@ function ParticipantRow({ p, threshold, raffleName, printSettings, onSetPrinted 
 }
 
 /**
- * Participantes del sorteo agrupados por cliente, en los dos tipos de sorteo: cuántos tickets
- * tiene cada uno y cuántos están ya impresos en el ánfora; al tocarlo, sus tickets para imprimir.
- * "Imprimir pendientes" saca solo las tiras que faltan; el resumen es el papel que se lleva el cliente.
+ * Participantes del sorteo agrupados por cliente: cuántos tickets tiene cada uno y cuántos faltan
+ * imprimir; al tocarlo, sus números en una grilla para imprimir o corregir. El resumen es el papel
+ * que se lleva el cliente. Imprimir todos los pendientes del sorteo está arriba, en el paso actual.
  */
 export function ParticipantsList({ raffle, printSettings = { businessName: '' }, onPrintChanged }: {
   raffle: DetailRaffle;
@@ -157,7 +195,8 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState(PAGE);
   const isSpending = raffle.ticketMode === 'SPENDING_THRESHOLD';
-  const threshold = isSpending ? (raffle.spendingThreshold ?? 1) : null;
+  // "Para el próximo" solo tiene sentido mientras el sorteo sigue juntando tickets.
+  const threshold = isSpending && raffle.status === 'ACTIVE' ? (raffle.spendingThreshold ?? 1) : null;
 
   const participants = useMemo(() => {
     const winners = raffle.winners.filter((w) => !w.voided);
@@ -185,8 +224,6 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
   const q = search.trim().toLowerCase();
   const filtered = q ? participants.filter((p) => p.name.toLowerCase().includes(q) || (p.phone ?? '').includes(q)) : participants;
   const visible = filtered.slice(0, shown);
-  const totalTickets = raffle.tickets.length;
-  const printedTickets = raffle.tickets.filter((t) => t.printedAt !== null).length;
 
   const handleSetPrinted: SetPrinted = async (ids, printed) => {
     try {
@@ -200,21 +237,14 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
 
   return (
     <div>
-      <div className="flex flex-col gap-2 px-4 pb-3 sm:flex-row sm:items-center sm:px-5">
-        <div className="flex-1">
-          <Input
-            aria-label="Buscar participante"
-            placeholder="Buscar por nombre o teléfono"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setShown(PAGE); }}
-            leftAddon={<Icon name="search" size={18} />}
-          />
-        </div>
-        {totalTickets > 0 && (
-          <p className="text-label text-soft sm:text-right">
-            {printedTickets === totalTickets ? 'Todos los tickets en el ánfora' : `${printedTickets} de ${totalTickets} tickets en el ánfora`}
-          </p>
-        )}
+      <div className="px-4 pb-3 sm:px-5">
+        <Input
+          aria-label="Buscar participante"
+          placeholder="Buscar por nombre o teléfono"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setShown(PAGE); }}
+          leftAddon={<Icon name="search" size={18} />}
+        />
       </div>
 
       {participants.length === 0 ? (
@@ -243,7 +273,11 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
             ))}
           </ul>
           <div className="flex flex-col items-center gap-2 border-t border-line px-4 py-3">
-            <p className="text-label text-soft">Mostrando {visible.length} de {filtered.length} {filtered.length === 1 ? 'cliente' : 'clientes'}</p>
+            <p className="text-label text-soft">
+              {filtered.length > visible.length
+                ? `Mostrando ${visible.length} de ${filtered.length} clientes`
+                : filtered.length === 1 ? '1 cliente' : `${filtered.length} clientes`}
+            </p>
             {filtered.length > visible.length && (
               <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + PAGE)}>Ver más</Button>
             )}

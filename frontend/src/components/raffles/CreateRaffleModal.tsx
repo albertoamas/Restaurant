@@ -157,7 +157,7 @@ export function CreateRaffleModal({ onClose, onCreated }: { onClose: () => void;
           max={10}
           value={numberOfWinners}
           onChange={(e) => handleWinnersChange(Number(e.target.value))}
-          hint="Hasta 10. Se sortean del último lugar al primero."
+          hint={numberOfWinners > 1 ? 'Hasta 10. Se sortean del último lugar al primero.' : 'Hasta 10.'}
         />
 
         <fieldset className="space-y-2">

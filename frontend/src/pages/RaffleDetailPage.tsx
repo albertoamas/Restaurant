@@ -6,12 +6,11 @@ import { useSettingsStore } from '../store/settings.store';
 import { ActionMenu, type ActionMenuItem } from '../components/ui/ActionMenu';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import toast from 'react-hot-toast';
 import { EmptyState } from '../components/ui/EmptyState';
-import { Icon } from '../components/ui/Icon';
 import { PageHeader } from '../components/ui/PageHeader';
 import { PageShell } from '../components/ui/PageShell';
 import { Skeleton } from '../components/ui/Skeleton';
-import { Kpi } from '../components/report';
 import { ParticipantsList } from '../components/raffles/ParticipantsModal';
 import { StatusBadge } from '../components/raffles/StatusBadge';
 import { ticketRule } from '../components/raffles/RaffleCard';
@@ -21,6 +20,10 @@ import { VoidWinnerModal } from '../components/raffles/VoidWinnerModal';
 import { RegisterWinnerModal } from '../components/raffles/RegisterWinnerModal';
 import { EditRaffleModal } from '../components/raffles/EditRaffleModal';
 import { PrizesSection } from '../components/raffles/PrizesSection';
+import { RaffleStepBand } from '../components/raffles/RaffleStepBand';
+import { rafflesApi } from '../api/raffles.api';
+import { handleApiError } from '../utils/api-error';
+import { printRaffleTickets } from '../utils/print';
 import { useRaffleDetail } from '../hooks/useRaffleDetail';
 import { formatTicketRanges, positionLabel } from '../utils/raffle-utils';
 import { downloadExcelSheets } from '../utils/excel';
@@ -39,6 +42,7 @@ function RaffleDetailContent({ id }: { id: string }) {
   const navigate = useNavigate();
   const goBack = () => navigate('/raffles');
   const [editOpen, setEditOpen] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   const {
     raffle, setRaffle, loading, error, busy,
@@ -47,7 +51,7 @@ function RaffleDetailContent({ id }: { id: string }) {
     drawnWinner, setDrawnWinner,
     voidConfirmId, setVoidConfirmId,
     handleClose, handleReopen, handleVoidWinner, handleDelete, handleRegisterWinner,
-    isDrawable, isActive, isReopenable, canVoid,
+    isDrawable, canVoid,
     activeWinnersCount, reload,
   } = useRaffleDetail(id, goBack);
 
@@ -61,19 +65,12 @@ function RaffleDetailContent({ id }: { id: string }) {
     receiptSlogan:   receiptSlogan   || undefined,
   };
 
-  const back = (
-    <Button variant="ghost" size="sm" className="mb-2 -ml-2" onClick={goBack} disabled={!!busy}>
-      Volver a Sorteos
-    </Button>
-  );
-
   if (loading) {
-    return <PageShell>{back}<div className="space-y-4"><Skeleton variant="card" /><Skeleton variant="card" /></div></PageShell>;
+    return <PageShell><div className="space-y-4"><Skeleton variant="card" /><Skeleton variant="card" /></div></PageShell>;
   }
   if (error || !raffle) {
     return (
       <PageShell>
-        {back}
         <EmptyState
           icon="ticket"
           title="No se pudo abrir el sorteo"
@@ -86,7 +83,32 @@ function RaffleDetailContent({ id }: { id: string }) {
 
   const next = raffle.nextPositionToDraw;
   const participantCount = new Set(raffle.tickets.map((t) => t.customerId)).size;
-  const printedCount = raffle.tickets.filter((t) => t.printedAt !== null).length;
+  const pendingTickets = raffle.tickets.filter((t) => t.printedAt === null);
+  const pendingCount = pendingTickets.length;
+  const lastDrawn = raffle.winners.filter((w) => !w.voided).map((w) => w.drawnAt).sort().pop();
+  const finishedOn = lastDrawn
+    ? new Intl.DateTimeFormat('es-BO', { day: 'numeric', month: 'long', timeZone: 'America/La_Paz' }).format(new Date(lastDrawn))
+    : undefined;
+
+  /** Imprime de una vez todas las tiras que faltan para el ánfora y las marca como impresas. */
+  const printAllPending = async () => {
+    if (pendingCount === 0) return;
+    setPrinting(true);
+    try {
+      const sorted = [...pendingTickets].sort((a, b) => a.ticketNumber - b.ticketNumber);
+      printRaffleTickets(sorted.map((t) => ({ ticketNumber: t.ticketNumber, customerName: t.customer.name })), raffle.name, ticketPrintSettings);
+      // El servidor acepta hasta 1000 por pedido.
+      for (let i = 0; i < sorted.length; i += 1000) {
+        await rafflesApi.setTicketsPrinted(raffle.id, sorted.slice(i, i + 1000).map((t) => t.id), true);
+      }
+      toast.success(pendingCount === 1 ? '1 tira impresa para el ánfora' : `${pendingCount} tiras impresas para el ánfora`);
+      void reload();
+    } catch (err) {
+      handleApiError(err, 'No se pudieron marcar los tickets como impresos');
+    } finally {
+      setPrinting(false);
+    }
+  };
   const voiding = raffle.winners.find((w) => w.id === voidConfirmId) ?? null;
 
   /** Participantes con sus tickets y ganadores: lo que conviene guardar antes de eliminar el sorteo. */
@@ -120,61 +142,67 @@ function RaffleDetailContent({ id }: { id: string }) {
 
   const menu: ActionMenuItem[] = [
     { label: 'Editar sorteo', icon: 'edit', onSelect: () => setEditOpen(true) },
-    ...(isActive ? [{ label: 'Cerrar sorteo', icon: 'lock' as const, onSelect: () => { void handleClose(); } }] : []),
-    ...(isReopenable ? [{ label: 'Reabrir sorteo', icon: 'refresh' as const, onSelect: () => { void handleReopen(); } }] : []),
-    ...(hasRecord ? [{ label: 'Descargar registro', icon: 'download' as const, onSelect: exportRecord }] : []),
-    ...(!isActive ? [{ label: 'Eliminar sorteo', icon: 'trash' as const, danger: true, onSelect: () => setDeleteConfirm(true) }] : []),
+    ...(hasRecord && raffle.status !== 'DRAWN' ? [{ label: 'Descargar registro', icon: 'download' as const, onSelect: exportRecord }] : []),
+    ...(raffle.status !== 'ACTIVE' ? [{ label: 'Eliminar sorteo', icon: 'trash' as const, danger: true, onSelect: () => setDeleteConfirm(true) }] : []),
   ];
+
+  const clientCount = participantCount;
+  const ticketCount = raffle.ticketCount;
 
   return (
     <PageShell>
-      {back}
-      <PageHeader
-        title={raffle.name}
-        meta={<StatusBadge status={raffle.status as RaffleStatus} />}
-        description={ticketRule(raffle)}
-        actions={
-          <>
-            {isDrawable && next !== null && (
-              <Button onClick={() => setRegisterOpen(true)} disabled={!!busy || raffle.ticketCount === 0}>
-                <Icon name="star" size={18} />
-                Registrar el {positionLabel(next)}
-              </Button>
-            )}
-            <ActionMenu label="Más acciones del sorteo" items={menu} />
-          </>
-        }
-      >
-        {raffle.description && <p className="text-body text-soft">{raffle.description}</p>}
-        {isActive && next !== null && (
-          <p className="mt-2 text-label text-warning-text">Cierra el sorteo para registrar ganadores: así no entran tickets nuevos mientras se elige.</p>
-        )}
-      </PageHeader>
-
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Kpi
-          label="Tickets emitidos"
-          value={String(raffle.ticketCount)}
-          sub={raffle.ticketCount > 0 ? `${printedCount} en el ánfora` : undefined}
-        />
-        <Kpi label="Participantes" value={String(participantCount)} />
-        <div className="max-sm:col-span-2"><Kpi label="Sorteados" value={`${activeWinnersCount} de ${raffle.numberOfWinners}`} /></div>
+      {/* El menú al lado del título también en celular: en las acciones del encabezado quedaba solo en una fila. */}
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <PageHeader
+            title={raffle.name}
+            meta={<StatusBadge status={raffle.status as RaffleStatus} />}
+            description={ticketRule(raffle)}
+          />
+        </div>
+        <ActionMenu label="Más acciones del sorteo" items={menu} />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Card padding="none">
-          <h2 className="px-4 pt-4 pb-2 text-heading font-semibold text-main sm:px-5">Premios</h2>
+      <RaffleStepBand
+        status={raffle.status as RaffleStatus}
+        pending={pendingCount}
+        ticketCount={ticketCount}
+        nextPosition={isDrawable ? next : null}
+        nextPrize={next !== null ? raffle.prizes.find((p) => p.position === next)?.prizeDescription : undefined}
+        finishedOn={finishedOn}
+        busy={printing ? 'print' : busy}
+        onPrintPending={() => { void printAllPending(); }}
+        onClose={() => { void handleClose(); }}
+        onReopen={() => { void handleReopen(); }}
+        onRegister={() => setRegisterOpen(true)}
+        onExport={hasRecord ? exportRecord : undefined}
+      />
+
+      <p className="mb-4 px-0.5 text-body text-soft tabular-nums">
+        <span className="font-semibold text-main">{ticketCount === 1 ? '1 ticket' : `${ticketCount} tickets`}</span>
+        {clientCount > 0 && ` de ${clientCount === 1 ? '1 cliente' : `${clientCount} clientes`}`}.
+        {ticketCount > 0 && (pendingCount === 0
+          ? ' Todos en el ánfora.'
+          : ` ${ticketCount - pendingCount} en el ánfora, ${pendingCount === 1 ? 'falta 1' : `faltan ${pendingCount}`}.`)}
+        {isDrawable && ` Sorteados ${activeWinnersCount} de ${raffle.numberOfWinners}.`}
+      </p>
+
+      {/* Participantes a la izquierda (ahí se trabaja); premios a la derecha y fijos al bajar. En celular, premios primero. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Card padding="none" className="lg:sticky lg:top-20 lg:order-2">
+          <h2 className="px-4 pt-4 pb-3 text-heading font-semibold text-main sm:px-5">Premios</h2>
           <PrizesSection
             prizes={raffle.prizes}
             winners={raffle.winners}
             raffleName={raffle.name}
+            nextPosition={isDrawable ? next : null}
             canVoid={canVoid}
             onVoid={(w) => setVoidConfirmId(w.id)}
             business={business}
           />
         </Card>
 
-        <Card padding="none">
+        <Card padding="none" className="lg:order-1">
           <h2 className="px-4 pt-4 pb-3 text-heading font-semibold text-main sm:px-5">Participantes</h2>
           <ParticipantsList raffle={raffle} printSettings={ticketPrintSettings} onPrintChanged={() => { void reload(); }} />
         </Card>
@@ -184,6 +212,7 @@ function RaffleDetailContent({ id }: { id: string }) {
         <RegisterWinnerModal
           position={next}
           prize={raffle.prizes.find((p) => p.position === next)?.prizeDescription}
+          tickets={raffle.tickets}
           loading={busy === 'register'}
           onClose={() => setRegisterOpen(false)}
           onConfirm={(ticketNumber) => { void handleRegisterWinner(ticketNumber); }}
