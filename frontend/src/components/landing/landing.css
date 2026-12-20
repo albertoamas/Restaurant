@@ -20,8 +20,7 @@
 .lp-notebook p { position: relative; width: max-content; max-width: 100%; }
 .lp-notebook .lp-crossed { color: var(--color-pen-faded); }
 .lp-notebook .lp-doubt { color: var(--color-primary-600); font-weight: 700; }
-.lp-notebook .lp-crossed::after,
-.lp-notebook .lp-doubt::after {
+.lp-notebook .lp-crossed::after {
   content: '';
   position: absolute;
   left: -4%;
@@ -93,14 +92,12 @@
 }
 .lp-stage .lp-ticket { right: -2%; top: 50%; width: 23%; z-index: 3; font-size: clamp(9px, 0.9vw, 12px); transform: rotate(5deg); }
 .lp-stage .lp-stamp { font-size: clamp(20px, 2.6vw, 34px); }
-.lp-food { position: absolute; z-index: 4; pointer-events: none; }
 @media (max-width: 640px) {
   .lp-stage { height: auto; padding-bottom: 46%; }
   .lp-stage .lp-device { position: relative; inset: auto; }
   .lp-stage .lp-notebook { --lh: 20px; top: auto; bottom: 0; left: 0; width: 52%; height: 46%; font-size: 16px; padding: 6% 3% 0 15%; }
   .lp-stage .lp-ticket { top: auto; bottom: 2%; right: 0; width: 46%; font-size: 10px; }
   .lp-stage .lp-stamp { font-size: 22px; }
-  .lp-food { display: none; }
 }
 
 /* ─── Comandas en la barra de la cocina ────────────────── */
@@ -214,12 +211,10 @@
 
 /* ─── Animación (una vez por franja) ───────────────────── */
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal] .lp-crossed::after,
-  [data-reveal] .lp-doubt::after { transform: rotate(-2deg) scaleX(0); }
+  [data-reveal] .lp-crossed::after { transform: rotate(-2deg) scaleX(0); }
   [data-reveal][data-go] .lp-crossed::after { animation: lp-strike 0.35s cubic-bezier(0.6, 0, 0.4, 1) forwards; }
   [data-reveal][data-go] .lp-crossed:nth-of-type(3)::after { animation-delay: 0.25s; }
   [data-reveal][data-go] .lp-crossed:nth-of-type(5)::after { animation-delay: 0.45s; }
-  [data-reveal][data-go] .lp-doubt::after { animation: lp-strike 0.45s cubic-bezier(0.6, 0, 0.4, 1) 1.6s forwards; }
 
   [data-reveal] .lp-stage .lp-device { opacity: 0; translate: 0 24px; }
   [data-reveal][data-go] .lp-stage .lp-device { animation: lp-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s forwards; }
