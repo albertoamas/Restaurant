@@ -13,6 +13,8 @@ import { useCartStore } from '../../store/cart.store';
 import { cashSessionApi } from '../../api/cash-session.api';
 import type { CashSessionDto } from '@pos/shared';
 import { SOCKET_EVENTS } from '@pos/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../lib/query-keys';
 
 
 export function AppLayout() {
@@ -71,8 +73,16 @@ export function AppLayout() {
   useSocketEvent<CashSessionDto>(SOCKET_EVENTS.CASH_OPENED, handleCashOpened);
   useSocketEvent<CashSessionDto>(SOCKET_EVENTS.CASH_CLOSED, handleCashClosed);
 
+  const queryClient = useQueryClient();
   const handleModulesUpdated = useCallback(() => { refreshUser(); }, [refreshUser]);
-  useSocketEvent<void>(SOCKET_EVENTS.TENANT_MODULES_UPDATED, handleModulesUpdated);
+  // Cambió la configuración del negocio (por ejemplo, cómo salen los pedidos, que puede entregar
+  // los abiertos): además de /auth/me, se releen los pedidos.
+  const handleTenantUpdated = useCallback(() => {
+    refreshUser();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.ordersAll });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.kitchenOrdersAll });
+  }, [refreshUser, queryClient]);
+  useSocketEvent<void>(SOCKET_EVENTS.TENANT_MODULES_UPDATED, handleTenantUpdated);
   // El dueño cambió mi sucursal: sin recargar, el POS pasa a la nueva o al aviso de sin sucursal.
   useSocketEvent<void>(SOCKET_EVENTS.USER_SESSION_UPDATED, handleModulesUpdated);
 

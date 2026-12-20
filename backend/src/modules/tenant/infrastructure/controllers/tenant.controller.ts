@@ -1,4 +1,4 @@
-import { Body, Controller, Inject, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Patch, UseGuards } from '@nestjs/common';
 import { UserRole } from '@pos/shared';
 import { JwtAuthGuard } from '../../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../common/guards/roles.guard';
@@ -14,6 +14,13 @@ export class TenantController {
     @Inject(UpdateTenantSettingsUseCase)
     private readonly updateTenantSettingsUseCase: UpdateTenantSettingsUseCase,
   ) {}
+
+  /** Pedidos sin entregar: Configuración avisa antes de pasar a "al momento". */
+  @Get('settings/open-orders')
+  @Roles(UserRole.OWNER)
+  async openOrders(@CurrentTenant() tenantId: string) {
+    return { count: await this.updateTenantSettingsUseCase.countOpenOrders(tenantId) };
+  }
 
   @Patch('settings')
   @Roles(UserRole.OWNER)

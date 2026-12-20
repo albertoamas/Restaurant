@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { OrderNumberResetPeriod, SaasPlan } from '@pos/shared';
+import { OrderNumberResetPeriod, SaasPlan, OrderFlow } from '@pos/shared';
 import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
 import { TenantModules } from '../../../tenant/domain/entities/tenant.entity';
@@ -56,6 +56,7 @@ export class GetProfileUseCase {
       modules: {
         ...(tenant ? tenant.modules : FALLBACK_MODULES),
         orderNumberResetPeriod: tenant?.orderNumberResetPeriod ?? OrderNumberResetPeriod.DAILY,
+        orderFlow: tenant?.orderFlow ?? OrderFlow.KITCHEN,
       },
     };
   }

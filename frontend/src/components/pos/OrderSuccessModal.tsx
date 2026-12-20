@@ -1,3 +1,4 @@
+import { OrderStatus } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -49,10 +50,13 @@ export function OrderSuccessModal({ isOpen, onClose, order, title = 'Pedido crea
         <p className="text-display font-extrabold text-main font-display mt-1">
           {bs(Number(order.total))}
         </p>
-        <p className="mt-3 inline-flex items-center gap-1.5 text-label text-soft">
-          <Icon name="flame" size={15} className="text-muted" />
-          Comanda enviada a cocina
-        </p>
+        {/* Al momento el pedido nace entregado: no va a ninguna cocina. */}
+        {order.status === OrderStatus.PENDING && (
+          <p className="mt-3 inline-flex items-center gap-1.5 text-label text-soft">
+            <Icon name="flame" size={15} className="text-muted" />
+            Comanda enviada a cocina
+          </p>
+        )}
       </div>
     </Modal>
   );

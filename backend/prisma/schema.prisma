@@ -63,6 +63,8 @@ model Tenant {
 
   // Order settings — configurable by the tenant owner
   orderNumberResetPeriod String  @default("DAILY") @map("order_number_reset_period")
+  // KITCHEN | COUNTER (OrderFlow). COUNTER: los pedidos nacen entregados y no hay Cocina.
+  orderFlow              String  @default("KITCHEN") @map("order_flow")
 
   // Branding & receipt — configurable by the tenant owner
   businessAddress String? @map("business_address") @db.VarChar(255)

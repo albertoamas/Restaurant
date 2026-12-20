@@ -135,6 +135,10 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
 
 - **orders** — price/name snapshot in `OrderItem`; split payments (see below);
   `POST /orders/:id/payments` registers a deferred payment.
+  `Tenant.orderFlow` (`OrderFlow`, Configuración, owner only): `KITCHEN` is the usual flow;
+  `COUNTER` ("al momento", counters) creates orders `DELIVERED`, lets an unpaid delivered order take
+  items, turns Cocina off in the frontend even if the plan has it, and switching to it delivers
+  today's open orders. Switching back touches nothing.
 - **reports** — raw SQL, OWNER only, whole controller behind `ReportHistoryGuard`. Six endpoints
   (`top-products`, `top-customers`, `by-cashier`, `top-categories`, `by-hour`, `cash-sessions`)
   require `advancedReportsEnabled`; the ones behind Resumen, Ventas and the branch comparison stay
@@ -233,7 +237,7 @@ plan: `docs/migracion-marca.md` (local).
   (on load, hourly, and on returning to the foreground), so a remembered session only ends after
   30 days unused. A 401 clears it and redirects to `/login`. Selected branch in
   `localStorage['pos_branch']`; an OWNER starts with `null` (auto-selected if there is one branch).
-- Server-controlled flags (`kitchenEnabled`, module flags, `orderNumberResetPeriod`) are **not**
+- Server-controlled flags (`kitchenEnabled`, module flags, `orderNumberResetPeriod`, `orderFlow`) are **not**
   persisted in `settings.store` — `applyModules()` in `auth.context.tsx` sets them on every login/me.
 - Every `catch` uses `handleApiError()` (`utils/api-error.ts`).
 - Routes: `/` landing, `/login`, `/admin` (x-admin-key), `/kitchen` (fullscreen, no sidebar), and

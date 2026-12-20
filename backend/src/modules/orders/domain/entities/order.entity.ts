@@ -41,6 +41,8 @@ type CreateOrderProps = {
   notes?: string | null;
   createdBy: string;
   customerId?: string | null;
+  /** Estado inicial. Por defecto PENDING; un negocio "al momento" (OrderFlow.COUNTER) lo crea DELIVERED. */
+  status?: OrderStatus;
 };
 
 const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
@@ -104,7 +106,7 @@ export class Order {
       branchId:      props.branchId,
       orderNumber:   props.orderNumber,
       type:          props.type,
-      status:        OrderStatus.PENDING,
+      status:        props.status ?? OrderStatus.PENDING,
       paymentMethod: props.paymentMethod,
       payments:      props.payments,
       items:         props.items,

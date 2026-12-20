@@ -64,6 +64,7 @@ export class LoginUseCase {
         modules: {
           ...tenant.modules,
           orderNumberResetPeriod: tenant.orderNumberResetPeriod,
+          orderFlow: tenant.orderFlow,
         },
       },
     };

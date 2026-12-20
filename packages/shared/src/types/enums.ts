@@ -33,6 +33,15 @@ export enum OrderNumberResetPeriod {
   MONTHLY = 'MONTHLY',
 }
 
+/**
+ * Cómo salen los pedidos del negocio. KITCHEN: pasan por Pendiente, Preparando y Entregado
+ * (restaurantes). COUNTER: se entregan al cobrar y nacen entregados (heladerías, cafeterías).
+ */
+export enum OrderFlow {
+  KITCHEN = 'KITCHEN',
+  COUNTER = 'COUNTER',
+}
+
 export enum SaasPlan {
   BASICO  = 'BASICO',
   PRO     = 'PRO',
