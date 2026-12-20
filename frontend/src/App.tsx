@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router';
 import { useTheme } from './hooks/useTheme';
 import { AuthProvider } from './context/auth.context';
 import { SocketProvider } from './context/socket.context';

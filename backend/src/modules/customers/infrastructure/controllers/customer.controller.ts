@@ -22,6 +22,7 @@ import { CurrentTenant } from '../../../../common/decorators/tenant.decorator';
 import { CreateCustomerUseCase } from '../../application/use-cases/create-customer.use-case';
 import { ListCustomersUseCase } from '../../application/use-cases/list-customers.use-case';
 import { GetCustomerUseCase } from '../../application/use-cases/get-customer.use-case';
+import { GetCustomerSummaryUseCase } from '../../application/use-cases/get-customer-summary.use-case';
 import { UpdateCustomerUseCase } from '../../application/use-cases/update-customer.use-case';
 import { SearchCustomersUseCase } from '../../application/use-cases/search-customers.use-case';
 import { DeleteCustomerUseCase } from '../../application/use-cases/delete-customer.use-case';
@@ -35,6 +36,7 @@ export class CustomerController {
     private readonly createCustomer: CreateCustomerUseCase,
     private readonly listCustomers: ListCustomersUseCase,
     private readonly getCustomer: GetCustomerUseCase,
+    private readonly getCustomerSummary: GetCustomerSummaryUseCase,
     private readonly updateCustomer: UpdateCustomerUseCase,
     private readonly searchCustomers: SearchCustomersUseCase,
     private readonly deleteCustomer: DeleteCustomerUseCase,
@@ -79,6 +81,17 @@ export class CustomerController {
     );
     res.setHeader('X-Total-Count', result.total);
     return result.data;
+  }
+
+  /** Resumen de la ficha: ritmo de visitas, ticket promedio, lo que más pide y compras por mes. */
+  @Get(':id/summary')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.OWNER)
+  summary(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentTenant() tenantId: string,
+  ) {
+    return this.getCustomerSummary.execute(id, tenantId);
   }
 
   @Get(':id')

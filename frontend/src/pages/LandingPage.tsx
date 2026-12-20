@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { isUnlimited, SaasPlan, type PlanDto } from '@pos/shared';
 import { usePlans } from '../hooks/usePlans';
 import { buttonClasses } from '../components/ui/Button';

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { AuthProvider, useAuth } from './auth.context';
 
@@ -36,11 +36,9 @@ function Probe() {
   return <div>{isLoading ? 'cargando' : isAuthenticated ? 'autenticado' : 'anonimo'}</div>;
 }
 
-// Mismos future flags que BrowserRouter en main.tsx.
-const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
 
 const renderAuth = () => render(
-  <MemoryRouter future={ROUTER_FUTURE}><AuthProvider><Probe /></AuthProvider></MemoryRouter>,
+  <MemoryRouter><AuthProvider><Probe /></AuthProvider></MemoryRouter>,
 );
 
 describe('AuthProvider — validación de la sesión guardada', () => {

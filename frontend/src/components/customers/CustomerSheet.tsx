@@ -1,33 +1,31 @@
-import { useMemo } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import type { CustomerStatsDto } from '@pos/shared';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import toast from 'react-hot-toast';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { OrderStatus, type CustomerDto, type CustomerStatsDto, type OrderDto } from '@pos/shared';
 import { ordersApi } from '../../api/orders.api';
+import { customersApi } from '../../api/customers.api';
 import { Modal } from '../ui/Modal';
-import { Button } from '../ui/Button';
-import { EmptyState } from '../ui/EmptyState';
+import { TabBar } from '../ui/TabBar';
+import { Button, buttonClasses } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Skeleton';
-import { OrderStatusBadge } from '../orders/OrderStatusBadge';
-import { paymentSummary } from '../orders/OrderCard';
-import { orderTypeLabels } from '../../utils/order';
-import { formatBoliviaDateShort, formatBoliviaTime } from '../../utils/date';
+import { ORDER_STATUS_UI } from '../orders/order-status';
 import { bs } from '../../utils/money';
+import { internationalPhone } from '../../utils/phone';
+import { whatsappUrl } from '../../utils/billing-messages';
+import { orderStamp, profileDate } from '../../utils/customer-profile';
 import { queryKeys } from '../../lib/query-keys';
+import { handleApiError } from '../../utils/api-error';
+import { CustomerFields, useCustomerDraft } from './CustomerForm';
 
-const HISTORY_PAGE = 20;
+const HISTORY_PAGE = 10;
+const PANEL_ID = 'customer-sheet-panel';
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-control border border-line bg-surface-2 px-3 py-2">
-      <p className="text-caption text-muted">{label}</p>
-      <p className="text-body font-bold text-main tabular-nums whitespace-nowrap">{value}</p>
-    </div>
-  );
-}
+type Tab = 'data' | 'history';
 
-/** Pedidos del cliente, de a 20: un cliente frecuente pasa de largo los 50 que se veían antes. */
-function OrderHistory({ customerId }: { customerId: string }) {
-  const { data, isPending, isFetchingNextPage, hasNextPage, fetchNextPage } = useInfiniteQuery({
+/** Pedidos del cliente, de a páginas. Se piden al abrir la ficha: dan el total de la pestaña. */
+function useCustomerOrders(customerId: string) {
+  const query = useInfiniteQuery({
     queryKey: queryKeys.customerOrders(customerId),
     queryFn:  ({ pageParam }) => ordersApi.getAll({ customerId, page: pageParam, limit: HISTORY_PAGE }),
     initialPageParam: 1,
@@ -36,107 +34,237 @@ function OrderHistory({ customerId }: { customerId: string }) {
       return loaded < last.total ? all.length + 1 : undefined;
     },
   });
-  const orders = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
-  const total = data?.pages[0]?.total ?? 0;
+  const orders = useMemo(() => query.data?.pages.flatMap((p) => p.data) ?? [], [query.data]);
+  return { ...query, orders, total: query.data?.pages[0]?.total };
+}
 
-  if (isPending) return <Skeleton variant="rect" h="160px" />;
-  if (orders.length === 0) return <EmptyState compact icon="bag" title="Todavía no tiene pedidos" />;
+type CustomerOrders = ReturnType<typeof useCustomerOrders>;
 
+/** Una fila de la ficha: etiqueta a la izquierda, valor a la derecha. */
+function Field({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div>
-      <ul className="divide-y divide-line rounded-control border border-line">
-        {orders.map((o) => (
-          <li key={o.id} className="px-3 py-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <p className="min-w-0 text-body font-semibold text-main">
-                #{o.orderNumber}
-                <span className="ml-2 text-label font-normal text-soft">
-                  {formatBoliviaDateShort(o.createdAt)}, {formatBoliviaTime(o.createdAt)}
-                </span>
-              </p>
-              <OrderStatusBadge status={o.status} />
-            </div>
-            <p className="mt-1 text-label text-soft">
-              {o.items.map((i) => `${i.quantity} ${i.productName}`).join(', ')}
-            </p>
-            <div className="mt-1 flex items-baseline justify-between gap-3 text-caption text-muted">
-              <span>{orderTypeLabels[o.type]}. {o.isPaid ? paymentSummary(o) : 'Sin cobrar'}</span>
-              <span className="text-body font-semibold text-main tabular-nums">{bs(o.total)}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-3 flex flex-col items-center gap-2">
-        <p className="text-label text-soft">Mostrando {orders.length} de {total}</p>
-        {hasNextPage && (
-          <Button variant="secondary" size="sm" onClick={() => { void fetchNextPage(); }} loading={isFetchingNextPage}>
-            Ver más pedidos
-          </Button>
-        )}
-      </div>
+    <div className="flex min-h-11 items-center gap-4 py-2">
+      <dt className="w-32 shrink-0 text-label text-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 break-words text-body text-main">{children}</dd>
+      {action}
     </div>
   );
 }
 
+/** Datos del cliente: contacto y lo que la fila de la lista no trae. Lo que falta no ocupa fila. */
+function DataTab({ customer }: { customer: CustomerStatsDto }) {
+  const { data: summary } = useQuery({
+    queryKey: queryKeys.customerSummary(customer.id),
+    queryFn:  () => customersApi.getSummary(customer.id),
+  });
+  const waPhone = internationalPhone(customer.phone);
+  const hasContact = Boolean(customer.phone || customer.email || customer.notes);
+
+  return (
+    <div className="divide-y divide-line">
+      {hasContact && (
+        <dl className="pb-3">
+          {customer.phone && (
+            <Field
+              label="Teléfono"
+              action={waPhone && (
+                <a
+                  href={whatsappUrl(waPhone, '')}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
+                >
+                  WhatsApp
+                </a>
+              )}
+            >
+              <span className="tabular-nums">{customer.phone}</span>
+            </Field>
+          )}
+          {customer.email && <Field label="Correo">{customer.email}</Field>}
+          {customer.notes && <Field label="Notas"><span className="whitespace-pre-line">{customer.notes}</span></Field>}
+        </dl>
+      )}
+      <dl className={hasContact ? 'pt-3' : ''}>
+        {summary ? (
+          <>
+            <Field label="Cliente desde">{profileDate(summary.customerSince)}</Field>
+            {summary.averageTicket !== null && (
+              <Field label="Ticket promedio"><span className="tabular-nums">{bs(summary.averageTicket)}</span></Field>
+            )}
+            {summary.favoriteProduct && <Field label="Pide seguido">{summary.favoriteProduct}</Field>}
+          </>
+        ) : (
+          [0, 1, 2].map((i) => (
+            <Field key={i} label={['Cliente desde', 'Ticket promedio', 'Pide seguido'][i]}>
+              <Skeleton variant="text" w="45%" />
+            </Field>
+          ))
+        )}
+      </dl>
+    </div>
+  );
+}
+
+/** Un pedido como ticket: cuándo y cuánto arriba, los productos uno por línea debajo. */
+function OrderTicket({ order }: { order: OrderDto }) {
+  const cancelled = order.status === OrderStatus.CANCELLED;
+  // Solo se aclara lo que no es lo normal (entregado y cobrado).
+  const note = cancelled ? null
+    : order.status !== OrderStatus.DELIVERED ? ORDER_STATUS_UI[order.status].label
+    : !order.isPaid ? 'Sin cobrar' : null;
+
+  return (
+    <li className="py-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="text-body font-semibold text-main tabular-nums">{orderStamp(order.createdAt)}</p>
+        {cancelled ? (
+          <p className="text-label font-semibold text-muted">Cancelado</p>
+        ) : (
+          <p className="text-body font-semibold text-main tabular-nums">
+            {note && <span className="mr-2 text-label font-normal text-muted">{note}</span>}
+            {bs(order.total)}
+          </p>
+        )}
+      </div>
+      <ul className={`mt-1.5 space-y-0.5 text-label ${cancelled ? 'text-muted line-through' : 'text-soft'}`}>
+        {order.items.map((i) => (
+          <li key={i.id} className="flex gap-3">
+            <span className="w-6 shrink-0 text-right tabular-nums">{i.quantity}</span>
+            <span className="min-w-0">{i.productName}</span>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+function HistoryTab({ history }: { history: CustomerOrders }) {
+  const { orders, total = 0, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = history;
+
+  if (isPending) {
+    return <div className="space-y-4 py-4">{[0, 1, 2].map((i) => <Skeleton key={i} variant="rect" h="72px" />)}</div>;
+  }
+  if (orders.length === 0) {
+    return <p className="py-10 text-center text-body text-muted">Todavía no tiene pedidos.</p>;
+  }
+
+  const more = Math.min(total - orders.length, HISTORY_PAGE);
+
+  return (
+    <div className="-my-5">
+      <ul className="divide-y divide-line">
+        {orders.map((o) => <OrderTicket key={o.id} order={o} />)}
+      </ul>
+      {hasNextPage && (
+        <div className="flex justify-center border-t border-line py-4">
+          <Button variant="secondary" size="sm" onClick={() => { void fetchNextPage(); }} loading={isFetchingNextPage}>
+            Ver {more} {more === 1 ? 'pedido' : 'pedidos'} más
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 /**
- * Ficha del cliente: sus cifras, cómo contactarlo, sus notas y sus pedidos, con Editar y Eliminar.
- * Reemplaza los dos botones por fila (historial y editar) que mostraban al cliente por separado.
+ * Ficha del cliente en dos pestañas: sus datos y su historial de pedidos. Gastado, compras y
+ * última compra no se repiten: ya están en la fila de la lista.
+ *
+ * Editar se hace en la misma ventana: el contenido pasa a ser el formulario (los mismos campos que
+ * "Nuevo cliente"). Mientras se edita, cerrar (Escape, la X o el clic afuera) cancela la edición:
+ * lo escrito no se pierde por accidente junto con la ficha.
  */
-export function CustomerSheet({ customer, periodLabel, onClose, onEdit, onDelete }: {
+export function CustomerSheet({ customer, onClose, onSaved, onDelete }: {
   customer: CustomerStatsDto;
-  /** Las cifras del cliente son del período elegido en la lista ("Histórico" o un rango). */
-  periodLabel: string;
   onClose: () => void;
-  onEdit: () => void;
+  /** Datos guardados desde la edición, para que la página actualice la ficha y la lista. */
+  onSaved: (updated: CustomerDto) => void;
   onDelete: () => void;
 }) {
+  const [tab, setTab] = useState<Tab>('data');
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const draft = useCustomerDraft(customer);
+  const formId = useId();
+  const history = useCustomerOrders(customer.id);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Cada vista empieza arriba: el scroll de una no pasa a la otra.
+  useEffect(() => {
+    panel.current?.closest('[data-modal-body]')?.scrollTo({ top: 0 });
+  }, [tab, editing]);
+
+  const startEditing = () => { draft.reset(customer); setEditing(true); };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const updated = await customersApi.update(customer.id, draft.toUpdate());
+      toast.success('Cliente actualizado');
+      onSaved(updated);
+      setEditing(false);
+    } catch (err) {
+      handleApiError(err, 'Error al guardar el cliente');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const historyLabel = history.total === undefined ? 'Historial' : `Historial (${history.total})`;
+
+  if (editing) {
+    return (
+      <Modal
+        isOpen
+        onClose={() => { if (!saving) setEditing(false); }}
+        size="lg"
+        title="Editar cliente"
+        footer={
+          // `key` distinta en cada modo: sin ella React reutiliza el botón "Editar" como "Guardar"
+          // (type=submit) durante el mismo clic y el navegador envía el formulario sin tocarlo.
+          <div key="edit-footer" className="flex items-center justify-between gap-3">
+            <Button type="button" variant="ghost" onClick={() => setEditing(false)} disabled={saving}>Cancelar</Button>
+            <Button type="submit" form={formId} loading={saving} disabled={!draft.valid}>Guardar</Button>
+          </div>
+        }
+      >
+        <div ref={panel}>
+          <CustomerFields id={formId} draft={draft} onSubmit={() => { void save(); }} />
+        </div>
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       isOpen
       onClose={onClose}
+      size="lg"
       title={customer.name}
-      size="md"
-      footer={
-        <div className="flex gap-3">
-          <Button variant="secondary" fullWidth onClick={onDelete}>
-            <Icon name="trash" size={18} />
-            Eliminar
-          </Button>
-          <Button fullWidth onClick={onEdit}>
-            <Icon name="edit" size={18} />
-            Editar
-          </Button>
-        </div>
+      subheader={
+        <TabBar<Tab>
+          label="Secciones del cliente"
+          panelId={PANEL_ID}
+          value={tab}
+          onChange={setTab}
+          items={[{ value: 'data', label: 'Datos' }, { value: 'history', label: historyLabel }]}
+        />
       }
+      footer={tab === 'data' && (
+        <div key="view-footer" className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onDelete}
+            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-body font-semibold text-red-700 transition-colors hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 dark:text-red-400"
+          >
+            <Icon name="trash" size={16} /> Eliminar
+          </button>
+          <Button onClick={startEditing}>Editar</Button>
+        </div>
+      )}
     >
-      <div className="space-y-5">
-        <section aria-label="Cifras">
-          <p className="mb-2 text-label text-soft">{periodLabel}</p>
-          <div className="grid grid-cols-3 gap-2">
-            <Stat label="Gastado" value={bs(customer.totalSpent)} />
-            <Stat label="Compras" value={String(customer.purchaseCount)} />
-            <Stat label="Última compra" value={customer.lastOrderAt ? formatBoliviaDateShort(customer.lastOrderAt) : '-'} />
-          </div>
-        </section>
-
-        {(customer.phone || customer.email || customer.notes) && (
-          <dl className="divide-y divide-line border-y border-line">
-            {customer.phone && (
-              <div className="flex justify-between gap-4 py-2"><dt className="text-label text-soft">Teléfono</dt><dd className="text-body text-main">{customer.phone}</dd></div>
-            )}
-            {customer.email && (
-              <div className="flex justify-between gap-4 py-2"><dt className="text-label text-soft">Correo</dt><dd className="min-w-0 truncate text-body text-main">{customer.email}</dd></div>
-            )}
-            {customer.notes && (
-              <div className="flex justify-between gap-4 py-2"><dt className="text-label text-soft">Notas</dt><dd className="text-right text-body text-main">{customer.notes}</dd></div>
-            )}
-          </dl>
-        )}
-
-        <section aria-label="Pedidos">
-          <h3 className="mb-2 text-heading font-semibold text-main">Pedidos</h3>
-          <OrderHistory customerId={customer.id} />
-        </section>
+      <div ref={panel} id={PANEL_ID} role="tabpanel" aria-label={tab === 'data' ? 'Datos' : 'Historial'}>
+        {tab === 'data' ? <DataTab customer={customer} /> : <HistoryTab history={history} />}
       </div>
     </Modal>
   );

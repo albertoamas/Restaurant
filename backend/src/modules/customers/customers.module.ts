@@ -7,6 +7,7 @@ import { CustomerController } from './infrastructure/controllers/customer.contro
 import { CreateCustomerUseCase } from './application/use-cases/create-customer.use-case';
 import { ListCustomersUseCase } from './application/use-cases/list-customers.use-case';
 import { GetCustomerUseCase } from './application/use-cases/get-customer.use-case';
+import { GetCustomerSummaryUseCase } from './application/use-cases/get-customer-summary.use-case';
 import { UpdateCustomerUseCase } from './application/use-cases/update-customer.use-case';
 import { SearchCustomersUseCase } from './application/use-cases/search-customers.use-case';
 import { DeleteCustomerUseCase } from './application/use-cases/delete-customer.use-case';
@@ -19,6 +20,7 @@ import { DeleteCustomerUseCase } from './application/use-cases/delete-customer.u
     CreateCustomerUseCase,
     ListCustomersUseCase,
     GetCustomerUseCase,
+    GetCustomerSummaryUseCase,
     UpdateCustomerUseCase,
     SearchCustomersUseCase,
     DeleteCustomerUseCase,
