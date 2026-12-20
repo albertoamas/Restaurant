@@ -39,6 +39,10 @@ describe('date utils', () => {
       expect(formatBoliviaDateShort('2026-04-17T15:30:00.000Z')).toMatch(/17/);
     });
 
+    it('separa día y mes con un espacio, sin guion ni punto', () => {
+      expect(formatBoliviaDateShort('2026-11-02T15:30:00.000Z')).toBe('2 nov');
+    });
+
     it('aplica UTC-4 — 2026-04-17T00:00:00Z cae el 16 en Bolivia', () => {
       // Sin timeZone, un navegador en UTC+ mostraría el 17: este es el bug que cubre.
       expect(formatBoliviaDateShort('2026-04-17T00:00:00.000Z')).toMatch(/16/);

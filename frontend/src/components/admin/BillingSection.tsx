@@ -326,7 +326,7 @@ function Row({ row, onOpen, detail, amount, warn = false, children }: {
         </span>
       </button>
       {amount && (
-        <span className={`text-label font-semibold tabular-nums ${warn ? 'text-amber-800 dark:text-amber-300' : 'text-soft'}`}>
+        <span className={`text-label font-semibold tabular-nums ${warn ? 'text-warning-text' : 'text-soft'}`}>
           {amount}
         </span>
       )}

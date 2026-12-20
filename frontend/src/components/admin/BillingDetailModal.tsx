@@ -39,9 +39,9 @@ export function billingBadge(row: TenantBillingDto) {
 }
 
 const STEP_STYLE: Record<StepState, { icon: 'check' | 'clock' | 'warning' | null; ring: string }> = {
-  done:     { icon: 'check', ring: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' },
+  done:     { icon: 'check', ring: 'bg-success-soft text-success-text' },
   today:    { icon: 'clock', ring: 'bg-primary-500/15 text-primary-700 dark:text-primary-400' },
-  late:     { icon: 'warning', ring: 'bg-amber-500/15 text-amber-800 dark:text-amber-300' },
+  late:     { icon: 'warning', ring: 'bg-warning-soft text-warning-text' },
   upcoming: { icon: null, ring: 'border border-line-strong text-muted' },
 };
 
@@ -147,7 +147,7 @@ export function BillingDetailModal({ row, refreshKey, sessionMessages, onClose, 
                       </span>
                       <span className="w-14 shrink-0 text-label tabular-nums text-soft">{shortDate(step.date)}</span>
                       <span className={`flex-1 text-body ${step.state === 'upcoming' ? 'text-soft' : 'font-medium text-main'}`}>{step.label}</span>
-                      <span className={`text-caption ${step.state === 'late' ? 'text-amber-800 dark:text-amber-300' : 'text-muted'}`}>
+                      <span className={`text-caption ${step.state === 'late' ? 'text-warning-text' : 'text-muted'}`}>
                         {stepNote(step)}
                       </span>
                     </li>
@@ -200,7 +200,7 @@ export function BillingDetailModal({ row, refreshKey, sessionMessages, onClose, 
                     onClick={() => setDeleting(p)}
                     aria-label={`Eliminar el pago de ${paymentLabel(p)}`}
                     title="Eliminar"
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-400"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger-text"
                   >
                     <Icon name="trash" size={15} />
                   </button>
@@ -289,7 +289,7 @@ function NextStepBox({ timeline, row, onMessage, onPay, onSuspend }: {
 
   return (
     <div className={`flex flex-wrap items-center gap-3 rounded-card px-4 py-3 ${
-      next.kind === 'suspend' ? 'bg-red-500/8' : next.kind === 'message' && next.now ? 'bg-primary-500/8' : 'bg-surface-2'
+      next.kind === 'suspend' ? 'bg-danger-soft' : next.kind === 'message' && next.now ? 'bg-primary-500/8' : 'bg-surface-2'
     }`}>
       <p className="min-w-0 flex-1 text-body font-medium text-main">{text}</p>
       <div className="flex gap-2">

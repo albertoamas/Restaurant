@@ -21,10 +21,16 @@ const PLAN_LABEL: Record<SaasPlan, string> = {
   [SaasPlan.NEGOCIO]: 'Negocio',
 };
 
-/** Básico neutro, Pro y Negocio con el color de marca (Negocio con punto: el nivel más alto). */
+/** Sube de nivel de un vistazo: Básico gris, Pro tinta, Negocio bermellón. */
+const PLAN_VARIANT = {
+  [SaasPlan.BASICO]:  'neutral',
+  [SaasPlan.PRO]:     'ink',
+  [SaasPlan.NEGOCIO]: 'info',
+} as const;
+
 export function PlanBadge({ plan }: { plan: SaasPlan }) {
   return (
-    <Badge variant={plan === SaasPlan.BASICO ? 'neutral' : 'info'} dot={plan === SaasPlan.NEGOCIO}>
+    <Badge variant={PLAN_VARIANT[plan] ?? 'neutral'} solid={plan !== SaasPlan.BASICO}>
       {PLAN_LABEL[plan] ?? plan}
     </Badge>
   );
