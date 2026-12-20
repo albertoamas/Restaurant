@@ -58,17 +58,8 @@
   --chart-6: #00a3a3;
   --chart-7: #a8741a;
   --chart-8: #e27aa8;
-  --chart-loss: #b42318;  --chart-other: #8a8378;  --chart-grid: rgba(21,19,17,0.08);
+  --chart-loss: #b42318;  --chart-expense: #b42318;  --chart-other: #8a8378;  --chart-grid: rgba(21,19,17,0.08);
   /* Categorías de producto: texto de la inicial sobre su tinte (el tinte va en @theme) */
-  --chart-1: #ef4a1f;
-  --chart-2: #4f8fd8;
-  --chart-3: #c88a10;
-  --chart-4: #2fa36f;
-  --chart-5: #9a7be8;
-  --chart-6: #14a8a8;
-  --chart-7: #b8843a;
-  --chart-8: #e0679a;
-  --chart-loss: #ff8a7a;  --chart-other: #7a7369;  --chart-grid: rgba(246,241,231,0.07);
   --cat-1-text: #92400e;
   --cat-2-text: #075985;
   --cat-3-text: #065f46;
@@ -97,6 +88,16 @@
 }
 
 [data-theme="dark"] {
+  /* Gráficos: los mismos 8 colores re-escalonados para el fondo oscuro (validados igual). */
+  --chart-1: #ef4a1f;
+  --chart-2: #4f8fd8;
+  --chart-3: #c88a10;
+  --chart-4: #2fa36f;
+  --chart-5: #9a7be8;
+  --chart-6: #14a8a8;
+  --chart-7: #b8843a;
+  --chart-8: #e0679a;
+  --chart-loss: #ff8a7a;  --chart-expense: #f0624f;  --chart-other: #7a7369;  --chart-grid: rgba(246,241,231,0.07);
   /* Tinta como fondo, papel como texto */
   --surface-page:       #151311;
   --surface-card:       #1f1c19;
@@ -363,6 +364,7 @@
   --color-chart-6: var(--chart-6);
   --color-chart-7: var(--chart-7);
   --color-chart-8: var(--chart-8);
+  --color-chart-expense: var(--chart-expense);
 
   /* Texto de la inicial de cada categoría de producto */
   --color-cat-1-text: var(--cat-1-text);
