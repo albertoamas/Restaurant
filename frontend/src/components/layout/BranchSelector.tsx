@@ -1,17 +1,10 @@
 /**
- * BranchSelector — UI del selector de sucursal (tema oscuro, sidebar/drawer).
- *
- * El padre debe envolver este componente en un `relative` para que el dropdown
- * se posicione correctamente. Ejemplo:
- *
- *   <div className="relative">
- *     <BranchSelector {...branchSelectorProps} />
- *   </div>
- *
- * La lógica de datos viene de `useBranchSelector()`.
+ * Selector de sucursal del dueño, en el menú lateral y el móvil. El padre lo envuelve en un
+ * `relative` para que la lista se posicione debajo. La lógica viene de `useBranchSelector()`.
  */
 
 import { Icon } from '../ui/Icon';
+import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../ui/Menu';
 import type { BranchDto } from '@pos/shared';
 
 /** `currentBranchId === null` significa "ver todas las sucursales juntas". */
@@ -44,67 +37,72 @@ export function BranchSelector({
 
   return (
     <>
-      <button
-        onClick={() => canSelect && onToggle()}
-        className={[
-          'w-full flex items-center justify-between gap-1.5 px-3 py-2',
-          'rounded-control bg-surface-3 border border-line',
-          'text-xs text-soft transition-colors',
-          canSelect
-            ? 'hover:bg-surface-card-hover hover:text-main cursor-pointer'
-            : 'cursor-default',
-        ].join(' ')}
-      >
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Icon name="map-pin" size={12} strokeWidth={2} className="shrink-0 text-muted" />
-          <span className="truncate">{label}</span>
-        </div>
-        {canSelect && (
-          <Icon
-            name="chevron-down"
-            size={12}
-            strokeWidth={2}
-            className={`shrink-0 text-muted transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
-          />
-        )}
-      </button>
+      <BranchBox
+        caption="Sucursal"
+        name={label}
+        onClick={canSelect ? onToggle : undefined}
+        expanded={canSelect ? isOpen : undefined}
+      />
 
       {isOpen && canSelect && (
-        <div
-          className="absolute top-full left-0 right-0 mt-1.5 rounded-card z-50 overflow-hidden animate-slide-down border border-line shadow-floating bg-surface-card"
-        >
-          <button
-            onClick={() => onSelect(null)}
-            className={[
-              'w-full text-left px-3 py-2.5 text-xs hover:bg-surface-2 transition-colors',
-              'flex items-center gap-2 border-b border-line',
-              currentBranchId === null ? 'text-primary-500 font-semibold' : 'text-soft',
-            ].join(' ')}
-          >
-            {currentBranchId === null
-              ? <span className="w-1.5 h-1.5 rounded-full bg-primary-500 shrink-0" />
-              : <Icon name="building" size={12} strokeWidth={2} className="shrink-0 text-muted" />}
+        <Menu label="Elegir sucursal" className="absolute top-full left-0 right-0 mt-1.5 z-50">
+          <MenuLabel>Ver datos de</MenuLabel>
+          <MenuItem icon="chart" selected={currentBranchId === null} onSelect={() => onSelect(null)}>
             {ALL_BRANCHES_LABEL}
-          </button>
-
+          </MenuItem>
+          <MenuSeparator />
           {branches.map((b) => (
-            <button
-              key={b.id}
-              onClick={() => onSelect(b.id)}
-              className={[
-                'w-full text-left px-3 py-2.5 text-xs hover:bg-surface-2 transition-colors',
-                'flex items-center gap-2',
-                b.id === currentBranchId ? 'text-primary-500 font-semibold' : 'text-soft',
-              ].join(' ')}
-            >
-              {b.id === currentBranchId && (
-                <span className="w-1.5 h-1.5 rounded-full bg-primary-500 shrink-0" />
-              )}
+            <MenuItem key={b.id} icon="map-pin" selected={b.id === currentBranchId} onSelect={() => onSelect(b.id)}>
               {b.name}
-            </button>
+            </MenuItem>
           ))}
-        </div>
+        </Menu>
       )}
     </>
+  );
+}
+
+/**
+ * Caja con la sucursal actual: botón para el dueño (abre el selector), solo lectura para el
+ * cajero ("Tu sucursal").
+ */
+export function BranchBox({ caption, name, onClick, expanded }: {
+  caption: string;
+  name: string;
+  onClick?: () => void;
+  expanded?: boolean;
+}) {
+  const content = (
+    <>
+      <span className="flex min-w-0 items-center gap-2.5">
+        <Icon name="map-pin" size={16} strokeWidth={2} className="shrink-0 text-muted" />
+        <span className="min-w-0 text-left">
+          <span className="block text-caption text-muted">{caption}</span>
+          <span className="block truncate text-label font-semibold text-main">{name}</span>
+        </span>
+      </span>
+      {onClick && (
+        <Icon
+          name="chevron-down"
+          size={16}
+          strokeWidth={2}
+          className={`shrink-0 text-muted transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`}
+        />
+      )}
+    </>
+  );
+  const box = 'flex w-full min-h-12 items-center justify-between gap-2 rounded-control border border-line bg-surface-page px-3 py-1.5';
+
+  if (!onClick) return <div className={box}>{content}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="menu"
+      aria-expanded={expanded}
+      className={`${box} transition-colors hover:bg-surface-2 hover:border-line-strong`}
+    >
+      {content}
+    </button>
   );
 }

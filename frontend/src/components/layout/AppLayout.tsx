@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
+import { StatusScreen } from '../ui/StatusScreen';
 import { NavBrand, NavList, UserMenu } from './NavParts';
 import { useAuth } from '../../context/auth.context';
 import { useSocketEvent } from '../../context/socket.context';
@@ -78,20 +79,13 @@ export function AppLayout() {
 
   if (user?.role === 'CASHIER' && !user.branchId) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-sm rounded-card border border-line bg-surface-card p-8 text-center shadow-raised animate-in">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-amber-500/10 text-amber-700 dark:text-amber-300">
-            <Icon name="warning" size={24} />
-          </span>
-          <h2 className="mt-4 font-heading text-heading font-bold text-main">Sin sucursal asignada</h2>
-          <p className="mt-1 text-body text-soft">
-            Tu cuenta todavía no tiene sucursal. Pídele al dueño del negocio que te asigne una desde Equipo.
-          </p>
-          <Button variant="secondary" fullWidth className="mt-6" onClick={logout}>
-            Cerrar sesión
-          </Button>
-        </div>
-      </div>
+      <StatusScreen
+        icon="map-pin"
+        title="Sin sucursal"
+        action={<Button variant="secondary" fullWidth onClick={logout}>Cerrar sesión</Button>}
+      >
+        Tu cuenta todavía no tiene sucursal. Pídele al dueño del negocio que te asigne una desde Equipo.
+      </StatusScreen>
     );
   }
 

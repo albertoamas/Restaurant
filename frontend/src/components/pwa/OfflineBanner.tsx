@@ -25,10 +25,10 @@ export function OfflineBanner() {
     <div
       data-print-hide
       role="alert"
-      className="fixed z-[60] top-0 inset-x-0 flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold bg-red-600 text-white"
+      className="fixed z-[60] top-0 inset-x-0 flex items-center justify-center gap-2 border-b border-danger-line bg-danger-soft px-4 py-2 text-label font-semibold text-danger-text"
     >
-      <Icon name="warning" size={14} className="shrink-0" />
-      Sin conexión a internet. Los pedidos y cambios no se guardarán hasta que vuelva.
+      <Icon name="warning" size={16} className="shrink-0" />
+      Sin internet. Lo que hagas no se guardará hasta que vuelva.
     </div>
   );
 }

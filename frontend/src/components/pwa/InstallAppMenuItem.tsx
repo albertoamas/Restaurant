@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
-import { Icon } from '../ui/Icon';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { MenuItem, MenuSeparator } from '../ui/Menu';
 
 // El menú de usuario se desmonta al cerrarse, así que el modal de iOS no puede vivir dentro
 // de él: la opción del menú lo abre con este evento y `IosInstallHelp` (montado una vez en
@@ -30,14 +30,8 @@ export function InstallAppMenuItem({ onSelect }: InstallAppMenuItemProps) {
 
   return (
     <>
-      <button
-        onClick={handleClick}
-        className="flex items-center gap-2.5 w-full px-3 py-2.5 text-sm text-soft hover:text-main hover:bg-surface-2 transition-colors"
-      >
-        <Icon name="download" size={16} className="shrink-0" />
-        Instalar app
-      </button>
-      <div className="h-px bg-line mx-3" />
+      <MenuItem icon="download" onSelect={handleClick}>Instalar la app</MenuItem>
+      <MenuSeparator />
     </>
   );
 }
@@ -63,7 +57,7 @@ export function IosInstallHelp() {
         </div>
       }
     >
-      <ol className="list-decimal pl-5 space-y-2 text-sm text-soft">
+      <ol className="list-decimal pl-5 space-y-2 text-body text-soft">
         <li>
           Toca el botón <span className="font-semibold text-main">Compartir</span>{' '}
           (el cuadrado con una flecha hacia arriba).

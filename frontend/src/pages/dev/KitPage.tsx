@@ -20,6 +20,8 @@ import { Amount } from '../../components/ui/Amount';
 import { OrderNumber } from '../../components/ui/OrderNumber';
 import { Notice } from '../../components/ui/Notice';
 import { TONE, type Tone } from '../../components/ui/tone';
+import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../../components/ui/Menu';
+import { StatusScreen } from '../../components/ui/StatusScreen';
 
 /**
  * Galería del kit (solo en desarrollo, ruta /dev/kit). Referencia visual para migrar cada
@@ -167,6 +169,23 @@ export default function KitPage() {
                 <EmptyState compact icon="orders" title="Sin pedidos hoy" description="Los pedidos cobrados aparecen aquí al instante." />
               </Card>
               <Card><Skeleton variant="title" w="50%" /><div className="mt-3 space-y-2"><Skeleton /><Skeleton w="80%" /></div></Card>
+            </div>
+          </Section>
+
+          <Section title="Menú desplegable y pantalla de aviso">
+            <div className="grid sm:grid-cols-2 gap-4 items-start">
+              <Menu label="Ejemplo de menú" className="max-w-xs">
+                <MenuLabel>Ver datos de</MenuLabel>
+                <MenuItem icon="chart" onSelect={() => {}}>Todas las sucursales</MenuItem>
+                <MenuItem icon="map-pin" selected onSelect={() => {}}>Centro</MenuItem>
+                <MenuSeparator />
+                <MenuItem icon="logout" danger onSelect={() => {}}>Cerrar sesión</MenuItem>
+              </Menu>
+              <div className="overflow-hidden rounded-card border border-line [&>div]:min-h-0">
+                <StatusScreen title="Sin sucursal" action={<Button variant="secondary" fullWidth>Cerrar sesión</Button>}>
+                  Pídele al dueño que te asigne una desde Equipo.
+                </StatusScreen>
+              </div>
             </div>
           </Section>
 
