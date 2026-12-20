@@ -21,7 +21,8 @@ export class CategoryRepository implements CategoryRepositoryPort {
   async findAllByTenant(tenantId: string): Promise<Category[]> {
     const rows = await this.prisma.category.findMany({
       where: { tenantId, isActive: true },
-      orderBy: { sortOrder: 'asc' },
+      // Con desempates: dos categorías con el mismo sortOrder no deben cambiar de lugar al editarse.
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }, { id: 'asc' }],
     });
     return rows.map(toDomain);
   }
