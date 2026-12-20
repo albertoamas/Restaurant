@@ -32,12 +32,14 @@ function keyFigures(r: DailyReportDto, e: ExpenseSummaryDto | null): PrintTable 
     heading: 'Cifras del período',
     columns: ['Concepto', 'Valor'],
     numeric: [1],
+    // El resultado cierra la tabla, marcado.
+    emphasis: 4,
     rows: [
       ['Ventas', bs(r.totalSales)],
-      ['Gastos', e ? bs(expenses) : '-'],
-      ['Ganancia neta', `${net < 0 ? '-' : ''}${bs(Math.abs(net))}`],
       ['Pedidos', String(r.orderCount)],
       ['Ticket promedio', bs(r.averageTicket)],
+      ['Gastos', e ? bs(expenses) : '-'],
+      ['Ganancia neta', `${net < 0 ? '-' : ''}${bs(Math.abs(net))}`],
     ],
   };
 }
@@ -97,17 +99,16 @@ export function buildPrintTables(tab: string, d: ReportPrintData): PrintTable[] 
     case 'gastos': {
       const e = d.expenseSummary;
       if (!e) return [];
+      const byCategory = (Object.entries(e.byCategory) as [string, number][])
+        .filter(([, n]) => n > 0)
+        .sort(([, a], [, b]) => b - a)
+        .map(([cat, n]) => [legacyExpenseLabel(cat), bs(n), pct(n, e.total)]);
       return [{
         heading: 'Gastos por categoría',
         columns: ['Categoría', 'Monto', '%'],
         numeric: [1, 2],
-        rows: [
-          ...(Object.entries(e.byCategory) as [string, number][])
-            .filter(([, n]) => n > 0)
-            .sort(([, a], [, b]) => b - a)
-            .map(([cat, n]) => [legacyExpenseLabel(cat), bs(n), pct(n, e.total)]),
-          ['Total', bs(e.total), '100%'],
-        ],
+        emphasis: byCategory.length,
+        rows: [...byCategory, ['Total', bs(e.total), '100%']],
       }];
     }
     case 'caja':

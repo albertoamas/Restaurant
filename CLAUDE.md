@@ -259,6 +259,8 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
 - All printing goes through `printDocument()` in `utils/print.ts` (hidden iframe). Never
   `window.open` (breaks in the installed app) nor a `<script>` inside the printed document
   (the CSP blocks it).
+  Printed documents load the brand fonts from `utils/print-fonts.ts` (app files, never Google
+  Fonts) and wait for them with `printFontsReady()` before printing.
 - Brand/background colors for non-CSS consumers (manifest, icons, `theme-color`) live in
   `src/theme-colors.ts`.
 - **nginx** (`frontend/nginx.conf`): `sw.js`, `index.html` and the manifest are `no-cache`,
