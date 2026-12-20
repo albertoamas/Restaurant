@@ -1,9 +1,9 @@
 import { isUnlimited, SaasPlan, type PlanDto } from '@pos/shared';
 import { usePlans } from '../../hooks/usePlans';
-import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Skeleton';
 import { whatsappUrl } from '../../contact';
-import { ExternalButton, LANDING_CONTAINER, SectionTitle } from './parts';
+import { ExternalButton, LANDING_CONTAINER } from './parts';
+import { useReveal } from './useReveal';
 
 type PlanMeta = { description: string; highlight: boolean };
 
@@ -47,37 +47,27 @@ function planLines(plan: PlanDto): { text: string; included: boolean }[] {
   ];
 }
 
+/** Cada plan es un ticket de papel; el destacado lleva el sello. */
 function PlanCard({ plan }: { plan: PlanDto }) {
   const meta = PLAN_META[plan.id as SaasPlan] ?? PLAN_META[SaasPlan.BASICO];
 
   return (
-    <article className={`relative flex flex-col rounded-card bg-surface-card p-6 ${
-      meta.highlight ? 'border-2 border-primary-600' : 'border border-line'
-    }`}>
-      {meta.highlight && (
-        <span className="absolute -top-3 left-5 rounded-md bg-primary-600 px-2.5 pt-1.5 pb-1 font-display text-label font-extrabold uppercase leading-none tracking-[0.04em] text-on-primary">
-          El más elegido
-        </span>
-      )}
+    // Papel blanco también en tema oscuro: el botón de adentro usa los tokens claros.
+    <article data-theme="light" className={`lp-plan flex flex-col px-6 pt-6 pb-8 ${meta.highlight ? 'md:-translate-y-3.5' : ''}`}>
+      {meta.highlight && <span className="lp-plan-stamp">El más elegido</span>}
 
-      <h3 className="font-display text-[28px] font-extrabold uppercase leading-none">{plan.displayName}</h3>
-      <p className="mt-1 text-body text-soft">{meta.description}</p>
+      <h3 className="font-display text-[34px] font-extrabold uppercase leading-none">{plan.displayName}</h3>
+      <p className="mt-1 text-body text-chat-meta">{meta.description}</p>
 
-      <p className="mt-5 flex items-baseline gap-1.5">
-        <span className="font-display text-title font-extrabold text-soft">Bs</span>
-        <span className="font-display text-[60px] font-extrabold leading-[0.9] tabular-nums">{plan.priceBs}</span>
-        <span className="text-body font-semibold text-soft">al mes</span>
+      <p className="mt-5 flex items-baseline gap-1.5 border-b border-dashed border-paper-rule pb-4">
+        <span className="font-semibold text-chat-meta">Bs</span>
+        <span className="font-display text-[64px] font-extrabold leading-[0.9] tabular-nums">{plan.priceBs}</span>
+        <span className="font-semibold text-chat-meta">al mes</span>
       </p>
 
-      <ul className="mt-5 flex-1 space-y-2.5 border-t border-dashed border-line pt-4">
+      <ul className="mt-4 flex-1 space-y-1.5 font-mono text-[14px] leading-normal">
         {planLines(plan).map((l) => (
-          <li key={l.text} className={`flex items-start gap-2.5 text-body ${l.included ? 'text-main' : 'text-muted'}`}>
-            <Icon
-              name={l.included ? 'check' : 'minus'}
-              size={16}
-              strokeWidth={3}
-              className={`mt-1 shrink-0 ${l.included ? 'text-success-text' : 'text-muted'}`}
-            />
+          <li key={l.text} className={`flex gap-2 ${l.included ? '' : 'lp-off'}`}>
             <span>
               {l.text}
               {!l.included && <span className="sr-only"> (no incluido)</span>}
@@ -90,6 +80,7 @@ function PlanCard({ plan }: { plan: PlanDto }) {
         href={whatsappUrl(`Hola, me interesa el plan ${plan.displayName} de YankoPOS.`)}
         variant={meta.highlight ? 'primary' : 'secondary'}
         size="md"
+        emphasis={meta.highlight}
         className="mt-6 w-full"
       >
         Quiero el {plan.displayName}
@@ -121,7 +112,7 @@ function Plans() {
 
   const ordered = PLAN_ORDER.map((id) => plans.find((p) => p.id === id)).filter((p): p is PlanDto => p !== undefined);
   return (
-    <div className="grid grid-cols-1 items-start gap-6 pt-3 md:grid-cols-3 md:gap-4">
+    <div className="mx-auto grid max-w-[460px] grid-cols-1 items-start gap-10 pt-4 md:max-w-none md:grid-cols-3 md:gap-7">
       {ordered.map((plan) => <PlanCard key={plan.id} plan={plan} />)}
     </div>
   );
@@ -129,13 +120,15 @@ function Plans() {
 
 /** Precios: salen del servidor, así cambiar un plan en /admin se ve aquí. */
 export function Pricing() {
+  const ref = useReveal<HTMLElement>();
+
   return (
-    <section id="pricing" className="scroll-mt-16 py-14 sm:py-20">
+    <section ref={ref} data-reveal id="pricing" className="scroll-mt-16 py-14 sm:py-24">
       <div className={LANDING_CONTAINER}>
-        <SectionTitle kicker="Precios" title="En bolivianos, sin comisión por venta" />
-        <p className="mt-4 mb-6 text-body text-soft">
-          <span className="font-semibold text-main">Todos incluyen:</span> {COMMON}
-        </p>
+        <h2 className="max-w-[14em] font-display text-[40px] font-extrabold uppercase leading-[0.92] sm:text-[64px]">
+          En bolivianos, sin comisión por venta
+        </h2>
+        <p className="mt-3 mb-10 text-[18px] text-soft">Todos incluyen {COMMON}</p>
         <Plans />
       </div>
     </section>
