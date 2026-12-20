@@ -52,12 +52,6 @@ interface ColumnProps {
   hiddenOnPhone: boolean;
 }
 
-/** Franja de título de cada columna, con el color de su fase: separa las dos de un vistazo. */
-const COLUMN_BAND: Partial<Record<OrderStatus, string>> = {
-  [OrderStatus.PENDING]:   'bg-amber-500/14 text-amber-900 dark:text-amber-300 border-amber-500/30',
-  [OrderStatus.PREPARING]: 'bg-sky-500/12 text-sky-700 border-sky-500/30',
-};
-
 function KitchenColumn({ status, title, orders, loading, now, empty, onAction, hiddenOnPhone }: ColumnProps) {
   const ui = ORDER_STATUS_UI[status];
   return (
@@ -67,7 +61,7 @@ function KitchenColumn({ status, title, orders, loading, now, empty, onAction, h
       aria-label={title}
       className={`flex flex-col min-h-0 rounded-dialog border border-line bg-surface-2 overflow-hidden ${hiddenOnPhone ? 'max-md:hidden' : ''}`}
     >
-      <h2 className={`max-md:sr-only shrink-0 flex items-center gap-2.5 px-4 py-3 border-b text-title font-bold font-heading ${COLUMN_BAND[status] ?? ''}`}>
+      <h2 className={`max-md:sr-only shrink-0 flex items-center gap-2.5 px-4 pt-4 pb-2 font-display text-title font-extrabold uppercase leading-none text-main`}>
         <span className={`w-3 h-3 rounded-full ${ui.dot}`} />
         {title}
         <span className="ml-auto min-w-9 h-9 px-2 rounded-full bg-surface-card border border-line flex items-center justify-center text-heading font-bold text-main tabular-nums">
@@ -113,14 +107,11 @@ export function KitchenPage() {
   return (
     <div className="min-h-dvh md:h-dvh flex flex-col bg-surface-page">
       <header className="shrink-0 flex items-center gap-3 px-4 sm:px-6 py-3 border-b border-line bg-surface-card">
-        <span className="w-10 h-10 shrink-0 rounded-control bg-amber-500/14 border border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-300">
-          <Icon name="flame" size={20} />
-        </span>
         <div className="min-w-0 flex-1">
-          <h1 className="text-heading font-bold text-main font-heading leading-tight">Cocina</h1>
-          {branchLabel && <p className="text-caption text-soft truncate">Sucursal {branchLabel}</p>}
+          <h1 className="font-display text-title font-extrabold uppercase leading-none text-main">Cocina</h1>
+          {branchLabel && <p className="mt-0.5 text-caption text-soft truncate">Sucursal {branchLabel}</p>}
         </div>
-        <span className="hidden sm:block text-heading font-semibold text-main tabular-nums">{formatBoliviaTime(new Date(now).toISOString())}</span>
+        <span className="hidden sm:block font-mono text-heading font-medium text-main tabular-nums">{formatBoliviaTime(new Date(now).toISOString())}</span>
         <div className="flex items-center gap-2">
           <BarButton
             icon={sound.enabled ? 'volume' : 'volume-off'}

@@ -37,13 +37,13 @@ export function ActionRow({ icon, title, description, onClick, danger = false, d
     >
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${
         disabled ? 'bg-surface-2 text-muted'
-          : danger ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'bg-surface-2 text-soft'
+          : danger ? 'bg-danger-soft text-danger-text' : 'bg-surface-2 text-soft'
       }`}>
         <Icon name={icon} size={18} />
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block text-body font-semibold ${
-          disabled ? 'text-muted' : danger ? 'text-red-700 dark:text-red-400' : 'text-main'
+          disabled ? 'text-muted' : danger ? 'text-danger-text' : 'text-main'
         }`}>{title}</span>
         <span className="block text-label text-soft">{description}</span>
       </span>

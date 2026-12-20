@@ -24,13 +24,13 @@ const ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatus; ic
 
 function waitTone(minutes: number) {
   if (minutes >= WAIT_URGENT_MIN) {
-    return { border: 'border-t-red-500', pill: 'bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/30' };
+    return { border: 'border-t-danger', pill: 'bg-danger-soft text-danger-text border-danger-line' };
   }
   if (minutes >= WAIT_WARNING_MIN) {
     // Sin borde de color: el ámbar ya identifica la columna Pendientes y se confundiría.
-    return { border: 'border-t-line', pill: 'bg-amber-500/14 text-amber-800 dark:text-amber-300 border-amber-500/30' };
+    return { border: 'border-t-transparent', pill: 'bg-warning-soft text-warning-text border-warning-line' };
   }
-  return { border: 'border-t-line', pill: 'bg-surface-2 text-soft border-line' };
+  return { border: 'border-t-transparent', pill: 'bg-surface-2 text-soft border-line' };
 }
 
 interface KitchenCardProps {
@@ -42,7 +42,10 @@ interface KitchenCardProps {
   onAction: (id: string, status: OrderStatus) => void;
 }
 
-/** Comanda en la pantalla de cocina: se lee de lejos, con una sola acción. */
+/**
+ * Comanda en la pantalla de cocina: se lee de lejos, con una sola acción. Es un ticket de papel
+ * en los dos temas (`data-theme="light"`): en la cocina oscura resalta más.
+ */
 export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCardProps) {
   const minutes = minutesBetween(order.createdAt, now);
   const tone = waitTone(minutes);
@@ -51,7 +54,8 @@ export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCar
   return (
     <article
       aria-label={`Pedido #${order.orderNumber}`}
-      className={`flex flex-col rounded-card border border-line border-t-4 ${tone.border} bg-surface-card shadow-raised animate-slide`}
+      data-theme="light"
+      className={`ticket-edge flex flex-col rounded-t-card border-t-4 ${tone.border} bg-surface-card text-main shadow-raised animate-slide`}
     >
       <header className="flex items-start justify-between gap-3 px-4 pt-3">
         <div className="min-w-0">
@@ -76,7 +80,7 @@ export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCar
         </span>
       </header>
 
-      <ul className="mx-4 mt-3 divide-y divide-line">
+      <ul className="mx-4 mt-3 border-t border-dashed border-line-strong pt-1">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-baseline gap-3 py-2">
             <span className="w-9 shrink-0 text-right text-title font-extrabold text-main font-display tabular-nums">{item.quantity}</span>
@@ -86,7 +90,7 @@ export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCar
       </ul>
 
       {order.notes && (
-        <p className="mx-4 mt-2 flex items-start gap-2 rounded-control border border-amber-500/40 bg-amber-500/14 px-3 py-2.5 text-body text-amber-900 dark:text-amber-300">
+        <p className="mx-4 mt-2 flex items-start gap-2 rounded-control border border-warning-line bg-warning-soft px-3 py-2.5 text-body text-warning-text">
           <Icon name="chat" size={18} className="shrink-0 mt-0.5" />
           <span><span className="font-semibold">Nota:</span> {order.notes}</span>
         </p>

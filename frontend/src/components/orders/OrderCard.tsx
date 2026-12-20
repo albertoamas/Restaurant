@@ -23,9 +23,9 @@ function WaitTime({ createdAt }: { createdAt: string }) {
   const now = useNow();
   const minutes = minutesBetween(createdAt, now);
   const tone = minutes >= WAIT_URGENT_MIN
-    ? 'text-red-700 dark:text-red-400 font-semibold'
+    ? 'text-danger-text font-semibold'
     : minutes >= WAIT_WARNING_MIN
-      ? 'text-amber-700 dark:text-amber-300 font-semibold'
+      ? 'text-warning-text font-semibold'
       : 'text-soft';
   return (
     <span className={`inline-flex items-center gap-1 text-label ${tone}`}>
@@ -35,7 +35,7 @@ function WaitTime({ createdAt }: { createdAt: string }) {
   );
 }
 
-/** Barra de tres tramos (Recibido, Preparando, Entregado) pintada hasta la fase actual. */
+/** Barra de tres tramos (Pendiente, Preparando, Entregado) pintada hasta la fase actual. */
 function OrderProgress({ status }: { status: OrderStatus }) {
   const current = ORDER_STEPS.findIndex((s) => s.status === status);
   const ui = ORDER_STATUS_UI[status];
@@ -120,7 +120,8 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
             {isActive ? <WaitTime createdAt={order.createdAt} /> : <span className="text-label text-soft">{orderMoment(order)}</span>}
           </div>
         </div>
-        <OrderStatusBadge status={order.status} />
+        {/* El estado de un pedido activo lo dice la barra; solo el cancelado (sin barra) lleva etiqueta. */}
+        {isCancelled && <OrderStatusBadge status={order.status} />}
       </div>
 
       <p className="mt-3 text-body text-main">

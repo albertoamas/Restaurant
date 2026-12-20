@@ -119,7 +119,7 @@ export function Modal({
         </div>
         {title && (
           <div className={`flex items-center justify-between gap-3 pl-6 pr-3 py-3 sm:py-4 shrink-0 ${subheader ? '' : 'border-b border-line'}`}>
-            <h2 id={titleId} className="min-w-0 flex-1 truncate text-heading font-semibold text-main font-heading">{title}</h2>
+            <h2 id={titleId} className="min-w-0 flex-1 truncate font-display text-title font-extrabold uppercase leading-none text-main">{title}</h2>
             <button
               type="button"
               onClick={onClose}
