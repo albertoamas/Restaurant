@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { buttonClasses } from '../ui/Button';
-import { Icon, type IconName } from '../ui/Icon';
 import { Select } from '../ui/Input';
 import { BrandLogo } from '../ui/BrandLogo';
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, whatsappUrl } from '../../contact';
@@ -48,8 +47,7 @@ function useActiveSection(ids: string[]): string {
  * Página legal (Términos, Privacidad): logo y "Volver al inicio" arriba, índice lateral fijo en
  * escritorio y desplegable "Ir a la sección" en celular. Cada sección tiene su ancla.
  */
-export function LegalLayout({ icon, title, summary, updatedAt, sections, children }: {
-  icon: IconName;
+export function LegalLayout({ title, summary, updatedAt, sections, children }: {
   title: string;
   /** Una frase: qué cubre el documento. */
   summary: string;
@@ -77,13 +75,13 @@ export function LegalLayout({ icon, title, summary, updatedAt, sections, childre
 
   return (
     <div className="min-h-screen bg-surface-page text-main">
-      <header className="sticky top-0 z-50 border-b border-line bg-surface-page/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-line bg-surface-page">
         <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-3 px-4 sm:px-6">
           <Link to="/" aria-label="YankoPOS, inicio" className="rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60">
             <BrandLogo />
           </Link>
           {/* Los dos documentos se enlazan desde el pie y desde su propio texto. */}
-          <Link to="/" className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'whitespace-nowrap' })}>
+          <Link to="/" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'whitespace-nowrap' })}>
             Volver al inicio
           </Link>
         </div>
@@ -93,7 +91,7 @@ export function LegalLayout({ icon, title, summary, updatedAt, sections, childre
         {/* Índice fijo: solo en escritorio. */}
         <aside className="hidden lg:block">
           <nav aria-label="Secciones" className="sticky top-24">
-            <p className="mb-3 text-label font-semibold text-main">En esta página</p>
+            <p className="mb-3 font-display text-label font-bold uppercase tracking-[0.06em] text-muted">En esta página</p>
             <ol className="space-y-0.5 border-l border-line">
               {sections.map((s) => (
                 <li key={s.id}>
@@ -102,7 +100,7 @@ export function LegalLayout({ icon, title, summary, updatedAt, sections, childre
                     onClick={(e) => { e.preventDefault(); goTo(s.id); }}
                     aria-current={active === s.id ? 'location' : undefined}
                     className={`-ml-px block border-l-2 py-1.5 pl-3 text-label transition-colors ${
-                      active === s.id ? 'border-primary-600 font-semibold text-main' : 'border-transparent text-soft hover:text-main'
+                      active === s.id ? 'border-primary-500 font-semibold text-main' : 'border-transparent text-soft hover:text-main'
                     }`}
                   >
                     {s.title}
@@ -114,12 +112,9 @@ export function LegalLayout({ icon, title, summary, updatedAt, sections, childre
         </aside>
 
         <main className="min-w-0 max-w-[720px]">
-          <span className="flex h-11 w-11 items-center justify-center rounded-card bg-primary-500/10 text-primary-700 dark:text-primary-400">
-            <Icon name={icon} size={22} />
-          </span>
-          <h1 className="mt-4 font-heading text-title font-bold text-main sm:text-[32px]">{title}</h1>
-          <p className="mt-2 text-body text-soft">{summary}</p>
-          <p className="mt-1 text-label text-muted">Última actualización: {updatedAt}</p>
+          <h1 className="font-display text-[40px] font-extrabold uppercase leading-[0.92] text-main sm:text-[56px]">{title}</h1>
+          <p className="mt-3 text-body text-soft sm:text-[17px]">{summary}</p>
+          <p className="mt-1.5 font-mono text-caption text-muted">Actualizado el {updatedAt}</p>
 
           {/* Celular y tablet: saltar a una sección. */}
           <div className="mt-6 lg:hidden">
