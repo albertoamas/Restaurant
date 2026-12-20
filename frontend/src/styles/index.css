@@ -11,7 +11,7 @@
  *   2. Uso (este bloque): qué significa cada color, en claro y en oscuro.
  *   3. Componentes (components/ui): lo único que usan las pantallas. Ninguna escribe colores.
  */
-/* [data-theme="light"] dentro del tema oscuro: piezas que son papel en los dos (comandas de cocina). */
+/* [data-theme="light"] dentro del tema oscuro: para una pieza que deba ser papel en los dos temas. */
 :root, [data-theme="light"] {
   /* Superficies: fondo blanco cálido, tarjetas blancas encima */
   --surface-page:       #f5f3ef;
@@ -477,21 +477,6 @@
 @utility animate-shimmer {
   animation: var(--animate-shimmer);
   background-size: 200% auto;
-}
-
-/* Borde inferior dentado de un ticket de papel (comanda de cocina). Usa el fondo del propio ticket. */
-@utility ticket-edge {
-  position: relative;
-  margin-bottom: 8px;
-  &::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -8px;
-    height: 8px;
-    background: radial-gradient(circle at 6px 0, var(--surface-card) 6px, transparent 6.5px) 0 0 / 12px 8px repeat-x;
-  }
 }
 
 @utility font-heading {

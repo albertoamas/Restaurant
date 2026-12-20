@@ -1,113 +1,111 @@
 import { OrderStatus } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
 import { Badge } from '../ui/Badge';
-import { OrderNumber } from '../ui/OrderNumber';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import type { IconName } from '../ui/Icon';
-import type { ButtonVariant } from '../ui/Button';
+import { NEXT_STEP } from '../orders/order-status';
 import { orderTypeLabels } from '../../utils/order';
 import { durationLabel, minutesBetween } from '../../utils/date';
 
-/** A partir de estos minutos el tiempo pasa a ámbar y a rojo (igual que en Pedidos); en rojo, también el borde. */
-const WAIT_WARNING_MIN = 5;
-const WAIT_URGENT_MIN  = 10;
-
 /**
- * Acción de cada columna: mismo color e ícono que el siguiente paso en Pedidos (el de la fase en
- * la que está el pedido); el texto es más largo porque la columna tiene lugar. No hay un
- * estado "Listo": terminar en la cocina deja el pedido como entregado, y el botón lo dice así.
+ * Desde estos minutos el reloj pasa a ámbar y a rojo ("Demorado"). Solo cambia el reloj: si la
+ * comanda entera se pintara, en un día normal toda la pantalla estaría en rojo.
  */
-const ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatus; icon: IconName; variant: ButtonVariant }>> = {
-  [OrderStatus.PENDING]:   { label: 'Iniciar preparación', next: OrderStatus.PREPARING, icon: 'flame', variant: 'warning-solid' },
-  [OrderStatus.PREPARING]: { label: 'Marcar como entregado', next: OrderStatus.DELIVERED, icon: 'check', variant: 'info' },
+export const WAIT_LATE_MIN    = 10;
+export const WAIT_OVERDUE_MIN = 20;
+
+/** Franja y etiqueta de la fase: los mismos tonos que las tarjetas de Pedidos. */
+const PHASE: Partial<Record<OrderStatus, { band: string; chip: string; label: string }>> = {
+  [OrderStatus.PENDING]:   { band: 'bg-warning', chip: 'bg-warning-soft text-warning-text', label: 'Nuevo' },
+  [OrderStatus.PREPARING]: { band: 'bg-info',    chip: 'bg-info-soft text-info-text',       label: 'Preparando' },
 };
 
-function waitTone(minutes: number) {
-  if (minutes >= WAIT_URGENT_MIN) {
-    return { border: 'border-t-danger', pill: 'bg-danger-soft text-danger-text border-danger-line' };
-  }
-  if (minutes >= WAIT_WARNING_MIN) {
-    // Sin borde de color: el ámbar ya identifica la columna Pendientes y se confundiría.
-    return { border: 'border-t-transparent', pill: 'bg-warning-soft text-warning-text border-warning-line' };
-  }
-  return { border: 'border-t-transparent', pill: 'bg-surface-2 text-soft border-line' };
+export function waitLevel(minutes: number): 'ok' | 'late' | 'overdue' {
+  if (minutes >= WAIT_OVERDUE_MIN) return 'overdue';
+  if (minutes >= WAIT_LATE_MIN) return 'late';
+  return 'ok';
 }
+
+const TIMER_TEXT = { ok: 'text-main', late: 'text-warning-text', overdue: 'text-danger-text' } as const;
 
 interface KitchenCardProps {
   order: OrderDto;
-  /** Hora actual compartida por todas las tarjetas (se recalcula cada pocos segundos). */
+  /** Hora actual compartida por todas las comandas (se recalcula cada pocos segundos). */
   now: number;
-  /** El pendiente más antiguo: es el que se prepara ahora. */
+  /** El pendiente más antiguo: es el que toca preparar. */
   isNext?: boolean;
   onAction: (id: string, status: OrderStatus) => void;
 }
 
 /**
- * Comanda en la pantalla de cocina: se lee de lejos, con una sola acción. Es un ticket de papel
- * en los dos temas (`data-theme="light"`): en la cocina oscura resalta más.
+ * Comanda del tablero de cocina: se lee de lejos y tiene una sola acción, del color de la fase
+ * (la misma que el siguiente paso en Pedidos). Sigue el tema de la app: en oscuro no encandila.
  */
 export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCardProps) {
   const minutes = minutesBetween(order.createdAt, now);
-  const tone = waitTone(minutes);
-  const action = ACTION[order.status];
+  const level = waitLevel(minutes);
+  const phase = PHASE[order.status];
+  const step = NEXT_STEP[order.status];
 
   return (
     <article
       aria-label={`Pedido #${order.orderNumber}`}
-      data-theme="light"
-      className={`ticket-edge flex flex-col rounded-t-card border-t-4 ${tone.border} bg-surface-card text-main shadow-raised animate-slide`}
+      className={[
+        'flex flex-col overflow-hidden rounded-card border bg-surface-card shadow-raised animate-slide',
+        isNext ? 'border-warning ring-2 ring-inset ring-warning' : 'border-line',
+      ].join(' ')}
     >
-      <header className="flex items-start justify-between gap-3 px-4 pt-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-main"><OrderNumber value={order.orderNumber} size="display" /></h3>
+      {phase && <div aria-hidden="true" className={`h-1.5 shrink-0 ${phase.band}`} />}
+
+      <header className="flex items-start gap-3 px-4 pt-3 pb-2.5">
+        <h3 className="shrink-0 font-display text-[46px] font-extrabold leading-[0.9] text-main tabular-nums">
+          <span className="mr-px text-[24px] text-muted">#</span>{order.orderNumber}
+        </h3>
+        <div className="flex min-w-0 flex-col gap-1 pt-0.5">
+          {isNext && <span className="font-display text-label font-extrabold uppercase tracking-wider text-warning-text">Siguiente</span>}
+          <div className="flex flex-wrap gap-1.5">
+            {phase && !isNext && (
+              <span className={`rounded-full px-2.5 py-0.5 text-caption font-semibold ${phase.chip}`}>{phase.label}</span>
+            )}
             <Badge>{orderTypeLabels[order.type]}</Badge>
-            {isNext && <Badge variant="warning">Siguiente</Badge>}
           </div>
-          {order.customer && (
-            <p className="mt-1.5 inline-flex items-center gap-1.5 text-label text-soft">
-              <Icon name="user" size={14} />
-              {order.customer.name}
-            </p>
-          )}
+          {order.customer && <span className="truncate text-label text-muted">{order.customer.name}</span>}
         </div>
-        <span
-          className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-label font-semibold tabular-nums ${tone.pill}`}
-          aria-label={`Esperando ${durationLabel(minutes)}`}
-        >
-          <Icon name="clock" size={14} />
-          {durationLabel(minutes)}
-        </span>
+        <div className="ml-auto shrink-0 text-right" aria-label={`Esperando ${durationLabel(minutes)}${level === 'overdue' ? ', demorado' : ''}`}>
+          <span className={`block font-display text-[30px] font-extrabold leading-none tabular-nums ${TIMER_TEXT[level]}`}>{durationLabel(minutes)}</span>
+          {level === 'overdue' && <span className="text-caption font-bold text-danger-text">Demorado</span>}
+        </div>
       </header>
 
-      <ul className="mx-4 mt-3 border-t border-dashed border-line-strong pt-1">
+      <ul className="mx-4 border-t border-dashed border-line-strong py-1.5">
         {order.items.map((item) => (
-          <li key={item.id} className="flex items-baseline gap-3 py-2">
-            <span className="w-9 shrink-0 text-right text-title font-extrabold text-main font-display tabular-nums">{item.quantity}</span>
-            <span className="text-heading font-semibold text-main leading-snug">{item.productName}</span>
+          <li key={item.id} className="flex items-baseline gap-3 py-1.5 [&+&]:border-t [&+&]:border-surface-2">
+            <span className="inline-flex h-8 min-w-9 shrink-0 translate-y-1 items-center justify-center rounded-control bg-surface-2 px-1.5 font-display text-heading font-extrabold text-main tabular-nums">
+              {item.quantity}
+            </span>
+            <span className="text-[21px] font-semibold leading-tight text-main">{item.productName}</span>
           </li>
         ))}
       </ul>
 
       {order.notes && (
-        <p className="mx-4 mt-2 flex items-start gap-2 rounded-control border border-warning-line bg-warning-soft px-3 py-2.5 text-body text-warning-text">
-          <Icon name="chat" size={18} className="shrink-0 mt-0.5" />
-          <span><span className="font-semibold">Nota:</span> {order.notes}</span>
+        <p className="mx-4 mb-2 flex items-start gap-2 rounded-control border border-warning-line bg-warning-soft px-3 py-2.5 text-body text-warning-text">
+          <Icon name="chat" size={18} className="mt-0.5 shrink-0" />
+          <span><span className="font-bold">Nota:</span> {order.notes}</span>
         </p>
       )}
 
-      {action && (
-        <div className="mt-auto px-4 pb-4 pt-3">
+      {step && (
+        <div className="mt-auto px-4 pt-2 pb-4">
           <Button
-            variant={action.variant}
+            variant={step.variant}
             size="xl"
             fullWidth
-            onClick={() => onAction(order.id, action.next)}
-            aria-label={`${action.label}, pedido #${order.orderNumber}`}
+            onClick={() => onAction(order.id, step.status)}
+            aria-label={`${step.label}, pedido #${order.orderNumber}`}
           >
-            <Icon name={action.icon} size={20} />
-            {action.label}
+            <Icon name={step.icon} size={20} />
+            {step.label}
           </Button>
         </div>
       )}
