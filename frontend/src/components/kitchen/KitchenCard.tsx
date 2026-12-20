@@ -18,7 +18,7 @@ const WAIT_URGENT_MIN  = 10;
  * estado "Listo": terminar en la cocina deja el pedido como entregado, y el botón lo dice así.
  */
 const ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatus; icon: IconName; variant: ButtonVariant }>> = {
-  [OrderStatus.PENDING]:   { label: 'Iniciar preparación', next: OrderStatus.PREPARING, icon: 'flame', variant: 'ink' },
+  [OrderStatus.PENDING]:   { label: 'Iniciar preparación', next: OrderStatus.PREPARING, icon: 'flame', variant: 'info' },
   [OrderStatus.PREPARING]: { label: 'Marcar como entregado', next: OrderStatus.DELIVERED, icon: 'check', variant: 'success' },
 };
 

@@ -14,7 +14,7 @@ export function StatusScreen({ icon = 'warning', title, children, action }: {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-surface-page p-4">
       <div className="w-full max-w-sm rounded-dialog border border-line bg-surface-card p-8 text-center shadow-raised animate-in">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-warning-soft text-warning">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-warning-soft text-warning-text">
           <Icon name={icon} size={24} />
         </span>
         <h1 className="mt-4 font-display text-page font-extrabold uppercase text-main">{title}</h1>

@@ -59,8 +59,8 @@ export function PayOrderModal({ isOpen, onClose, order, onPaid, allowCortesia = 
             <span className="text-label font-semibold text-soft">Total</span>
             <Amount value={total} className="text-main" />
           </div>
-          <Button size="xl" emphasis fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
-            {loading ? 'Procesando' : missing ?? 'Confirmar cobro'}
+          <Button variant="success" size="xl" emphasis fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
+            {loading ? 'Procesando' : missing ?? 'Cobrar'}
           </Button>
         </div>
       }

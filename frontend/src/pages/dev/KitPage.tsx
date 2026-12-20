@@ -99,7 +99,7 @@ export default function KitPage() {
             </Row>
             <Row>
               <Button disabled>Deshabilitado</Button>
-              <Button size="xl" emphasis disabled>Cobrar</Button>
+              <Button variant="success" size="xl" emphasis disabled>Cobrar</Button>
               <Button loading>Guardando</Button>
             </Row>
           </Section>

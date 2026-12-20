@@ -1,15 +1,16 @@
 import { type ButtonHTMLAttributes } from 'react';
 
 /**
- * - primary: la acción principal de la pantalla o del modal (una por vista), incluido Cobrar.
- *   Bermellón de la marca.
+ * - primary: la acción principal de la pantalla o del modal (una por vista). Bermellón de la marca.
  * - secondary: acciones secundarias y "Cancelar".
  * - ghost: acciones terciarias sin peso visual (en barras, listas, cabeceras).
  * - danger: acciones destructivas (eliminar, anular). Con borde: no compite con la principal.
- * - success: algo que sale bien fuera del cobro (marcar entregado, enviar por WhatsApp). Verde.
- * - ink: avanzar un proceso a un paso intermedio (ej.: "Iniciar preparación"). Tinta.
+ * - success: el dinero que entra y lo que sale bien (Cobrar, marcar entregado). Verde.
+ * - warning: dejar algo pendiente (Cobrar después). Ámbar suave, el del sello "Sin cobrar".
+ * - info: llevar un pedido a "Preparando" (Iniciar preparación). Azul, el color de esa fase.
+ * - ink: avanzar un proceso neutro. Tinta.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'ink';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'warning' | 'info' | 'ink';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -27,6 +28,8 @@ const variants: Record<ButtonVariant, string> = {
   ghost:     'bg-transparent text-soft border border-transparent hover:bg-surface-2 hover:text-main',
   danger:    'bg-transparent text-danger-text border border-danger hover:bg-danger-soft',
   success:   'bg-success-solid text-white border border-success-solid hover:bg-success-solid-hover hover:border-success-solid-hover shadow-raised',
+  warning:   'bg-warning-soft text-warning-text border border-warning-line hover:border-warning',
+  info:      'bg-info-solid text-white border border-info-solid hover:bg-info-solid-hover hover:border-info-solid-hover shadow-raised',
   ink:       'bg-ink text-on-ink border border-ink hover:bg-ink-hover hover:border-ink-hover shadow-raised',
 };
 

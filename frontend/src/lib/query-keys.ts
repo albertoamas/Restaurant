@@ -20,6 +20,8 @@ export const queryKeys = {
 
   /** Prefijo de las listas de clientes. */
   customersAll: ['customers'] as const,
+  /** Últimos clientes que compraron: los que se eligen sin escribir al cobrar. */
+  customersRecent: ['customers', 'recent'] as const,
   customers: (p: { q: string; page: number; sortBy: string; sortDir: string }) =>
     ['customers', p] as const,
   /** Pedidos de un cliente (su ficha). */

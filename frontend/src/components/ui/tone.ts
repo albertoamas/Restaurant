@@ -2,16 +2,17 @@
  * Mapa único de tonos de estado. Toda insignia, punto, texto o borde que indica un estado
  * (pedido, pago, caja, sorteo, plan, conexión) sale de aquí: cambiar un tono acá lo cambia en
  * toda la app. Los colores viven en `styles/index.css` (tokens `success`, `warning`, `danger`,
- * `primary`, `ink`); este archivo solo decide qué clases usa cada tono.
+ * `info`, `primary`, `ink`); este archivo solo decide qué clases usa cada tono.
  *
  * - success: salió bien (pagado, cuadra, activo, entregado).
  * - warning: requiere atención (pendiente, sobró, cerrado, por vencer).
  * - danger:  falló o se anuló (cancelado, faltó, suspendido).
  * - brand:   destacado con el color de la marca (sorteando, plan pagado).
- * - ink:     en proceso, neutro fuerte (en cocina).
+ * - info:    en proceso (pedido en preparación). Azul.
+ * - ink:     neutro fuerte.
  * - neutral: sin estado o inactivo.
  */
-export type Tone = 'success' | 'warning' | 'danger' | 'brand' | 'ink' | 'neutral';
+export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'brand' | 'ink' | 'neutral';
 
 export const TONE: Record<Tone, {
   /** Fondo suave, texto y borde de una insignia. */
@@ -45,6 +46,13 @@ export const TONE: Record<Tone, {
     text: 'text-danger-text',
     strip: 'border-l-danger',
     bar: 'bg-danger',
+  },
+  info: {
+    badge: 'bg-info-soft text-info-text border border-info-line',
+    dot: 'bg-info',
+    text: 'text-info-text',
+    strip: 'border-l-info',
+    bar: 'bg-info',
   },
   brand: {
     badge: 'bg-primary-500/12 text-primary-700 dark:text-primary-400 border border-primary-500/25',
