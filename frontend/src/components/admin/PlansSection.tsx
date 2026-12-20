@@ -159,7 +159,7 @@ export function PlansSection({ plans, onUpdate }: { plans: PlanDto[]; onUpdate: 
               {FLAGS.map((f) => (
                 <div key={f.field} className="flex justify-between gap-3 py-1.5">
                   <dt className="text-soft">{f.label}</dt>
-                  <dd className={`font-semibold ${p[f.field] ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted'}`}>{p[f.field] ? 'Sí' : 'No'}</dd>
+                  <dd className={`font-semibold ${p[f.field] ? 'text-success-text' : 'text-muted'}`}>{p[f.field] ? 'Sí' : 'No'}</dd>
                 </div>
               ))}
             </dl>

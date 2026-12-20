@@ -194,7 +194,7 @@ export function AdminPage() {
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-heading text-title font-bold text-main">Panel de administración</h1>
+            <h1 className="font-display text-page font-extrabold uppercase text-main">Administración</h1>
             <p className="mt-1 text-body text-soft">
               {tenants.length === 1 ? '1 negocio' : `${tenants.length} negocios`}, {activeCount === 1 ? '1 activo' : `${activeCount} activos`}.
             </p>
@@ -263,7 +263,7 @@ export function AdminPage() {
                           onClick={() => setSelectedId(t.id)}
                           className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
                         >
-                          <Avatar name={t.name} square tone={t.isActive ? 'brand' : 'muted'} />
+                          <Avatar name={t.name} square tone={t.isActive ? 'neutral' : 'muted'} />
                           <span className={`min-w-0 flex-1 ${t.isActive ? '' : 'opacity-60'}`}>
                             <span className="flex flex-wrap items-center gap-2">
                               <span className="min-w-0 truncate text-body font-semibold text-main">{t.name}</span>
