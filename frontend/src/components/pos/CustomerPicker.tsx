@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 
-function toTitleCase(str: string): string {
+/** "ana  quispe" a "Ana Quispe": así se guarda el nombre de un cliente nuevo. */
+export function toTitleCase(str: string): string {
   return str
     .trim()
     .toLowerCase()

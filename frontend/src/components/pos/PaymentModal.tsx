@@ -5,7 +5,7 @@ import { Modal } from '../ui/Modal';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { Amount } from '../ui/Amount';
-import { CustomerPicker } from './CustomerPicker';
+import { CustomerPickerDialog, type CustomerChoice } from './CustomerPickerDialog';
 import { PaymentMethodSection, optionClass } from './PaymentMethodSection';
 import { usePaymentSelection, type PaymentEntry } from './usePaymentSelection';
 import { useCartStore } from '../../store/cart.store';
@@ -55,7 +55,8 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
   const [selectedType, setSelectedType] = useState<OrderType | null>(null);
   const [customerConfirmed, setCustomerConfirmed] = useState(false);
   const [customerValue, setCustomerValue]         = useState<CustomerPayload>(null);
-  const [pickerKey, setPickerKey]                 = useState(0);
+  const [customerShown, setCustomerShown]         = useState<Pick<CustomerChoice, 'name' | 'detail'> | null>(null);
+  const [pickerOpen, setPickerOpen]               = useState(false);
   const [loading, setLoading] = useState(false);
 
   const step1Done = selectedType !== null;
@@ -72,7 +73,8 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
     setSelectedType(null);
     setCustomerConfirmed(false);
     setCustomerValue(null);
-    setPickerKey((k) => k + 1);
+    setCustomerShown(null);
+    setPickerOpen(false);
     payment.reset();
   };
 
@@ -83,15 +85,24 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
 
   const handleClose = () => { resetState(); onClose(); };
 
-  const handleCustomerChange = (payload: CustomerPayload) => {
-    setCustomerValue(payload);
-    setCustomerConfirmed(payload !== null);
+  const handlePickCustomer = (choice: CustomerChoice) => {
+    setCustomerValue(choice.payload);
+    setCustomerShown({ name: choice.name, detail: choice.detail });
+    setCustomerConfirmed(true);
+    setPickerOpen(false);
   };
 
   const handleNoCustomer = () => {
     setCustomerValue(null);
+    setCustomerShown(null);
     setCustomerConfirmed(true);
-    setPickerKey((k) => k + 1);
+  };
+
+  /** Vuelve a los dos botones del paso Cliente. */
+  const resetCustomer = () => {
+    setCustomerValue(null);
+    setCustomerShown(null);
+    setCustomerConfirmed(false);
   };
 
   const handleConfirm = async () => {
@@ -129,11 +140,11 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
             <Amount value={total} className="text-main" />
           </div>
           <div className={`grid gap-2 ${onDeferPayment ? 'sm:grid-cols-[1fr_auto]' : ''}`}>
-            <Button size="xl" emphasis fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
-              {loading ? 'Procesando' : missing ?? 'Confirmar pedido'}
+            <Button variant="success" size="xl" emphasis fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
+              {loading ? 'Procesando' : missing ?? 'Cobrar'}
             </Button>
             {onDeferPayment && (
-              <Button variant="secondary" size="xl" onClick={handleDefer} disabled={!step1Done || !step2Done || loading}>
+              <Button variant="warning" size="xl" onClick={handleDefer} disabled={!step1Done || !step2Done || loading}>
                 <Icon name="clock" size={18} />
                 Cobrar después
               </Button>
@@ -168,27 +179,38 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
 
           <section>
             <StepHeader n={2} label="Cliente" done={step2Done} />
-            {customerConfirmed && customerValue === null ? (
+            {!customerConfirmed ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" size="lg" onClick={() => setPickerOpen(true)}>
+                  <Icon name="user" size={16} />
+                  Elegir cliente
+                </Button>
+                <Button variant="secondary" size="lg" onClick={handleNoCustomer}>
+                  <Icon name="ban" size={16} />
+                  Sin cliente
+                </Button>
+              </div>
+            ) : customerShown ? (
+              <div className="flex items-center gap-2 min-h-12 pl-3.5 pr-1 rounded-control bg-success-soft border border-success-line">
+                <Icon name="check" size={16} strokeWidth={2} className="text-success-text shrink-0" />
+                <span className="min-w-0 flex-1 truncate text-body text-main">
+                  <span className="font-semibold">{customerShown.name}</span>
+                  <span className="text-label text-soft">. {customerShown.detail}</span>
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => setPickerOpen(true)}>Cambiar</Button>
+              </div>
+            ) : (
               <div className="flex items-center justify-between min-h-12 px-4 rounded-control bg-surface-2 border border-line">
                 <div className="flex items-center gap-2 text-body text-main font-medium">
                   <Icon name="user" size={16} className="text-muted" />
                   Sin cliente
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => { setCustomerConfirmed(false); setPickerKey((k) => k + 1); }}>
+                <Button variant="ghost" size="sm" onClick={resetCustomer}>
                   Cambiar
                 </Button>
               </div>
-            ) : (
-              <div className="space-y-2.5">
-                <CustomerPicker key={pickerKey} onCustomerChange={handleCustomerChange} />
-                {!customerConfirmed && (
-                  <Button variant="secondary" fullWidth onClick={handleNoCustomer}>
-                    <Icon name="ban" size={16} />
-                    Sin cliente para este pedido
-                  </Button>
-                )}
-              </div>
             )}
+            <CustomerPickerDialog isOpen={pickerOpen} onClose={() => setPickerOpen(false)} onPick={handlePickCustomer} />
           </section>
         </div>
 

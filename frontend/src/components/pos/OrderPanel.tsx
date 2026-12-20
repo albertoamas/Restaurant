@@ -95,7 +95,7 @@ export function OrderTotal({ onCharge }: { onCharge: () => void }) {
         <span className="text-label font-semibold text-soft">Total</span>
         <Amount value={getTotal()} className="text-main" />
       </div>
-      <Button size="xl" emphasis fullWidth disabled={items.length === 0} onClick={onCharge}>
+      <Button variant="success" size="xl" emphasis fullWidth disabled={items.length === 0} onClick={onCharge}>
         Cobrar
       </Button>
     </div>

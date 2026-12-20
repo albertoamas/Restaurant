@@ -31,8 +31,11 @@
   --on-primary:         #ffffff;
   /* Estados: fuerte (relleno, punto), suave (fondo), texto y borde */
   --success:      #1f7a4d;  --success-soft: #e1f0e6;  --success-text: #1a6640;  --success-line: #a9d3b9;
-  --warning:      #a15c07;  --warning-soft: #f8ebd3;  --warning-text: #8a4f06;  --warning-line: #e6c48c;
+  --warning:      #e0a000;  --warning-soft: #f8ebd3;  --warning-text: #8a4f06;  --warning-line: #e6c48c;
   --danger:       #b9360c;  --danger-soft:  #fbe3d9;  --danger-text:  #9c2d09;  --danger-line:  #f0b39c;
+  /* En proceso (pedido en preparación): el azul de la paleta de gráficos */
+  --info:         #2f6db5;  --info-soft:    #e3edf8;  --info-text:    #235590;  --info-line:    #a9c3e4;
+  --info-solid:   #2f6db5;  --info-solid-hover: #275d9c;
   /* Rellenos con texto blanco encima: el mismo tono en ambos temas */
   --success-solid: #1f7a4d; --success-solid-hover: #1a6640;
   /* Tinta: botones de paso intermedio y etiquetas neutras fuertes */
@@ -107,6 +110,8 @@
   --success:      #3fbf7f;  --success-soft: #16281e;  --success-text: #6fd69f;  --success-line: #2c5a40;
   --warning:      #e0a03a;  --warning-soft: #2e2312;  --warning-text: #f0b860;  --warning-line: #5e4519;
   --danger:       #ff6a3d;  --danger-soft:  #3a1d12;  --danger-text:  #ff8a66;  --danger-line:  #6b2e1a;
+  --info:         #4f8fd8;  --info-soft:    #15202e;  --info-text:    #8db8ec;  --info-line:    #284466;
+  --info-solid:   #2f6db5;  --info-solid-hover: #3a7cc8;
   --success-solid: #1f7a4d; --success-solid-hover: #238a57;
   --ink:          #f6f1e7;  --on-ink: #151311;  --ink-hover: #e5dccb;
   --night:        #0b0a09;  --on-night: #f6f1e7;
@@ -379,6 +384,12 @@
   --color-danger-soft:   var(--danger-soft);
   --color-danger-text:   var(--danger-text);
   --color-danger-line:   var(--danger-line);
+  --color-info:          var(--info);
+  --color-info-soft:     var(--info-soft);
+  --color-info-text:     var(--info-text);
+  --color-info-line:     var(--info-line);
+  --color-info-solid:    var(--info-solid);
+  --color-info-solid-hover: var(--info-solid-hover);
   /* Elevación por rol: tarjeta en reposo, elemento flotante (menú), superposición (modal). */
   --shadow-raised:   var(--_shadow-md);
   --shadow-floating: var(--_shadow-lg);

@@ -167,7 +167,7 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
                 {next.label}
               </Button>
             ) : needsPayment && (
-              <Button className="flex-1 w-full" onClick={() => onPayOrder(order)}>
+              <Button variant="success" className="flex-1 w-full" onClick={() => onPayOrder(order)}>
                 <Icon name="cash" size={17} />
                 Cobrar
               </Button>

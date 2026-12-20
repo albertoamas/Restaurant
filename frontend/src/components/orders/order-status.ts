@@ -5,7 +5,7 @@ import { TONE, type Tone } from '../ui/tone';
 
 /**
  * Un tono por fase del pedido, el mismo en la etiqueta, el borde de la tarjeta, la barra de
- * progreso y el botón que lleva a esa fase: pendiente ámbar, preparando tinta, entregado verde,
+ * progreso y el botón que lleva a esa fase: pendiente ámbar, preparando azul, entregado verde,
  * cancelado bermellón. Los colores salen del mapa único `ui/tone.ts`.
  */
 const ui = (label: string, tone: Tone) => ({
@@ -28,7 +28,7 @@ export const ORDER_STATUS_UI: Record<OrderStatus, {
   text: string;
 }> = {
   [OrderStatus.PENDING]:   ui('Pendiente', 'warning'),
-  [OrderStatus.PREPARING]: ui('Preparando', 'ink'),
+  [OrderStatus.PREPARING]: ui('Preparando', 'info'),
   [OrderStatus.DELIVERED]: ui('Entregado', 'success'),
   [OrderStatus.CANCELLED]: ui('Cancelado', 'danger'),
 };
@@ -42,6 +42,6 @@ export const ORDER_STEPS = [
 
 /** Siguiente paso de un pedido activo: el botón toma el color de la fase a la que lleva. */
 export const NEXT_STEP: Partial<Record<OrderStatus, { label: string; status: OrderStatus; icon: IconName; variant: ButtonVariant }>> = {
-  [OrderStatus.PENDING]:   { label: 'Iniciar preparación',   status: OrderStatus.PREPARING, icon: 'flame', variant: 'ink' },
+  [OrderStatus.PENDING]:   { label: 'Iniciar preparación',   status: OrderStatus.PREPARING, icon: 'flame', variant: 'info' },
   [OrderStatus.PREPARING]: { label: 'Marcar como entregado', status: OrderStatus.DELIVERED, icon: 'check', variant: 'success' },
 };
