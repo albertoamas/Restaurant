@@ -16,7 +16,7 @@ import { Customer } from '../../../customers/domain/entities/customer.entity';
 import { CustomerRepositoryPort, CUSTOMER_REPOSITORY_PORT } from '../../../customers/domain/ports/customer-repository.port';
 import { toRaffleTicketSnapshot } from '../raffle-ticket-snapshot';
 import { RaffleAutoTicketService } from '../../../raffles/application/services/raffle-auto-ticket.service';
-import { PaymentMethod, UserRole, SOCKET_EVENTS } from '@pos/shared';
+import { OrderFlow, OrderStatus, PaymentMethod, UserRole, SOCKET_EVENTS } from '@pos/shared';
 
 @Injectable()
 export class CreateOrderUseCase {
@@ -183,6 +183,8 @@ export class CreateOrderUseCase {
       notes:      dto.notes ?? null,
       createdBy:  userId,
       customerId: resolvedCustomerId,
+      // Al momento: se entrega al cobrar, no pasa por preparación.
+      status: tenant?.orderFlow === OrderFlow.COUNTER ? OrderStatus.DELIVERED : OrderStatus.PENDING,
     });
 
     // 12. Persist and return

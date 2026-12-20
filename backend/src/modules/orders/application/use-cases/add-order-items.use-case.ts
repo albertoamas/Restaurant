@@ -7,7 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
-import { PaymentMethod, UserRole, SOCKET_EVENTS, OrderStatus } from '@pos/shared';
+import { PaymentMethod, UserRole, SOCKET_EVENTS, OrderStatus, OrderFlow } from '@pos/shared';
 import { Order } from '../../domain/entities/order.entity';
 import { OrderItem } from '../../domain/entities/order-item.entity';
 import { OrderRepositoryPort } from '../../domain/ports/order-repository.port';
@@ -17,6 +17,7 @@ import { EventsService } from '../../../events/events.service';
 import { RaffleAutoTicketService } from '../../../raffles/application/services/raffle-auto-ticket.service';
 import { toRaffleTicketSnapshot } from '../raffle-ticket-snapshot';
 import { AddOrderItemsDto } from '../dto/add-order-items.dto';
+import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
 
 @Injectable()
 export class AddOrderItemsUseCase {
@@ -32,6 +33,8 @@ export class AddOrderItemsUseCase {
 
     @Optional() private readonly eventsService?: EventsService,
     @Optional() private readonly raffleAutoTicket?: RaffleAutoTicketService,
+    @Optional() @Inject('TenantRepositoryPort')
+    private readonly tenantRepository?: TenantRepositoryPort,
   ) {}
 
   async execute(
@@ -50,8 +53,12 @@ export class AddOrderItemsUseCase {
     if (order.status === OrderStatus.CANCELLED) {
       throw new BadRequestException('No se pueden añadir productos a un pedido cancelado');
     }
+    // Al momento, todo pedido nace entregado: una mesa que pide algo más sigue abierta hasta cobrar.
     if (order.status === OrderStatus.DELIVERED) {
-      throw new BadRequestException('No se pueden añadir productos a un pedido ya entregado');
+      const tenant = await this.tenantRepository?.findById(tenantId);
+      if (tenant?.orderFlow !== OrderFlow.COUNTER) {
+        throw new BadRequestException('No se pueden añadir productos a un pedido ya entregado');
+      }
     }
 
     // 3. Validate and resolve products (price snapshot)

@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { mock, MockProxy } from 'jest-mock-extended';
-import { OrderType, PaymentMethod, UserRole, OrderNumberResetPeriod, SaasPlan } from '@pos/shared';
+import { OrderType, PaymentMethod, UserRole, OrderNumberResetPeriod, SaasPlan, OrderFlow, OrderStatus } from '@pos/shared';
 import { CreateOrderUseCase } from './create-order.use-case';
 import { OrderRepositoryPort } from '../../domain/ports/order-repository.port';
 import { BranchAccessService } from '../../../branch/application/services/branch-access.service';
@@ -39,7 +39,7 @@ function makeBranch(): Branch {
   return { id: BRANCH_ID, tenantId: TENANT_ID, name: 'Centro' } as Branch;
 }
 
-function makeTenant(): Tenant {
+function makeTenant(orderFlow: OrderFlow = OrderFlow.KITCHEN): Tenant {
   return Tenant.reconstitute({
     id: TENANT_ID, name: 'HamBurgos', slug: 'hamburgos', isActive: true, createdAt: new Date(),
     plan: SaasPlan.BASICO,
@@ -51,6 +51,7 @@ function makeTenant(): Tenant {
     orderNumberResetPeriod: OrderNumberResetPeriod.DAILY,
     businessAddress: null, businessPhone: null, receiptSlogan: null,
     moduleOverrides: null,
+    orderFlow,
   });
 }
 
@@ -215,5 +216,17 @@ describe('CreateOrderUseCase', () => {
     });
     await expect(useCase.execute(TENANT_ID, BRANCH_ID, USER_ID, UserRole.OWNER, dto))
       .rejects.toThrow(BadRequestException);
+  });
+
+  it('con preparación (KITCHEN), el pedido nace pendiente', async () => {
+    const order = await useCase.execute(TENANT_ID, BRANCH_ID, USER_ID, UserRole.OWNER, makeDto());
+    expect(order.status).toBe(OrderStatus.PENDING);
+  });
+
+  it('al momento (COUNTER), el pedido nace entregado y a la hora de creación', async () => {
+    tenantRepo.findById.mockResolvedValue(makeTenant(OrderFlow.COUNTER));
+    const order = await useCase.execute(TENANT_ID, BRANCH_ID, USER_ID, UserRole.CASHIER, makeDto());
+    expect(order.status).toBe(OrderStatus.DELIVERED);
+    expect(order.updatedAt.getTime()).toBe(order.createdAt.getTime());
   });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { OrderStatus, UserRole } from '@pos/shared';
+import { OrderFlow, OrderStatus, UserRole } from '@pos/shared';
+import { useSettingsStore } from '../../store/settings.store';
 import type { OrderDto } from '@pos/shared';
 import { ActionMenu, type ActionMenuItem } from '../ui/ActionMenu';
 import { ConfirmModal } from '../ui/ConfirmModal';
@@ -27,16 +28,19 @@ export function OrderActionsMenu({ order, onEdit, onStatusChange, onPayOrder }: 
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const isCancelled = order.status === OrderStatus.CANCELLED;
-  const isDelivered = order.status === OrderStatus.DELIVERED;
+  const counter     = useSettingsStore((s) => s.orderFlow) === OrderFlow.COUNTER;
   const isOwner     = user?.role === UserRole.OWNER;
+  // Al momento todo pedido nace entregado: para el cajero, el que falta cobrar sigue abierto.
+  const isDelivered = order.status === OrderStatus.DELIVERED && !(counter && !order.isPaid);
   // Cajero: solo cancela pedidos activos. Dueño: también los entregados.
-  const canCancel = !isCancelled && (ACTIVE_STATUSES.has(order.status) || (isDelivered && isOwner));
+  const canCancel = !isCancelled && (ACTIVE_STATUSES.has(order.status) || !isDelivered || isOwner);
   const canEdit   = !isCancelled && (!isDelivered || isOwner);
 
   const items: ActionMenuItem[] = [
     ...(onPayOrder && !order.isPaid && !isCancelled ? [{ label: 'Cobrar', icon: 'cash' as const, onSelect: () => onPayOrder(order) }] : []),
     ...(canEdit ? [{ label: 'Editar pedido', icon: 'edit' as const, onSelect: () => onEdit(order) }] : []),
-    ...(!isCancelled ? [{ label: 'Imprimir comanda', icon: 'print' as const, onSelect: () => printKitchenTicket(order) }] : []),
+    // Al momento no hay cocina: no hay comanda.
+    ...(!isCancelled && !counter ? [{ label: 'Imprimir comanda', icon: 'print' as const, onSelect: () => printKitchenTicket(order) }] : []),
     ...(order.isPaid ? [{ label: 'Imprimir recibo', icon: 'document' as const, onSelect: () => printReceipt(order, receiptSettings) }] : []),
     ...(canCancel ? [{ label: 'Cancelar pedido', icon: 'ban' as const, danger: true, onSelect: () => setConfirmCancel(true) }] : []),
   ];

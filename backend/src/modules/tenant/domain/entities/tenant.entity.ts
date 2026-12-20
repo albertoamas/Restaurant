@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { OrderNumberResetPeriod, SaasPlan } from '@pos/shared';
+import { OrderFlow, OrderNumberResetPeriod, SaasPlan } from '@pos/shared';
 
 export interface TenantModules {
   ordersEnabled: boolean;
@@ -13,6 +13,7 @@ export interface TenantModules {
 
 export interface TenantSettings {
   orderNumberResetPeriod: OrderNumberResetPeriod;
+  orderFlow: OrderFlow;
   businessAddress?: string | null;
   businessPhone?: string | null;
   receiptSlogan?: string | null;
@@ -30,6 +31,7 @@ interface TenantState {
   businessAddress: string | null;
   businessPhone: string | null;
   receiptSlogan: string | null;
+  orderFlow: OrderFlow;
 }
 
 export class Tenant {
@@ -66,6 +68,8 @@ export class Tenant {
      * de plan. Ver `PlanModulesService`.
      */
     public readonly moduleOverrides: Partial<TenantModules> | null = null,
+    /** Cómo salen los pedidos: con preparación (KITCHEN) o al momento (COUNTER). */
+    public readonly orderFlow: OrderFlow = OrderFlow.KITCHEN,
   ) {
     this.ordersEnabled          = modules.ordersEnabled;
     this.cashEnabled            = modules.cashEnabled;
@@ -110,6 +114,7 @@ export class Tenant {
     businessPhone?: string | null;
     receiptSlogan?: string | null;
     moduleOverrides?: Partial<TenantModules> | null;
+    orderFlow?: OrderFlow;
   }): Tenant {
     return new Tenant(
       props.id, props.name, props.slug, props.isActive, props.createdAt, props.plan,
@@ -119,6 +124,7 @@ export class Tenant {
       props.businessPhone   ?? null,
       props.receiptSlogan   ?? null,
       props.moduleOverrides ?? null,
+      props.orderFlow ?? OrderFlow.KITCHEN,
     );
   }
 
@@ -137,6 +143,7 @@ export class Tenant {
       changes.businessPhone   !== undefined ? changes.businessPhone   : this.businessPhone,
       changes.receiptSlogan   !== undefined ? changes.receiptSlogan   : this.receiptSlogan,
       changes.moduleOverrides !== undefined ? changes.moduleOverrides : this.moduleOverrides,
+      changes.orderFlow ?? this.orderFlow,
     );
   }
 
@@ -160,6 +167,7 @@ export class Tenant {
   withSettings(settings: Partial<TenantSettings>): Tenant {
     return this.copyWith({
       orderNumberResetPeriod: settings.orderNumberResetPeriod ?? this.orderNumberResetPeriod,
+      orderFlow: settings.orderFlow ?? this.orderFlow,
       businessAddress: settings.businessAddress !== undefined ? (settings.businessAddress ?? null) : undefined,
       businessPhone:   settings.businessPhone   !== undefined ? (settings.businessPhone   ?? null) : undefined,
       receiptSlogan:   settings.receiptSlogan   !== undefined ? (settings.receiptSlogan   ?? null) : undefined,
@@ -181,6 +189,7 @@ export class Tenant {
   get settings(): TenantSettings {
     return {
       orderNumberResetPeriod: this.orderNumberResetPeriod,
+      orderFlow:       this.orderFlow,
       businessAddress: this.businessAddress,
       businessPhone:   this.businessPhone,
       receiptSlogan:   this.receiptSlogan,

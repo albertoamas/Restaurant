@@ -8,6 +8,8 @@ import { PageShell } from '../components/ui/PageShell';
 import { Toggle } from '../components/ui/Toggle';
 import { ReceiptSettingsCard } from '../components/settings/ReceiptSettingsCard';
 import { OrderNumberingCard } from '../components/settings/OrderNumberingCard';
+import { OrderFlowCard } from '../components/settings/OrderFlowCard';
+import { OrderFlow } from '@pos/shared';
 
 /** Grupo de ajustes con su alcance: del negocio (todos) o de este dispositivo. */
 function SettingsGroup({ title, description, children }: { title: string; description: string; children: ReactNode }) {
@@ -41,7 +43,7 @@ function SettingRow({ icon, label, description, checked, onChange }: {
 
 export function SettingsPage() {
   const { user } = useAuth();
-  const { autoPrintKitchen, setAutoPrintKitchen, showProductImages, setShowProductImages } = useSettingsStore();
+  const { autoPrintKitchen, setAutoPrintKitchen, showProductImages, setShowProductImages, orderFlow } = useSettingsStore();
   // Sin candado: la ruta ya es solo del dueño (OwnerRoute) y el backend exige su JWT con rol OWNER.
   // Antes pedía ADMIN_SECRET, la clave del panel /admin, que un cliente nunca tiene.
 
@@ -52,6 +54,7 @@ export function SettingsPage() {
       <div className="space-y-10">
         <SettingsGroup title="Tu negocio" description="Vale para todas las sucursales y dispositivos.">
           <ReceiptSettingsCard businessName={user?.tenantName ?? ''} />
+          <OrderFlowCard />
           <OrderNumberingCard />
         </SettingsGroup>
 
@@ -64,13 +67,14 @@ export function SettingsPage() {
               checked={showProductImages}
               onChange={setShowProductImages}
             />
-            <SettingRow
+            {/* Al momento no hay cocina: no hay comanda que imprimir. */}
+            {orderFlow !== OrderFlow.COUNTER && <SettingRow
               icon="print"
               label="Imprimir la comanda al confirmar"
               description="Al confirmar un pedido se imprime la comanda de cocina sin otro clic."
               checked={autoPrintKitchen}
               onChange={setAutoPrintKitchen}
-            />
+            />}
           </Card>
         </SettingsGroup>
       </div>

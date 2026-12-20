@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { OrderStatus, UserRole } from '@pos/shared';
+import { OrderFlow, OrderStatus, UserRole } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
 import { ordersApi } from '../api/orders.api';
 import { useNavigate } from 'react-router';
@@ -28,6 +28,8 @@ import { EditOrderModal } from '../components/orders/EditOrderModal';
 import { useAuth } from '../context/auth.context';
 import { AddItemsToOrderModal } from '../components/orders/AddItemsToOrderModal';
 import { queryKeys } from '../lib/query-keys';
+import { CounterSalesList } from '../components/orders/CounterSalesList';
+import { useSettingsStore } from '../store/settings.store';
 
 /** Columnas de al menos 18rem: en una pantalla ancha entran cuatro tarjetas, en celular una. */
 const ORDER_GRID = 'grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]';
@@ -56,6 +58,8 @@ export function OrdersPage() {
   const queryClient = useQueryClient();
   const { currentBranchId, user } = useAuth();
   const allowCortesia = user?.role === UserRole.OWNER;
+  // Al momento los pedidos nacen entregados: Operación es "Por cobrar" y la lista de ventas.
+  const counter = useSettingsStore((s) => s.orderFlow) === OrderFlow.COUNTER;
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('operation');
 
@@ -68,7 +72,7 @@ export function OrdersPage() {
   // ── Operation tab state ───────────────────────────────────────────────────
   const [date,         setDate]         = useState(today());
   const [statusChoice, setStatusChoice] = useState<string>(ALL);
-  const statusFilter = toFilter(statusChoice);
+  const statusFilter = counter ? '' : toFilter(statusChoice);
   const { orders, setOrders, total, loading, loadingMore, hasMore, fetchOrders, loadMore } =
     useOrders(date, statusFilter, currentBranchId);
   const { counts, refreshCounts } = useOrderCounts({
@@ -188,13 +192,15 @@ export function OrdersPage() {
             <div className="md:w-48">
               <Input type="date" label="Fecha" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
-            <SegmentedControl
-              label="Estado del pedido"
-              wrap
-              value={statusChoice}
-              onChange={setStatusChoice}
-              options={operationFilters}
-            />
+            {!counter && (
+              <SegmentedControl
+                label="Estado del pedido"
+                wrap
+                value={statusChoice}
+                onChange={setStatusChoice}
+                options={operationFilters}
+              />
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -231,6 +237,38 @@ export function OrdersPage() {
               description={statusFilter ? 'No hay pedidos con este estado en la fecha elegida.' : isToday ? 'Los pedidos cobrados en el punto de venta aparecen aquí al instante.' : 'No hubo pedidos en la fecha elegida.'}
               action={isToday && !statusFilter ? <Button onClick={() => navigate('/pos')}>Ir al punto de venta</Button> : undefined}
             />
+          ) : counter ? (
+            <>
+              {operation.open.length > 0 && (
+                <section aria-label="Por cobrar" className="mb-6">
+                  <h2 className="mb-2 flex items-baseline gap-2 text-caption font-semibold uppercase tracking-wide text-muted">
+                    Por cobrar <span className="tabular-nums text-soft">{operation.open.length}</span>
+                  </h2>
+                  <div className={ORDER_GRID}>
+                    {operation.open.map((order) => (
+                      <OrderCard
+                        key={order.id}
+                        counter
+                        order={order}
+                        onStatusChange={handleStatusChange}
+                        onPayOrder={setPayingOrder}
+                        onEdit={setEditingOrder}
+                        onAddItems={setAddingItemsOrder}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+              {operation.closed.length > 0 && (
+                <section aria-label={isToday ? 'Ventas de hoy' : 'Ventas del día'}>
+                  <h2 className="mb-2 flex items-baseline gap-2 text-caption font-semibold uppercase tracking-wide text-muted">
+                    {isToday ? 'Ventas de hoy' : 'Ventas del día'} <span className="tabular-nums text-soft">{operation.closed.length}</span>
+                  </h2>
+                  <CounterSalesList orders={operation.closed} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
+                </section>
+              )}
+              {hasMore && loadMoreButton(loadMore, loadingMore, total - orders.length)}
+            </>
           ) : (
             <>
               {operation.open.length > 0 && (

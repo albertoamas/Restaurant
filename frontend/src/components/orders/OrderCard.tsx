@@ -81,20 +81,22 @@ interface OrderCardProps {
   onPayOrder: (order: OrderDto) => void;
   onEdit: (order: OrderDto) => void;
   onAddItems: (order: OrderDto) => void;
+  /** Negocio "al momento": sin barra de fases ni espera; el pedido sin cobrar admite "+". */
+  counter?: boolean;
 }
 
 /**
  * Pedido abierto en la vista Operación, como un ticket: número, espera, productos, línea de tiempo
  * y una sola acción fuerte del color de su fase (siguiente paso o cobrar), más "+" y "Más".
  */
-export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItems }: OrderCardProps) {
+export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItems, counter = false }: OrderCardProps) {
   const { currentBranchId } = useAuth();
   const { branchName } = useBranchNames();
 
   const isCancelled  = order.status === OrderStatus.CANCELLED;
-  const isActive     = ACTIVE_STATUSES.has(order.status);
-  const next         = NEXT_STEP[order.status];
   const needsPayment = !order.isPaid && !isCancelled;
+  const isActive     = ACTIVE_STATUSES.has(order.status) || (counter && needsPayment);
+  const next         = counter ? undefined : NEXT_STEP[order.status];
   const hasActions   = Boolean(next) || needsPayment;
   // Solo en la vista consolidada: con una sucursal fija la etiqueta es ruido.
   const branchLabel = currentBranchId === null ? branchName(order.branchId) : null;
@@ -117,7 +119,9 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
             {branchLabel && <Badge>{branchLabel}</Badge>}
           </div>
           <div className="mt-1">
-            {isActive ? <WaitTime createdAt={order.createdAt} /> : <span className="text-label text-soft">{orderMoment(order)}</span>}
+            {counter
+              ? <span className="text-label text-soft">{formatBoliviaTime(order.createdAt)}</span>
+              : isActive ? <WaitTime createdAt={order.createdAt} /> : <span className="text-label text-soft">{orderMoment(order)}</span>}
           </div>
         </div>
         {/* El estado de un pedido activo lo dice la barra; solo el cancelado (sin barra) lleva etiqueta. */}
@@ -146,7 +150,7 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
       )}
 
       <div className="mt-auto">
-        {!isCancelled && <OrderProgress status={order.status} />}
+        {!isCancelled && !counter && <OrderProgress status={order.status} />}
 
         <div className="mt-4 pt-3 border-t border-line">
           <div className="flex items-center justify-between gap-3">

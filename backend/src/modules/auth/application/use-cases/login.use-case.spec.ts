@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { REMEMBERED_SESSION_SECONDS } from '../services/session-token';
 import { mock, MockProxy } from 'jest-mock-extended';
 import * as bcrypt from 'bcryptjs';
-import { UserRole, SaasPlan, OrderNumberResetPeriod } from '@pos/shared';
+import { UserRole, SaasPlan, OrderNumberResetPeriod, OrderFlow } from '@pos/shared';
 import { LoginUseCase } from './login.use-case';
 import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
@@ -109,6 +109,7 @@ describe('LoginUseCase', () => {
     expect(result.user.modules).toEqual({
       ...tenant.modules,
       orderNumberResetPeriod: OrderNumberResetPeriod.DAILY,
+      orderFlow: OrderFlow.KITCHEN,
     });
   });
 

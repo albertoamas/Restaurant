@@ -1,11 +1,15 @@
 import { IsEnum, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
-import { OrderNumberResetPeriod } from '@pos/shared';
+import { OrderFlow, OrderNumberResetPeriod } from '@pos/shared';
 import { TenantSettings } from '../../domain/entities/tenant.entity';
 
 export class UpdateTenantSettingsDto implements Partial<TenantSettings> {
   @IsOptional()
   @IsEnum(OrderNumberResetPeriod)
   orderNumberResetPeriod?: OrderNumberResetPeriod;
+
+  @IsOptional()
+  @IsEnum(OrderFlow)
+  orderFlow?: OrderFlow;
 
   @IsOptional()
   @ValidateIf((o) => o.businessAddress !== null)
