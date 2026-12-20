@@ -2,6 +2,7 @@ import type { DailyReportDto, OrderDto } from '@pos/shared';
 import { OrderType, PaymentMethod } from '@pos/shared';
 import { bs } from '../utils/money';
 import { formatTicketRanges } from './raffle-utils';
+import { PRINT_FONTS_CSS, printFontsReady } from './print-fonts';
 
 /**
  * Escapa los caracteres especiales HTML para prevenir XSS al insertar
@@ -30,28 +31,30 @@ const PAYMENT_LABEL: Partial<Record<PaymentMethod, string>> = {
 };
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString('es-BO', {
     day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).replace(',', '');
 }
 
 /**
  * CSS base para impresora térmica 58mm (ancho imprimible ~48mm).
  * - Unidades en `pt` para consistencia entre pantalla (96dpi) y térmica (203dpi).
- * - Colores forzados a #000 puro — las térmicas no tienen escala de grises real.
+ * - Colores forzados a #000 puro: las térmicas no tienen escala de grises real.
+ * - IBM Plex Mono para el texto y Barlow Condensed para los números grandes (`.big`), las
+ *   fuentes de la marca; Courier queda de respaldo.
  * - @page con margin:0mm y size:58mm auto para que el driver no añada márgenes.
  */
 const THERMAL_CSS = `
   *{margin:0;padding:0;box-sizing:border-box;word-break:break-word;overflow-wrap:break-word}
   body{
-    font-family:'Courier New',Courier,monospace;
+    font-family:'IBM Plex Mono','Courier New',Courier,monospace;
     font-size:9pt;
-    font-weight:bold;
+    font-weight:600;
     color:#000;
     background:#fff;
     width:44mm;
@@ -60,7 +63,11 @@ const THERMAL_CSS = `
   .right{text-align:right}
   .bold{font-weight:bold}
   .divider{border-top:1px dashed #000;margin:4pt 0}
-  .row{display:flex;justify-content:space-between;align-items:baseline}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:4pt}
+  .row>span:first-child{flex-shrink:0}
+  .row>span:last-child{text-align:right}
+  .big{font-family:'Barlow Condensed','Courier New',monospace;font-weight:700;text-align:center;line-height:1;letter-spacing:0.5pt}
+  .cond{font-family:'Barlow Condensed','Courier New',monospace;font-weight:700;text-transform:uppercase}
   @media print{
     @page{
       margin:0mm;
@@ -139,9 +146,9 @@ function printViaIframe(html: string, delayMs = 450): void {
   printDocument(
     `<!DOCTYPE html><html><head>
     <meta charset="utf-8"/>
-    <style>${THERMAL_CSS}</style>
+    <style>${PRINT_FONTS_CSS}${THERMAL_CSS}</style>
   </head><body>${html}</body></html>`,
-    { width: '44mm', height: '1px', beforePrint: () => wait(delayMs) },
+    { width: '44mm', height: '1px', beforePrint: (win) => Promise.all([printFontsReady(win), wait(delayMs)]) },
   );
 }
 
@@ -151,7 +158,7 @@ function printViaIframe(html: string, delayMs = 450): void {
  * Comanda para cocina — se imprime automáticamente al crear el pedido.
  *
  * Diseño optimizado para lectura rápida en cocina:
- *  - Número de pedido en 36pt (visible a distancia)
+ *  - Número de pedido grande en condensada (visible a distancia)
  *  - Tipo de orden en caja bordeada
  *  - Cada item con cantidad prominente
  *  - Notas en recuadro propio
@@ -159,9 +166,9 @@ function printViaIframe(html: string, delayMs = 450): void {
 export function printKitchenTicket(order: OrderDto): void {
   const items = order.items
     .map(i => `
-      <div style="margin-bottom:5pt;display:flex;align-items:baseline;gap:4pt">
-        <span style="font-size:14pt;font-weight:900;min-width:20pt">${i.quantity}x</span>
-        <span style="font-size:10pt;font-weight:900;flex:1">${escapeHtml(i.productName)}</span>
+      <div style="margin-bottom:4pt;display:flex;align-items:baseline;gap:5pt;font-size:11pt">
+        <span style="min-width:20pt">${i.quantity}x</span>
+        <span style="flex:1">${escapeHtml(i.productName)}</span>
       </div>`)
     .join('');
 
@@ -175,14 +182,14 @@ export function printKitchenTicket(order: OrderDto): void {
 
   const html = `
     <div class="center" style="font-size:9pt">${formatTime(order.createdAt)}</div>
-    <div class="center" style="font-size:36pt;font-weight:900;letter-spacing:1pt;line-height:1.1">#${order.orderNumber}</div>
-    <div class="center" style="font-size:14pt;font-weight:900;border:2px solid #000;padding:3pt;margin:4pt 0">${ORDER_TYPE_LABEL[order.type]}</div>
+    <div class="big" style="font-size:34pt;margin-top:2pt">#${order.orderNumber}</div>
+    <div class="center cond" style="font-size:15pt;border:2px solid #000;padding:3pt 3pt 2pt;margin:4pt 0">${ORDER_TYPE_LABEL[order.type]}</div>
     <div class="divider"></div>
     <div style="font-size:9pt;font-weight:900;margin-bottom:3pt">PRODUCTOS</div>
     ${items}
     ${notasBlock}
     <div class="divider"></div>
-    <div class="center" style="font-size:9pt">--- COMANDA ---</div>
+    <div class="center" style="font-size:9pt">COMANDA</div>
   `;
 
   printViaIframe(html, 450);
@@ -225,15 +232,15 @@ export function printReceipt(order: OrderDto, settings: ReceiptSettings): void {
   const customerLine = order.customer?.name
     ? `<div class="center" style="font-size:8pt">Cliente: ${escapeHtml(order.customer.name)}</div>` : '';
 
-  // Desglose de pagos (soporta split: "Efectivo Bs 50.00 + QR Bs 30.00")
+  // Desglose de pagos (soporta split: "Efectivo Bs 50.00, QR Bs 30.00")
   const pagoStr = order.payments.length > 0
     ? order.payments
         .map(p => `${PAYMENT_LABEL[p.method] ?? p.method} ${bs(Number(p.amount))}`)
-        .join(' + ')
+        .join(', ')
     : '-';
 
   const html = `
-    <div class="center" style="font-size:36pt;font-weight:900;line-height:1.1">#${order.orderNumber}</div>
+    <div class="big" style="font-size:34pt">#${order.orderNumber}</div>
     ${customerLine}
     <div class="divider"></div>
     <div class="center bold" style="font-size:12pt">${escapeHtml(settings.businessName)}</div>
@@ -306,11 +313,11 @@ export function printRaffleTickets(
           <div class="divider"></div>
           <div class="center" style="font-size:9pt;font-weight:900;margin:2pt 0">${escapeHtml(raffleName)}</div>
           <div class="divider"></div>
-          <div class="center" style="font-size:48pt;font-weight:900;line-height:1.1;letter-spacing:2pt">#${t.ticketNumber}</div>
+          <div class="big" style="font-size:42pt;margin:2pt 0">#${t.ticketNumber}</div>
           <div class="divider"></div>
           <div class="center" style="font-size:11pt;font-weight:900">${escapeHtml(t.customerName)}</div>
           <div class="center" style="font-size:8pt;margin-top:2pt">${today}</div>
-          <div class="center" style="margin-top:6pt;font-size:8pt;letter-spacing:4pt">- - - - - -</div>
+          <div class="divider" style="margin-top:6pt"></div>
         </div>
       `;
     })
@@ -371,7 +378,7 @@ export interface CashierReportPrintInfo {
  */
 export function printCashierReport(report: DailyReportDto, info: CashierReportPrintInfo): void {
   const row = (label: string, value: string) =>
-    `<div class="row" style="font-size:9pt;margin:2pt 0"><span>${label}</span><span>${value}</span></div>`;
+    `<div class="row" style="font-size:8pt;margin:2pt 0"><span>${label}</span><span style="white-space:nowrap">${value}</span></div>`;
   const p = report.paymentBreakdown;
 
   const html = `
@@ -383,7 +390,7 @@ export function printCashierReport(report: DailyReportDto, info: CashierReportPr
     <div class="center" style="font-size:9pt">${escapeHtml(info.periodLabel)}</div>
     <div class="divider"></div>
     <div class="center" style="font-size:9pt">Efectivo a entregar</div>
-    <div class="center" style="font-size:18pt;margin:2pt 0">${bs(p.cash)}</div>
+    <div class="big" style="font-size:24pt;margin:2pt 0">${bs(p.cash)}</div>
     <div class="divider"></div>
     ${row('QR', bs(p.qr))}
     ${row('Transferencia', bs(p.transfer))}

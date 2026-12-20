@@ -23,7 +23,15 @@ export interface ExpenseConceptDto {
   unit: string | null;
   defaultUnitPrice: number | null;
   isActive: boolean;
+  /** Veces que se registró en los últimos `EXPENSE_USAGE_DAYS` días (gastos vigentes): ordena "Los que más usas". */
+  usageCount: number;
+  /** Cantidad y precio unitario de la última vez que se registró; null si nunca. */
+  lastQuantity: number | null;
+  lastUnitPrice: number | null;
 }
+
+/** Ventana de "Los que más usas" y de "la última vez" en Gastos. */
+export const EXPENSE_USAGE_DAYS = 90;
 
 export interface UpdateExpenseCategoryRequest {
   name?: string;

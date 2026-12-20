@@ -20,6 +20,8 @@ export interface CustomerRepositoryPort {
   findAll(tenantId: string, q?: string, page?: number, limit?: number, sortBy?: 'name' | 'totalSpent' | 'purchaseCount', sortDir?: 'asc' | 'desc', dateFrom?: string, dateTo?: string): Promise<{ data: CustomerStatsDto[]; total: number }>;
   findOneWithStats(id: string, tenantId: string): Promise<CustomerStatsDto | null>;
   search(q: string, tenantId: string): Promise<CustomerSearchResult[]>;
+  /** Los últimos clientes que hicieron un pedido (no cancelado), del más reciente al más viejo. */
+  recent(tenantId: string, limit: number): Promise<CustomerSearchResult[]>;
   /** null si el cliente no existe en el negocio. */
   historyFigures(id: string, tenantId: string): Promise<CustomerHistoryFigures | null>;
   /** Tiene tickets en un sorteo sin terminar o figura como ganador (aunque esté anulado) en alguno. */

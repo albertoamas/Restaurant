@@ -154,7 +154,7 @@ export function BillingMessageModal({ row, initialType, payment, onClose, onNeed
 
         {/* Como se verá en WhatsApp: burbuja verde y los *asteriscos* ya en negrita. */}
         <div className="rounded-card bg-surface-2 p-3">
-          <div className="ml-auto max-w-[92%] whitespace-pre-wrap break-words rounded-xl rounded-tr-sm bg-[#d9fdd3] px-3.5 py-2.5 text-body text-[#111b21] shadow-sm dark:bg-[#005c4b] dark:text-[#e9edef]">
+          <div className="ml-auto max-w-[92%] whitespace-pre-wrap break-words rounded-xl rounded-tr-sm bg-chat-out px-3.5 py-2.5 text-body text-paper-ink shadow-sm">
             {renderWhatsapp(text)}
           </div>
         </div>

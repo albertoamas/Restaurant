@@ -142,7 +142,7 @@ export function PlansSection({ plans, onUpdate }: { plans: PlanDto[]; onUpdate: 
               </Button>
             </div>
             <p className="mt-3 flex items-baseline gap-1.5">
-              <span className="font-heading text-[32px] font-bold leading-none text-main tabular-nums">{p.priceBs}</span>
+              <span className="font-display text-[32px] font-extrabold leading-none text-main tabular-nums">{p.priceBs}</span>
               <span className="text-label text-soft">Bs al mes</span>
             </p>
             <dl className="mt-4 divide-y divide-line border-t border-line text-label">
@@ -159,7 +159,7 @@ export function PlansSection({ plans, onUpdate }: { plans: PlanDto[]; onUpdate: 
               {FLAGS.map((f) => (
                 <div key={f.field} className="flex justify-between gap-3 py-1.5">
                   <dt className="text-soft">{f.label}</dt>
-                  <dd className={`font-semibold ${p[f.field] ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted'}`}>{p[f.field] ? 'Sí' : 'No'}</dd>
+                  <dd className={`font-semibold ${p[f.field] ? 'text-success-text' : 'text-muted'}`}>{p[f.field] ? 'Sí' : 'No'}</dd>
                 </div>
               ))}
             </dl>

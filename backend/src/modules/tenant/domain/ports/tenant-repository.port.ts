@@ -54,4 +54,8 @@ export interface TenantRepositoryPort {
     plan?: SaasPlan,
   ): Promise<Tenant>;
   updateSettings(id: string, settings: Partial<TenantSettings>): Promise<Tenant>;
+  /** Pedidos sin entregar (pendientes o en preparación) creados desde `since`. */
+  countOpenOrders(tenantId: string, since: Date): Promise<number>;
+  /** Marca como entregados los pedidos sin entregar creados desde `since`. */
+  deliverOpenOrders(tenantId: string, since: Date): Promise<number>;
 }

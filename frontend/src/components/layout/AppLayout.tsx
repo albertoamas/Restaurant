@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
+import { StatusScreen } from '../ui/StatusScreen';
 import { NavBrand, NavList, UserMenu } from './NavParts';
 import { useAuth } from '../../context/auth.context';
 import { useSocketEvent } from '../../context/socket.context';
@@ -12,6 +13,8 @@ import { useCartStore } from '../../store/cart.store';
 import { cashSessionApi } from '../../api/cash-session.api';
 import type { CashSessionDto } from '@pos/shared';
 import { SOCKET_EVENTS } from '@pos/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../lib/query-keys';
 
 
 export function AppLayout() {
@@ -70,28 +73,29 @@ export function AppLayout() {
   useSocketEvent<CashSessionDto>(SOCKET_EVENTS.CASH_OPENED, handleCashOpened);
   useSocketEvent<CashSessionDto>(SOCKET_EVENTS.CASH_CLOSED, handleCashClosed);
 
+  const queryClient = useQueryClient();
   const handleModulesUpdated = useCallback(() => { refreshUser(); }, [refreshUser]);
-  useSocketEvent<void>(SOCKET_EVENTS.TENANT_MODULES_UPDATED, handleModulesUpdated);
+  // Cambió la configuración del negocio (por ejemplo, cómo salen los pedidos, que puede entregar
+  // los abiertos): además de /auth/me, se releen los pedidos.
+  const handleTenantUpdated = useCallback(() => {
+    refreshUser();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.ordersAll });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.kitchenOrdersAll });
+  }, [refreshUser, queryClient]);
+  useSocketEvent<void>(SOCKET_EVENTS.TENANT_MODULES_UPDATED, handleTenantUpdated);
   // El dueño cambió mi sucursal: sin recargar, el POS pasa a la nueva o al aviso de sin sucursal.
   useSocketEvent<void>(SOCKET_EVENTS.USER_SESSION_UPDATED, handleModulesUpdated);
 
 
   if (user?.role === 'CASHIER' && !user.branchId) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-sm rounded-card border border-line bg-surface-card p-8 text-center shadow-raised animate-in">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-amber-500/10 text-amber-700 dark:text-amber-300">
-            <Icon name="warning" size={24} />
-          </span>
-          <h2 className="mt-4 font-heading text-heading font-bold text-main">Sin sucursal asignada</h2>
-          <p className="mt-1 text-body text-soft">
-            Tu cuenta todavía no tiene sucursal. Pídele al dueño del negocio que te asigne una desde Equipo.
-          </p>
-          <Button variant="secondary" fullWidth className="mt-6" onClick={logout}>
-            Cerrar sesión
-          </Button>
-        </div>
-      </div>
+      <StatusScreen
+        icon="map-pin"
+        title="Sin sucursal"
+        action={<Button variant="secondary" fullWidth onClick={logout}>Cerrar sesión</Button>}
+      >
+        Tu cuenta todavía no tiene sucursal. Pídele al dueño del negocio que te asigne una desde Equipo.
+      </StatusScreen>
     );
   }
 

@@ -5,12 +5,11 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
-import { Input, Select } from '../ui/Input';
+import { Input } from '../ui/Input';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Skeleton } from '../ui/Skeleton';
-import { Kpi, share } from '../report';
+import { share } from '../report';
 import { bs } from '../../utils/money';
-import { chipClass } from '../ui/filter-chip';
 import { CALENDAR_MAX_DAYS, ExpenseCalendar } from './ExpenseCalendar';
 import { ExpenseList } from './ExpenseList';
 import { eachDay, formatDayRange, mondayOf, today } from '../../utils/date';
@@ -40,10 +39,46 @@ function getRange(period: Period, customFrom: string, customTo: string) {
   return { from: customFrom, to: customTo };
 }
 
+/** Barras por categoría (azul: el color de los gastos). Tocar una filtra la lista. */
+function CategoryBars({ categories, total, selected, onSelect }: {
+  categories: [string, number][];
+  total: number;
+  selected: string;
+  onSelect: (category: string) => void;
+}) {
+  const max = categories[0]?.[1] ?? 1;
+  return (
+    <div role="group" aria-label="Filtrar por categoría" className="grid gap-0.5">
+      {categories.map(([cat, amount]) => {
+        const active = selected === cat;
+        return (
+          <button
+            key={cat}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(active ? '' : cat)}
+            className={`-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2 py-1.5 text-left transition-colors sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 ${
+              active ? 'bg-info-soft' : 'hover:bg-surface-2'
+            }`}
+          >
+            <span className="truncate text-body font-semibold text-main">{cat}</span>
+            <span className="col-span-2 row-start-2 h-2.5 overflow-hidden rounded-full bg-surface-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+              <span className="block h-full rounded-full bg-chart-2" style={{ width: `${(amount / max) * 100}%` }} />
+            </span>
+            <span className="text-label font-bold text-main tabular-nums sm:col-start-3">
+              {bs(amount)}
+              <span className="ml-1.5 font-normal text-muted">{Math.round(share(amount, total))}%</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /**
- * Revisar los gastos de un período: cifras del período completo, filtros que se aplican en el
- * servidor y la lista por día, de a 30 movimientos.
+ * Revisar los gastos de un período: un resumen (el total y cómo se reparte por categoría, que
+ * además filtra), la búsqueda y la lista por día o el calendario.
  */
 export function ExpenseMovements({ branchId, onOpen }: { branchId?: string; onOpen: (e: ExpenseDto) => void }) {
   const [period, setPeriod]         = useState<Period>('month');
@@ -73,12 +108,13 @@ export function ExpenseMovements({ branchId, onOpen }: { branchId?: string; onOp
   const top = categories[0];
   const dayCount = from && to ? eachDay(from, to).length : 0;
   const filtered = category !== '' || q !== '' || selectedDay !== null;
+  const count = summary.transactionCount;
 
   const changePeriod = (p: Period) => { setPeriod(p); setSelectedDay(null); };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <SegmentedControl label="Período" wrap value={period} onChange={changePeriod} options={PERIODS} />
         {period === 'custom' && (
           <div className="grid grid-cols-2 gap-3 sm:w-80">
@@ -88,81 +124,64 @@ export function ExpenseMovements({ branchId, onOpen }: { branchId?: string; onOp
         )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div className="max-sm:col-span-2">
-          <Kpi label="Total gastado" value={summaryLoading ? '-' : bs(summary.total)} sub={formatDayRange(from, to)} />
-        </div>
-        <Kpi label="Movimientos" value={summaryLoading ? '-' : String(summary.transactionCount)} />
-        <Kpi
-          label="Categoría con más gasto"
-          value={top ? top[0] : '-'}
-          sub={top ? `${bs(top[1])}, ${Math.round(share(top[1], summary.total))}% del total` : undefined}
-        />
-      </div>
-
       <section className="overflow-hidden rounded-card border border-line bg-surface-card shadow-raised">
-        <div className="space-y-3 px-4 pt-4 sm:px-5">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-            <div className="flex-1">
-              <Input
-                aria-label="Buscar gastos"
-                placeholder="Buscar gasto, proveedor o nota"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                leftAddon={<Icon name="search" size={18} />}
-              />
-            </div>
-            {/* Celular y tablet: las categorías en un desplegable (en fila se cortaban). */}
-            <div className="lg:hidden sm:w-64">
-              <Select aria-label="Categoría" value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="">Todas las categorías ({bs(summary.total)})</option>
-                {categories.map(([cat, amount]) => <option key={cat} value={cat}>{cat} ({bs(amount)})</option>)}
-              </Select>
-            </div>
-            <SegmentedControl
-              label="Vista de gastos"
-              value={view}
-              onChange={setView}
-              options={[{ value: 'list', label: 'Lista' }, { value: 'calendar', label: 'Calendario' }]}
-            />
+        <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-8">
+          <div>
+            <p className="text-label text-soft">Gastado {from === to ? `el ${formatDayRange(from, to)}` : formatDayRange(from, to).replace(/^Del/, 'del')}</p>
+            {summaryLoading ? (
+              <Skeleton variant="rect" h="56px" className="mt-2 max-w-60" />
+            ) : (
+              <p className="mt-1 font-display text-[3rem] font-extrabold leading-none text-main tabular-nums sm:text-[3.5rem]">{bs(summary.total)}</p>
+            )}
+            {!summaryLoading && count > 0 && (
+              <p className="mt-2 text-body text-soft">
+                {count === 1 ? '1 gasto' : `${count} gastos`}.
+                {top && categories.length > 1 && ` Lo que más pesó: ${top[0]}, el ${Math.round(share(top[1], summary.total))}%.`}
+              </p>
+            )}
           </div>
-
           {categories.length > 0 && (
-            <div role="group" aria-label="Filtrar por categoría" className="hidden lg:flex flex-wrap gap-2">
-              <button type="button" aria-pressed={category === ''} className={chipClass(category === '')} onClick={() => setCategory('')}>
-                Todas
-              </button>
-              {categories.map(([cat, amount]) => (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-pressed={category === cat}
-                  className={chipClass(category === cat)}
-                  onClick={() => setCategory(category === cat ? '' : cat)}
-                >
-                  {cat}
-                  <span className={`tabular-nums ${category === cat ? 'text-white/80' : 'text-muted'}`}>{bs(amount)}</span>
-                </button>
-              ))}
-            </div>
+            <CategoryBars categories={categories} total={summary.total} selected={category} onSelect={setCategory} />
           )}
         </div>
 
-        {selectedDay && (
-          <div className="mt-3 flex items-center justify-between gap-3 border-t border-line bg-surface-2 px-4 py-2 sm:px-5">
-            <p className="text-label text-main">Solo el {formatDayRange(selectedDay, selectedDay)}</p>
-            <Button variant="ghost" size="sm" onClick={() => setSelectedDay(null)}>
+        <div className="flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+          <div className="flex-1">
+            <Input
+              aria-label="Buscar gastos"
+              placeholder="Buscar gasto, proveedor o nota"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              leftAddon={<Icon name="search" size={18} />}
+            />
+          </div>
+          <SegmentedControl
+            label="Vista de gastos"
+            value={view}
+            onChange={setView}
+            options={[{ value: 'list', label: 'Por día' }, { value: 'calendar', label: 'Calendario' }]}
+          />
+        </div>
+
+        {(category || selectedDay) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-2 px-4 py-2 sm:px-5">
+            <p className="text-label text-main">
+              {sentencesOf(category && `Solo ${category}`, selectedDay && `Solo el ${formatDayRange(selectedDay, selectedDay)}`)}
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => { setCategory(''); setSelectedDay(null); }}>
               <Icon name="x" size={14} />
-              Ver todo el período
+              Quitar filtro
             </Button>
           </div>
         )}
 
-        <div className="mt-3 border-t border-line">
-          {view === 'calendar' ? (
-            dayCount > CALENDAR_MAX_DAYS ? (
-              <EmptyState compact icon="table" title="Período muy largo para el calendario" description="Elige hasta 2 meses para ver el calendario. La lista muestra cualquier período." />
-            ) : (
+        {view === 'calendar' ? (
+          dayCount > CALENDAR_MAX_DAYS ? (
+            <div className="border-t border-line">
+              <EmptyState compact icon="table" title="Período muy largo para el calendario" description="Elige hasta 2 meses para ver el calendario. La lista por día muestra cualquier período." />
+            </div>
+          ) : (
+            <div className="border-t border-line">
               <ExpenseCalendar
                 from={from}
                 to={to}
@@ -170,19 +189,23 @@ export function ExpenseMovements({ branchId, onOpen }: { branchId?: string; onOp
                 selectedDay={selectedDay}
                 onSelect={(day) => { setSelectedDay(day === selectedDay ? null : day); setView('list'); }}
               />
-            )
-          ) : loading ? (
-            <div className="space-y-3 p-4 sm:p-5"><Skeleton variant="card" /><Skeleton variant="card" /></div>
-          ) : expenses.length === 0 ? (
+            </div>
+          )
+        ) : loading ? (
+          <div className="space-y-3 border-t border-line p-4 sm:p-5"><Skeleton variant="card" /><Skeleton variant="card" /></div>
+        ) : expenses.length === 0 ? (
+          <div className="border-t border-line">
             <EmptyState
               compact
               icon="receipt"
               title={filtered ? 'Ningún gasto con estos filtros' : 'Sin gastos en este período'}
               description={filtered ? 'Prueba con otra categoría, otra búsqueda o todo el período.' : 'Los gastos se registran en la pestaña Registrar.'}
             />
-          ) : (
-            <>
-              <ExpenseList expenses={expenses} onOpen={onOpen} grouped byDay={category || q ? undefined : summary.byDay} />
+          </div>
+        ) : (
+          <>
+            <ExpenseList expenses={expenses} onOpen={onOpen} byDay={category || q ? undefined : summary.byDay} />
+            {(hasMore || expenses.length > 30) && (
               <div className="flex flex-col items-center gap-2 border-t border-line px-4 py-4">
                 <p className="text-label text-soft">Mostrando {expenses.length} de {total}</p>
                 {hasMore && (
@@ -191,10 +214,15 @@ export function ExpenseMovements({ branchId, onOpen }: { branchId?: string; onOp
                   </Button>
                 )}
               </div>
-            </>
-          )}
-        </div>
+            )}
+          </>
+        )}
       </section>
     </div>
   );
+}
+
+/** "Solo Insumos. Solo el 20 de diciembre" sin partes vacías. */
+function sentencesOf(...parts: (string | false | null)[]) {
+  return parts.filter(Boolean).join('. ');
 }

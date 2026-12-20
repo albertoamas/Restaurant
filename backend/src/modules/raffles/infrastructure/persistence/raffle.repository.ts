@@ -107,14 +107,28 @@ export class RaffleRepository implements RaffleRepositoryPort {
     return row ? this.raffleToDomain(row) : null;
   }
 
-  async findAllRaffles(tenantId: string): Promise<RaffleDto[]> {
-    const rows = await this.prisma.raffle.findMany({
-      where: { tenantId },
-      include: listInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+  async hasActiveRaffle(tenantId: string): Promise<boolean> {
+    const count = await this.prisma.raffle.count({ where: { tenantId, status: 'ACTIVE' } });
+    return count > 0;
+  }
 
-    return rows.map((r) => this.rowToRaffleDto(r));
+  async findAllRaffles(tenantId: string): Promise<RaffleDto[]> {
+    const [rows, pending] = await Promise.all([
+      this.prisma.raffle.findMany({
+        where: { tenantId },
+        include: listInclude,
+        orderBy: { createdAt: 'desc' },
+      }),
+      // Tickets sin imprimir por sorteo: la lista dice cuántas tiras faltan para el ánfora.
+      this.prisma.raffleTicket.groupBy({
+        by: ['raffleId'],
+        where: { tenantId, printedAt: null },
+        _count: { _all: true },
+      }),
+    ]);
+    const pendingByRaffle = new Map(pending.map((p) => [p.raffleId, p._count._all]));
+
+    return rows.map((r) => this.rowToRaffleDto(r, pendingByRaffle.get(r.id) ?? 0));
   }
 
   async findRaffleWithTickets(id: string, tenantId: string): Promise<RaffleDetailDto | null> {
@@ -130,7 +144,7 @@ export class RaffleRepository implements RaffleRepositoryPort {
     }));
 
     return {
-      ...this.rowToRaffleDto(row),
+      ...this.rowToRaffleDto(row, row.tickets.filter((t) => t.printedAt === null).length),
       tickets: row.tickets.map((t) => ({
         id: t.id,
         raffleId: t.raffleId,
@@ -480,7 +494,7 @@ export class RaffleRepository implements RaffleRepositoryPort {
 
   // ─── Mappers ───────────────────────────────────────────────────────────────
 
-  private rowToRaffleDto(row: RaffleWithRelations | RaffleWithTickets): RaffleDto {
+  private rowToRaffleDto(row: RaffleWithRelations | RaffleWithTickets, pendingPrintCount: number): RaffleDto {
     const activePositions = row.winners.filter((w) => !w.voided).map((w) => w.position);
 
     const winners: RaffleWinnerDto[] = row.winners.map((w) => ({
@@ -512,6 +526,7 @@ export class RaffleRepository implements RaffleRepositoryPort {
       winners,
       nextPositionToDraw: row.status === 'DRAWN' ? null : nextPositionToDraw(row.numberOfWinners, activePositions),
       ticketCount: row._count.tickets,
+      pendingPrintCount,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };

@@ -59,12 +59,18 @@ export function eachDay(from: string, to: string): string[] {
   return days;
 }
 
-/** Fecha compacta para listados: "21 sep". Siempre en hora de Bolivia. */
+/**
+ * Fecha compacta para listados: "21 sep", "2 nov". Siempre en hora de Bolivia. Se arma por
+ * partes: el formato es-BO une día y mes con guion ("21-sep").
+ */
 export function formatBoliviaDateShort(iso: string): string {
-  return new Intl.DateTimeFormat('es-BO', {
+  const parts = new Intl.DateTimeFormat('es-BO', {
     timeZone: BOLIVIA_TZ,
-    day: '2-digit', month: 'short',
-  }).format(new Date(iso));
+    day: 'numeric', month: 'short',
+  }).formatToParts(new Date(iso));
+  const day   = parts.find((p) => p.type === 'day')?.value ?? '';
+  const month = (parts.find((p) => p.type === 'month')?.value ?? '').replace('.', '');
+  return `${day} ${month}`;
 }
 
 /** Día y mes para usar dentro de una frase: "28 de septiembre". En hora de Bolivia. */
@@ -80,6 +86,7 @@ export function formatBoliviaTime(iso: string): string {
     timeZone: BOLIVIA_TZ,
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   }).format(new Date(iso));
 }
 

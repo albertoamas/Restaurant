@@ -44,6 +44,8 @@ export interface RaffleRepositoryPort {
 
   findRaffleById(id: string, tenantId: string): Promise<Raffle | null>;
   findAllRaffles(tenantId: string): Promise<RaffleDto[]>;
+  /** Si el negocio tiene al menos un sorteo ACTIVE (el cobro avisa que conviene anotar al cliente). */
+  hasActiveRaffle(tenantId: string): Promise<boolean>;
   findRaffleWithTickets(id: string, tenantId: string): Promise<RaffleDetailDto | null>;
 
   /**

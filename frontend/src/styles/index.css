@@ -3,77 +3,152 @@
 /* `dark:` sigue al tema elegido en la app, no al del sistema operativo. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ─── Theme-aware custom properties ─────────────────────── */
 /*
- * :root = tema claro; [data-theme="dark"] = tema oscuro. El bloque @theme referencia estas
- * variables con var(), así las utilidades de Tailwind cambian solas al alternar el tema.
+ * Marca Comanda (manual de marca de YankoPOS). Tres capas:
+ *   1. Marca: fondo blanco cálido #F5F3EF, tarjeta blanca #FFFFFF, tinta #151311, lápiz #5A5650,
+ *      bermellón #EF4A1F, bermellón botón #B9360C, verde cuadra #1F7A4D, ámbar #E0A000,
+ *      rojo de eliminar y error #D91E2E. El papel crema (#F6F1E7) queda solo en lo impreso.
+ *   2. Uso (este bloque): qué significa cada color, en claro y en oscuro.
+ *   3. Componentes (components/ui): lo único que usan las pantallas. Ninguna escribe colores.
  */
-:root {
-  /* Surfaces */
-  --surface-page:       oklch(0.97 0.006 50);
-  --surface-card:       oklch(1.00 0.000  0);
-  --surface-2:          oklch(0.95 0.006 48);
-  --surface-3:          oklch(0.92 0.006 46);
-  --surface-card-hover: oklch(0.97 0.004 48);
-  --surface-sidebar:    oklch(0.98 0.003 48);
-  --surface-overlay:    oklch(0.10 0.012 38);  /* modal dims stay dark */
-  /* Text hierarchy */
-  --text-main:          oklch(0.15 0.010 40);
-  --text-soft:          oklch(0.38 0.008 44);
-  --text-muted:         oklch(0.53 0.006 48);  /* ≥ 4.5:1 sobre page, card y surface-2 */
-  /* Border */
-  --border-subtle:      oklch(0.88 0.006 46);
-  --border-strong:      oklch(0.75 0.006 44);
+/* [data-theme="light"] dentro del tema oscuro: para una pieza que deba ser papel en los dos temas. */
+:root, [data-theme="light"] {
+  /* Superficies: fondo blanco cálido, tarjetas blancas encima */
+  --surface-page:       #f5f3ef;
+  --surface-card:       #ffffff;
+  --surface-2:          #eeebe5;
+  --surface-3:          #e3dfd7;
+  --surface-card-hover: #fafafa;
+  --surface-sidebar:    #ffffff;
+  --surface-overlay:    #151311;  /* el velo de los modales queda oscuro */
+  /* Texto */
+  --text-main:          #151311;
+  --text-soft:          #5a5650;
+  --text-muted:         #69645c;  /* ≥ 4.5:1 sobre page, card y surface-2 */
+  /* Bordes */
+  --border-subtle:      #e4e0d8;
+  --border-strong:      #c8c2b6;
+  /* Acción: texto sobre un fondo bermellón */
+  --on-primary:         #ffffff;
+  /* Estados: fuerte (relleno, punto), suave (fondo), texto y borde */
+  --success:      #1f7a4d;  --success-soft: #e1f0e6;  --success-text: #1a6640;  --success-line: #a9d3b9;
+  /* Texto sobre un relleno ámbar: siempre oscuro (el blanco no llega a 3:1) */
+  --on-warning:   #151311;
+  --warning:      #e0a000;  --warning-soft: #f8ebd3;  --warning-text: #8a4f06;  --warning-line: #e6c48c;
+  /* Eliminar y error: rojo intenso, separado del bermellón de la marca (#b9360c) por el tono */
+  --danger:       #d91e2e;  --danger-soft:  #fde5e7;  --danger-text:  #b3111f;  --danger-line:  #f3b0b6;
+  /* En proceso (pedido en preparación): el azul de la paleta de gráficos */
+  --info:         #2f6db5;  --info-soft:    #e3edf8;  --info-text:    #235590;  --info-line:    #a9c3e4;
+  --info-solid:   #2f6db5;  --info-solid-hover: #275d9c;
+  /* Rellenos con texto blanco encima: el mismo tono en ambos temas */
+  --success-solid: #1f7a4d; --success-solid-hover: #1a6640;
+  /* Tinta: botones de paso intermedio y etiquetas neutras fuertes */
+  --ink:          #151311;  --on-ink: #f6f1e7;  --ink-hover: #2c2824;
+  /* Noche: franja oscura en ambos temas (en oscuro, un poco más profunda que la página) */
+  --night:        #151311;  --on-night: #f6f1e7;
+  /* Gráficos: 8 colores de identidad en orden fijo (bermellón, azul, mostaza, verde, violeta,
+     turquesa, canela, rosa), validados para daltonismo sobre --surface-card de cada tema con
+     validate_palette.js (skill dataviz). Mostaza y rosa, bajo 3:1 en claro: siempre con etiqueta.
+     No reordenar sin volver a validar. Los usa components/report/charts/chartColors.ts. */
+  --chart-1: #ef4a1f;
+  --chart-2: #2f6db5;
+  --chart-3: #e0a000;
+  --chart-4: #1f8a5a;
+  --chart-5: #7c4fd0;
+  --chart-6: #00a3a3;
+  --chart-7: #a8741a;
+  --chart-8: #e27aa8;
+  --chart-loss: #b42318;  --chart-other: #8a8378;  --chart-grid: rgba(21,19,17,0.08);
+  /* Categorías de producto: texto de la inicial sobre su tinte (el tinte va en @theme) */
+  --chart-1: #ef4a1f;
+  --chart-2: #4f8fd8;
+  --chart-3: #c88a10;
+  --chart-4: #2fa36f;
+  --chart-5: #9a7be8;
+  --chart-6: #14a8a8;
+  --chart-7: #b8843a;
+  --chart-8: #e0679a;
+  --chart-loss: #ff8a7a;  --chart-other: #7a7369;  --chart-grid: rgba(246,241,231,0.07);
+  --cat-1-text: #92400e;
+  --cat-2-text: #075985;
+  --cat-3-text: #065f46;
+  --cat-4-text: #6b21a8;
+  --cat-5-text: #9f1239;
+  --cat-6-text: #115e59;
+  --cat-7-text: #9a3412;
+  --cat-8-text: #3730a3;
   /* Scrollbar */
-  --scrollbar-thumb:       oklch(0.80 0.006 44);
-  --scrollbar-thumb-hover: oklch(0.65 0.008 44);
-  /* Aurora — hidden in light mode */
+  --scrollbar-thumb:       #d4cab8;
+  --scrollbar-thumb-hover: #a89e8c;
   --aurora-opacity: 0;
-  /* Card shadows — light mode uses warm subtle tone */
-  --shadow-card:    0 1px 4px  oklch(0.50 0.008 44 / 0.12);
-  --_shadow-xl:     0 6px 24px oklch(0.30 0.008 44 / 0.14);
-  --_shadow-lg:     0 4px 18px oklch(0.30 0.008 44 / 0.11);
-  --_shadow-md:     0 2px 12px oklch(0.35 0.008 44 / 0.08);
-  /* Cash open session */
-  --cash-open-bg:          oklch(0.955 0.035 150);
-  --cash-open-border:      oklch(0.80  0.09  150);
-  --cash-open-text:        oklch(0.30  0.08  150);
-  --cash-open-text-soft:   oklch(0.42  0.07  150);
-  /* Skeleton shimmer */
-  --shimmer-from: oklch(0.92 0.006 46);
-  --shimmer-to:   oklch(0.96 0.004 48);
+  /* Sombras cálidas, de tinta */
+  --shadow-card:    0 1px 3px  rgb(21 19 17 / 0.08);
+  --_shadow-xl:     0 12px 32px rgb(21 19 17 / 0.16);
+  --_shadow-lg:     0 6px 20px rgb(21 19 17 / 0.12);
+  --_shadow-md:     0 2px 10px rgb(21 19 17 / 0.07);
+  /* Caja abierta */
+  --cash-open-bg:          var(--success-soft);
+  --cash-open-border:      var(--success-line);
+  --cash-open-text:        var(--success-text);
+  --cash-open-text-soft:   var(--success-text);
+  /* Skeleton */
+  --shimmer-from: #eeebe5;
+  --shimmer-to:   #f7f7f8;
 }
 
 [data-theme="dark"] {
-  /* Grafito cálido: cada capa se distingue de la anterior (antes: casi negro y plano). */
-  --surface-page:       oklch(0.205 0.009 50);  /* #1B1614 */
-  --surface-card:       oklch(0.245 0.010 50);  /* #251F1C */
-  --surface-2:          oklch(0.275 0.010 50);
-  --surface-3:          oklch(0.31  0.011 50);
-  --surface-card-hover: oklch(0.265 0.010 50);
-  --surface-sidebar:    oklch(0.19  0.009 50);
-  --surface-overlay:    oklch(0.10  0.008 50);
-  --text-main:          oklch(0.95  0.008 60);
-  --text-soft:          oklch(0.78  0.010 55);
-  --text-muted:         oklch(0.68  0.008 50);  /* ≥ 4.5:1 sobre todas las superficies */
-  --border-subtle:      oklch(0.34  0.011 50);
-  --border-strong:      oklch(0.43  0.011 50);
-  --scrollbar-thumb:       oklch(0.36 0.012 50);
-  --scrollbar-thumb-hover: oklch(0.46 0.014 50);
+  /* Tinta como fondo, papel como texto */
+  --surface-page:       #151311;
+  --surface-card:       #1f1c19;
+  --surface-2:          #28241f;
+  --surface-3:          #332e28;
+  --surface-card-hover: #25211d;
+  --surface-sidebar:    #191714;
+  --surface-overlay:    #0a0908;
+  --text-main:          #f6f1e7;
+  --text-soft:          #cfc8bc;
+  --text-muted:         #a39c90;  /* ≥ 4.5:1 sobre todas las superficies */
+  --border-subtle:      #34302b;
+  --border-strong:      #4a443c;
+  --on-primary:         #151311;
+  --success:      #3fbf7f;  --success-soft: #16281e;  --success-text: #6fd69f;  --success-line: #2c5a40;
+  --warning:      #e0a03a;  --warning-soft: #2e2312;  --warning-text: #f0b860;  --warning-line: #5e4519;
+  --danger:       #ff4d57;  --danger-soft:  #3a1417;  --danger-text:  #ff8f96;  --danger-line:  #722329;
+  --info:         #4f8fd8;  --info-soft:    #15202e;  --info-text:    #8db8ec;  --info-line:    #284466;
+  --info-solid:   #2f6db5;  --info-solid-hover: #3a7cc8;
+  --success-solid: #1f7a4d; --success-solid-hover: #238a57;
+  --ink:          #f6f1e7;  --on-ink: #151311;  --ink-hover: #e5dccb;
+  --night:        #0b0a09;  --on-night: #f6f1e7;
+  --cat-1-text: #fcd34d;
+  --cat-2-text: #7dd3fc;
+  --cat-3-text: #6ee7b7;
+  --cat-4-text: #d8b4fe;
+  --cat-5-text: #fda4af;
+  --cat-6-text: #5eead4;
+  --cat-7-text: #fdba74;
+  --cat-8-text: #a5b4fc;
+  --scrollbar-thumb:       #3d3832;
+  --scrollbar-thumb-hover: #575047;
   --aurora-opacity: 0;
-  --shadow-card:    0 1px 3px   oklch(0.08 0.008 50 / 0.45);
-  --_shadow-xl:     0 12px 32px oklch(0.08 0.008 50 / 0.55);
-  --_shadow-lg:     0 8px 24px  oklch(0.08 0.008 50 / 0.45);
-  --_shadow-md:     0 4px 14px  oklch(0.08 0.008 50 / 0.35);
-  --shimmer-from: oklch(0.275 0.010 50);
-  --shimmer-to:   oklch(0.32  0.012 50);
-  /* Cash open session */
-  --cash-open-bg:          oklch(0.30 0.06 150);
-  --cash-open-border:      oklch(0.45 0.10 150);
-  --cash-open-text:        oklch(0.90 0.08 150);
-  --cash-open-text-soft:   oklch(0.78 0.09 150);
+  --shadow-card:    0 1px 3px   rgb(0 0 0 / 0.40);
+  --_shadow-xl:     0 12px 32px rgb(0 0 0 / 0.55);
+  --_shadow-lg:     0 8px 24px  rgb(0 0 0 / 0.45);
+  --_shadow-md:     0 4px 14px  rgb(0 0 0 / 0.35);
+  --shimmer-from: #28241f;
+  --shimmer-to:   #332e28;
 
-  /* Gray scale — inverted for dark mode (gray-50 = darkest, gray-900 = lightest) */
+  /* Bermellón en oscuro: el relleno se aclara y lleva texto tinta (--on-primary). */
+  --color-primary-50:  #2a150d;
+  --color-primary-100: #3a1d12;
+  --color-primary-200: #5a2817;
+  --color-primary-300: #8a3a1e;
+  --color-primary-400: #ff8a66;
+  --color-primary-600: #ff6a3d;
+  --color-primary-700: #ff8160;
+  --color-primary-800: #ffb39c;
+  --color-primary-900: #ffd9cc;
+
+  /* Gray scale: inverted for dark mode (gray-50 = darkest, gray-900 = lightest) */
   --color-gray-50:  oklch(0.225 0.009 50);
   --color-gray-100: oklch(0.26  0.010 50);
   --color-gray-200: oklch(0.31  0.011 50);
@@ -85,7 +160,7 @@
   --color-gray-800: oklch(0.90  0.010 52);
   --color-gray-900: oklch(0.95  0.008 55);
 
-  /* Colores de estado — afinados para fondo oscuro. En tema claro rige la paleta estándar de
+  /* Colores de estado: afinados para fondo oscuro. En tema claro rige la paleta estándar de
      Tailwind (texto oscuro sobre fondo claro): definirlos en @theme rompía el tema claro. */
   --color-amber-50:   oklch(0.14 0.06  80);
   --color-amber-100:  oklch(0.20 0.10  80);
@@ -131,7 +206,7 @@
   --color-yellow-200: oklch(0.28 0.15  90);
   --color-yellow-700: oklch(0.80 0.18  90);
 
-  /* Violet — acento secundario */
+  /* Violet: acento secundario */
   --color-violet-50:  oklch(0.14 0.04 285);
   --color-violet-100: oklch(0.20 0.08 285);
   --color-violet-200: oklch(0.28 0.12 285);
@@ -156,53 +231,83 @@
 
 /* ─── Design Tokens ──────────────────────────────────────── */
 @theme {
-  /* Tipografía: una sola familia, Onest (self-hosted, ver main.tsx). `font-heading` se
-     mantiene como nombre de rol para los títulos. */
-  --font-sans:    'Onest Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Tipografía (manual de marca): Barlow para leer, Barlow Condensed para títulos de pantalla,
+     cifras grandes, números de pedido y el botón de cobro, IBM Plex Mono solo en tickets.
+     Self-hosted, ver main.tsx. `font-heading` es el rol de títulos de sección: Barlow. */
+  --font-sans:    'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    'IBM Plex Mono', ui-monospace, monospace;
+  /* Letra a mano: solo la hoja de cuaderno de la página de inicio, nunca texto de la app */
+  --font-hand:    'Caveat', cursive;
 
-  /* Escala tipográfica — tamaños con nombre de rol (`text-title`, `text-body`…). */
-  --text-caption:               0.75rem;    /* 12 · notas, metadatos */
-  --text-caption--line-height:  1rem;
-  --text-label:                 0.8125rem;  /* 13 · etiquetas de campo, chips */
-  --text-label--line-height:    1.125rem;
-  --text-body:                  0.9375rem;  /* 15 · texto base (legible en tablet) */
-  --text-body--line-height:     1.375rem;
-  --text-heading:               1.125rem;   /* 18 · título de sección / tarjeta / modal */
-  --text-heading--line-height:  1.5rem;
-  --text-title:                 1.5rem;     /* 24 · título de pantalla */
+  /* Escala tipográfica: tamaños con nombre de rol (`text-title`, `text-body`…). */
+  /* Barlow se ve más chica que Onest al mismo tamaño: la escala sube un paso. */
+  --text-caption:               0.8125rem;  /* 13: notas, metadatos */
+  --text-caption--line-height:  1.125rem;
+  --text-label:                 0.875rem;   /* 14: etiquetas de campo, chips */
+  --text-label--line-height:    1.25rem;
+  --text-body:                  1rem;       /* 16: texto base (legible en tablet) */
+  --text-body--line-height:     1.5rem;
+  --text-heading:               1.1875rem;  /* 19: título de sección / tarjeta / modal */
+  --text-heading--line-height:  1.625rem;
+  --text-title:                 1.5rem;     /* 24: títulos y montos medianos */
   --text-title--line-height:    1.875rem;
-  --text-display:               2.25rem;    /* 36 · montos protagonistas (total, caja) */
-  --text-display--line-height:  2.5rem;
+  --text-cta:                   1.5rem;     /* 24: botón de cobro (condensada, mayúsculas) */
+  --text-cta--line-height:      1.75rem;
+  --text-page:                  2.125rem;   /* 34: título de pantalla (condensada, mayúsculas) */
+  --text-page--line-height:     2.25rem;
+  --text-display:               2.5rem;     /* 40: montos protagonistas (condensada) */
+  --text-display--line-height:  2.625rem;
 
-  /* Radios — uno por nivel de jerarquía (`rounded-control`, `rounded-card`, `rounded-dialog`). */
-  --radius-control: 0.625rem;  /* 10 · botones, campos, chips */
-  --radius-card:    0.875rem;  /* 14 · tarjetas, paneles, menús */
-  --radius-dialog:  1.125rem;  /* 18 · modales y hojas */
+  /* Radios: uno por nivel de jerarquía (`rounded-control`, `rounded-card`, `rounded-dialog`). */
+  --radius-control: 0.625rem;  /* 10: botones, campos, chips */
+  --radius-card:    0.875rem;  /* 14: tarjetas, paneles, menús */
+  --radius-dialog:  1.125rem;  /* 18: modales y hojas */
 
-  /* Bordes como color de Tailwind: `border-line`, `divide-line`, `border-line-strong`. */
-  --color-line:        var(--border-subtle);
-  --color-line-strong: var(--border-strong);
+  /* Primary: bermellón. 500 es el de la marca (logo, íconos, barras); 600 es el relleno de los
+     botones y el texto en color (≥ 4.5:1 con --on-primary). En oscuro se redefinen arriba. */
+  --color-primary-50:  #fdf0ea;
+  --color-primary-100: #fbe3d9;
+  --color-primary-200: #f7c4b0;
+  --color-primary-300: #f49b7c;
+  --color-primary-400: #f0663d;
+  --color-primary-500: #ef4a1f;
+  --color-primary-600: #b9360c;
+  --color-primary-700: #9c2d09;
+  --color-primary-800: #7a2306;
+  --color-primary-900: #4e1604;
 
-  /* Texto como color de Tailwind: `text-main`, `text-soft`, `text-muted` (admiten opacidad). */
-  --color-main:  var(--text-main);
-  --color-soft:  var(--text-soft);
-  --color-muted: var(--text-muted);
+  /* Categorías de producto: 8 tintes translúcidos (sirven en ambos temas) y el texto de cada uno.
+     Se asignan por orden de categoría en utils/category-tone.ts. En orden: ámbar, cielo,
+     esmeralda, púrpura, rosa, verde azulado, naranja, índigo. */
+  --color-cat-1: color-mix(in oklab, #f59e0b 15%, transparent);
+  --color-cat-2: color-mix(in oklab, #0ea5e9 15%, transparent);
+  --color-cat-3: color-mix(in oklab, #10b981 15%, transparent);
+  --color-cat-4: color-mix(in oklab, #a855f7 15%, transparent);
+  --color-cat-5: color-mix(in oklab, #f43f5e 15%, transparent);
+  --color-cat-6: color-mix(in oklab, #14b8a6 15%, transparent);
+  --color-cat-7: color-mix(in oklab, #f97316 15%, transparent);
+  --color-cat-8: color-mix(in oklab, #6366f1 15%, transparent);
 
-  /* Primary — orange vivid */
-  --color-primary-50:  oklch(0.15 0.04  42);
-  --color-primary-100: oklch(0.21 0.08  42);
-  --color-primary-200: oklch(0.30 0.13  42);
-  --color-primary-300: oklch(0.47 0.18  42);
-  --color-primary-400: oklch(0.62 0.21  42);
-  --color-primary-500: oklch(0.65 0.22  42);
-  --color-primary-600: oklch(0.57 0.19  46);  /* #CB4400 · blanco encima y texto sobre blanco: ≥ 4.5:1 */
-  --color-primary-700: oklch(0.49 0.17  44);
-  --color-primary-800: oklch(0.36 0.15  36);
-  --color-primary-900: oklch(0.22 0.10  34);
+  /* Objetos de papel de las ilustraciones (cuaderno, ticket, chat): son objetos físicos, no
+     cambian con el tema. Solo los usa la página de inicio. */
+  --color-paper-ticket:     #ffffff;
+  --color-paper-ink:        #151311;
+  --color-paper-rule:       #b5ad9f;
+  --color-paper-stamp:      #1f7a4d;
+  --color-notebook:         #fafafa;
+  --color-notebook-rule:    #c9d6e6;
+  --color-notebook-margin:  #e7a9a0;
+  --color-pen:              #2b3f73;
+  --color-pen-faded:        #6c7aa0;
+  --color-chat-bg:          #efe7d8;
+  --color-chat-in:          #ffffff;
+  --color-chat-out:         #d9f3c9;
+  --color-chat-meta:        #6b655b;
 
   /*
-   * Gray scale — light mode values (dark text on light bg).
+   * Gray scale: light mode values (dark text on light bg).
    * Dark mode overrides these via [data-theme="dark"] below.
    * Warm hue (40-52) to match the orange accent family.
    */
@@ -217,31 +322,11 @@
   --color-gray-800: oklch(0.265 0.008 42);
   --color-gray-900: oklch(0.165 0.008 40);
 
-  /* Elevación por rol: tarjeta en reposo, elemento flotante (menú), superposición (modal).
-     Referencian variables para seguir al tema. */
-  --shadow-raised:   var(--_shadow-md);
-  --shadow-floating: var(--_shadow-lg);
-  --shadow-overlay:  var(--_shadow-xl);
-
-  /* Surfaces — var() references so Tailwind utilities update with theme */
-  --color-surface-page:       var(--surface-page);
-  --color-surface-card:       var(--surface-card);
-  --color-surface-2:          var(--surface-2);
-  --color-surface-3:          var(--surface-3);
-  --color-surface-card-hover: var(--surface-card-hover);
-  --color-surface-sidebar:    var(--surface-sidebar);
-  --color-surface-overlay:    var(--surface-overlay);
-
   /* Semantic states */
   --color-state-success: oklch(0.72 0.18 148);
   --color-state-warning: oklch(0.82 0.16  85);
   --color-state-danger:  oklch(0.70 0.22  28);
   --color-state-info:    oklch(0.68 0.20 225);
-
-  /* Text hierarchy — var() references */
-  --color-text-main:  var(--text-main);
-  --color-text-soft:  var(--text-soft);
-  --color-text-muted: var(--text-muted);
 
   /* Animation durations */
   --animate-fade:        fade-in        0.25s ease-out both;
@@ -250,6 +335,81 @@
   --animate-slide-sheet: slide-up-sheet 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
   --animate-slide-down:  slide-down     0.2s  ease-out both;
   --animate-shimmer:     shimmer        1.6s  ease-in-out infinite;
+}
+
+/* Tokens que apuntan a una variable de uso: `inline` hace que cada clase lea la variable en el
+   propio elemento, así un bloque con data-theme="light" dentro del tema oscuro (las comandas de
+   cocina) toma los valores claros. La escala primary queda arriba: el tema oscuro la redefine. */
+@theme inline {
+  /* Bordes y texto: `border-line`, `text-main`, `text-soft`, `text-muted` (admiten opacidad). */
+  --color-line:        var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-main:  var(--text-main);
+  --color-soft:  var(--text-soft);
+  --color-muted: var(--text-muted);
+  /* Texto sobre bermellón y tinta */
+  --color-on-primary: var(--on-primary);
+  --color-ink:        var(--ink);
+  --color-ink-hover:  var(--ink-hover);
+  --color-on-ink:     var(--on-ink);
+  --color-night:      var(--night);
+  --color-on-night:   var(--on-night);
+  /* Gráficos: `bg-chart-1`... para barras de reportes hechas con HTML */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+
+  /* Texto de la inicial de cada categoría de producto */
+  --color-cat-1-text: var(--cat-1-text);
+  --color-cat-2-text: var(--cat-2-text);
+  --color-cat-3-text: var(--cat-3-text);
+  --color-cat-4-text: var(--cat-4-text);
+  --color-cat-5-text: var(--cat-5-text);
+  --color-cat-6-text: var(--cat-6-text);
+  --color-cat-7-text: var(--cat-7-text);
+  --color-cat-8-text: var(--cat-8-text);
+  /* Estados por uso: `bg-success-soft text-success-text border-success-line`, `bg-danger`... */
+  --color-success:       var(--success);
+  --color-success-soft:  var(--success-soft);
+  --color-success-text:  var(--success-text);
+  --color-success-line:  var(--success-line);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-warning:       var(--warning);
+  --color-warning-soft:  var(--warning-soft);
+  --color-warning-text:  var(--warning-text);
+  --color-warning-line:  var(--warning-line);
+  --color-on-warning:    var(--on-warning);
+  --color-danger:        var(--danger);
+  --color-danger-soft:   var(--danger-soft);
+  --color-danger-text:   var(--danger-text);
+  --color-danger-line:   var(--danger-line);
+  --color-info:          var(--info);
+  --color-info-soft:     var(--info-soft);
+  --color-info-text:     var(--info-text);
+  --color-info-line:     var(--info-line);
+  --color-info-solid:    var(--info-solid);
+  --color-info-solid-hover: var(--info-solid-hover);
+  /* Elevación por rol: tarjeta en reposo, elemento flotante (menú), superposición (modal). */
+  --shadow-raised:   var(--_shadow-md);
+  --shadow-floating: var(--_shadow-lg);
+  --shadow-overlay:  var(--_shadow-xl);
+  /* Superficies */
+  --color-surface-page:       var(--surface-page);
+  --color-surface-card:       var(--surface-card);
+  --color-surface-2:          var(--surface-2);
+  --color-surface-3:          var(--surface-3);
+  --color-surface-card-hover: var(--surface-card-hover);
+  --color-surface-sidebar:    var(--surface-sidebar);
+  --color-surface-overlay:    var(--surface-overlay);
+  --color-text-main:  var(--text-main);
+  --color-text-soft:  var(--text-soft);
+  --color-text-muted: var(--text-muted);
 }
 
 /* ─── Keyframes ──────────────────────────────────────────── */
@@ -325,7 +485,7 @@
 }
 
 @utility surface-card {
-  background: var(--color-surface-card);
+  background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
 }
@@ -357,13 +517,13 @@
   }
 
   body {
-    background-color: var(--color-surface-page);
-    color: var(--color-text-main);
+    background-color: var(--surface-page);
+    color: var(--text-main);
     @apply antialiased;
     position: relative;
   }
 
-  /* Aurora — visible in dark mode only, fades on theme toggle */
+  /* Aurora: visible in dark mode only, fades on theme toggle */
   body::before {
     content: '';
     position: fixed;
@@ -391,13 +551,13 @@
     color: var(--text-main);
   }
 
-  /* Focus ring — orange */
+  /* Anillo de foco: bermellón */
   :focus-visible {
     outline: 2px solid var(--color-primary-500);
     outline-offset: 2px;
   }
 
-  /* Custom scrollbar — dark with orange accent */
+  /* Barra de desplazamiento fina */
   ::-webkit-scrollbar {
     width: 5px;
     height: 5px;

@@ -1,56 +1,41 @@
 import { useSocket } from '../../context/socket.context';
+import { TONE } from '../ui/tone';
+
+const STATUS = {
+  connected:    { label: 'En vivo',      tone: 'success', pulse: false },
+  reconnecting: { label: 'Reconectando', tone: 'warning', pulse: true },
+  disconnected: { label: 'Sin conexión', tone: 'danger',  pulse: false },
+} as const;
 
 /**
- * Visual indicator of the WebSocket connection state.
- * - connected    → green dot + "En vivo"
- * - reconnecting → amber dot (pulsing) + "Reconectando..."
- * - disconnected → red dot + "Sin conexión"
- *
- * On mobile, only the dot is shown to save space; the label appears from `sm:` up.
+ * Estado de la conexión en tiempo real. Si todo anda bien, solo un punto verde (no ocupa la
+ * barra todo el día); si se corta, aparece el texto para que se note.
  */
 export function ConnectionStatus() {
   const { status } = useSocket();
+  const s = STATUS[status];
+  const tone = TONE[s.tone];
 
-  const config = {
-    connected: {
-      dot:   'bg-emerald-500',
-      ring:  'bg-emerald-500/30',
-      text:  'text-emerald-700',
-      label: 'En vivo',
-      pulse: false,
-    },
-    reconnecting: {
-      dot:   'bg-amber-500',
-      ring:  'bg-amber-500/30',
-      text:  'text-amber-700',
-      label: 'Reconectando…',
-      pulse: true,
-    },
-    disconnected: {
-      dot:   'bg-rose-500',
-      ring:  'bg-rose-500/30',
-      text:  'text-rose-700',
-      label: 'Sin conexión',
-      pulse: false,
-    },
-  }[status];
+  const dot = (
+    <span className="relative flex h-2 w-2 shrink-0">
+      {s.pulse && <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${tone.dot}`} />}
+      <span className={`relative inline-flex h-2 w-2 rounded-full ${tone.dot}`} />
+    </span>
+  );
+
+  if (status === 'connected') {
+    return (
+      <span role="status" aria-live="polite" title={s.label} className="flex h-10 w-6 items-center justify-center">
+        {dot}
+        <span className="sr-only">{s.label}</span>
+      </span>
+    );
+  }
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      title={config.label}
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-card border border-line"
-    >
-      <span className="relative flex h-2 w-2">
-        {config.pulse && (
-          <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${config.ring}`} />
-        )}
-        <span className={`relative inline-flex rounded-full h-2 w-2 ${config.dot}`} />
-      </span>
-      <span className={`hidden sm:inline text-caption font-semibold ${config.text}`}>
-        {config.label}
-      </span>
-    </div>
+    <span role="status" aria-live="polite" className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-semibold ${tone.badge}`}>
+      {dot}
+      {s.label}
+    </span>
   );
 }

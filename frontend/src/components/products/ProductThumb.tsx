@@ -15,7 +15,7 @@ export function ProductThumb({ product, tone, size = 48 }: { product: ProductDto
     return <img src={product.imageUrl} alt="" style={style} className="shrink-0 rounded-control object-cover" onError={() => setBroken(true)} />;
   }
   return (
-    <span aria-hidden style={style} className={`flex shrink-0 items-center justify-center rounded-control font-heading text-heading font-bold ${tone ?? NEUTRAL}`}>
+    <span aria-hidden style={style} className={`flex shrink-0 items-center justify-center rounded-control font-display text-title font-extrabold ${tone ?? NEUTRAL}`}>
       {productInitial(product.name)}
     </span>
   );

@@ -58,7 +58,7 @@ export function SuggestedCatalogModal({ onClose }: { onClose: () => void }) {
       }
     >
       <p className="mb-4 text-label text-soft">
-        Marca las que te sirven. Después puedes renombrar, quitar o agregar gastos desde la pestaña Lista.
+        Marca las que te sirven. Después puedes renombrar, quitar o agregar gastos desde Mis gastos.
       </p>
       {available.length === 0 ? (
         <p className="rounded-card border border-dashed border-line px-4 py-6 text-center text-label text-soft">
@@ -79,7 +79,7 @@ export function SuggestedCatalogModal({ onClose }: { onClose: () => void }) {
                   }`}
                 >
                   <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                    on ? 'border-primary-600 bg-primary-600 text-white' : 'border-line-strong bg-surface-card'
+                    on ? 'border-primary-600 bg-primary-600 text-on-primary' : 'border-line-strong bg-surface-card'
                   }`} aria-hidden>
                     {on && <Icon name="check" size={14} strokeWidth={3} />}
                   </span>

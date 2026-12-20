@@ -102,7 +102,7 @@ test.describe('Sesión de caja', () => {
       test.skip(true, 'Hay sesión abierta — este test requiere caja cerrada');
     }
 
-    // POS: un producto, Cobrar, Efectivo y Confirmar pedido.
+    // POS: un producto, Cobrar, Efectivo y Cobrar en la ventana.
     await page.goto('/pos');
     await pickBranchIfAsked(page);
     const firstProduct = page.locator('[data-testid="product-card"]').first();
@@ -111,12 +111,11 @@ test.describe('Sesión de caja', () => {
 
     await page.getByRole('button', { name: /^cobrar$/i }).first().click();
     const payment = page.getByRole('dialog');
-    // El pago pide tipo de pedido y cliente antes de confirmar.
+    // El pago pide tipo de pedido y método; el cliente es opcional.
     await payment.getByRole('radiogroup', { name: 'Tipo de pedido' }).getByRole('radio', { name: /^local/i }).click();
-    await payment.getByRole('button', { name: 'Sin cliente para este pedido' }).click();
     await payment.getByRole('radiogroup', { name: 'Método de pago' }).getByRole('radio', { name: /efectivo/i }).click();
     await payment.getByRole('button', { name: 'Exacto' }).click();
-    await payment.getByRole('button', { name: /confirmar pedido/i }).click();
+    await payment.getByRole('button', { name: /^cobrar$/i }).click();
 
     // PosPage shows: "No hay caja abierta. Ve a Caja y abre el turno antes de cobrar en efectivo."
     await expect(page.getByText(/no hay caja abierta/i)).toBeVisible({ timeout: 5_000 });

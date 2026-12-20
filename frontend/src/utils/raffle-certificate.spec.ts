@@ -91,6 +91,12 @@ describe('printWinnerCertificate — escape HTML (XSS prevention)', () => {
     const html = buildWinnerCertificateHtml(makeWinner(), 'Rifa', { name: 'Negocio' });
     expect(html).not.toMatch(/<script/i);
   });
+
+  it('usa las fuentes de la app, no las de Google: sin internet se imprime igual', () => {
+    const html = buildWinnerCertificateHtml(makeWinner(), 'Rifa', { name: 'Negocio' });
+    expect(html).not.toContain('fonts.googleapis');
+    expect(html).toContain("font-family:'Barlow Condensed'");
+  });
 });
 
 describe('printWinnerCertificate — impresión', () => {

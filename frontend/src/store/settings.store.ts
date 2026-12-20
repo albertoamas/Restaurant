@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { OrderFlow } from '@pos/shared';
 import type { OrderNumberResetPeriod, SaasPlan, PlanLimits } from '@pos/shared';
 
 /** Shape of the server payload written to the store after login / getMe. */
@@ -12,6 +13,7 @@ export interface ServerConfig {
   rafflesEnabled?:         boolean;
   advancedReportsEnabled?: boolean;
   orderNumberResetPeriod?: OrderNumberResetPeriod;
+  orderFlow?:              OrderFlow;
   businessAddress?:        string;
   businessPhone?:          string;
   receiptSlogan?:          string;
@@ -48,6 +50,10 @@ interface SettingsState {
   // Numeración de pedidos (server-controlled — set by auth context on login/getMe)
   orderNumberResetPeriod: OrderNumberResetPeriod;
   setOrderNumberResetPeriod: (value: OrderNumberResetPeriod) => void;
+
+  // Cómo salen los pedidos (server-controlled). COUNTER: nacen entregados, sin Cocina.
+  orderFlow: OrderFlow;
+  setOrderFlow: (value: OrderFlow) => void;
 
   // Datos del negocio (server-controlled — set by auth context on login/getMe)
   businessAddress: string;
@@ -96,6 +102,9 @@ export const useSettingsStore = create<SettingsState>()(
       orderNumberResetPeriod: 'DAILY' as OrderNumberResetPeriod,
       setOrderNumberResetPeriod: (value) => set({ orderNumberResetPeriod: value }),
 
+      orderFlow: OrderFlow.KITCHEN,
+      setOrderFlow: (value) => set({ orderFlow: value }),
+
       businessAddress: '',
       businessPhone: '',
       receiptSlogan: '',
@@ -117,6 +126,7 @@ export const useSettingsStore = create<SettingsState>()(
         rafflesEnabled:         config.rafflesEnabled         ?? state.rafflesEnabled,
         advancedReportsEnabled: config.advancedReportsEnabled ?? state.advancedReportsEnabled,
         orderNumberResetPeriod: config.orderNumberResetPeriod ?? state.orderNumberResetPeriod,
+        orderFlow:              config.orderFlow              ?? state.orderFlow,
         businessAddress:        config.businessAddress        ?? state.businessAddress,
         businessPhone:          config.businessPhone          ?? state.businessPhone,
         receiptSlogan:          config.receiptSlogan          ?? state.receiptSlogan,

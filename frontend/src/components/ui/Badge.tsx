@@ -1,32 +1,36 @@
 import { type ReactNode } from 'react';
+import { TONE, type Tone } from './tone';
+
+/** Nombres de variante del kit (se mantienen) y su tono en el mapa único de `tone.ts`. */
+const VARIANT_TONE = {
+  success: 'success',
+  warning: 'warning',
+  error:   'danger',
+  info:    'brand',
+  ink:     'ink',
+  neutral: 'neutral',
+} satisfies Record<string, Tone>;
+
+/** Relleno pleno: solo tinta y bermellón, para escalar niveles (planes). El resto va suave. */
+const SOLID: Partial<Record<keyof typeof VARIANT_TONE, string>> = {
+  ink:  'bg-ink text-on-ink border border-transparent',
+  info: 'bg-primary-600 text-on-primary border border-transparent',
+};
 
 interface BadgeProps {
-  variant?: 'success' | 'warning' | 'error' | 'info' | 'neutral';
+  variant?: keyof typeof VARIANT_TONE;
   children: ReactNode;
   dot?: boolean;
+  solid?: boolean;
 }
 
-const variants = {
-  success: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25',
-  warning: 'bg-amber-500/14 text-amber-700 dark:text-amber-300 border border-amber-500/30',
-  error:   'bg-red-500/12 text-red-700 dark:text-red-300 border border-red-500/25',
-  info:    'bg-primary-500/10 text-primary-700 dark:text-primary-400 border border-primary-500/25',
-  neutral: 'bg-surface-2 text-soft border border-line',
-};
-
-const dotColors = {
-  success: 'bg-emerald-500',
-  warning: 'bg-amber-500',
-  error:   'bg-red-500',
-  info:    'bg-primary-500',
-  neutral: 'bg-muted',
-};
-
-export function Badge({ variant = 'neutral', children, dot = false }: BadgeProps) {
+export function Badge({ variant = 'neutral', children, dot = false, solid = false }: BadgeProps) {
+  const tone = TONE[VARIANT_TONE[variant]];
+  const look = (solid && SOLID[variant]) || tone.badge;
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-caption font-semibold whitespace-nowrap ${variants[variant]}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-caption font-semibold whitespace-nowrap ${look}`}>
       {dot && (
-        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[variant]}`} />
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tone.dot}`} />
       )}
       {children}
     </span>

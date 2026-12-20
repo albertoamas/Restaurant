@@ -182,6 +182,39 @@ export class CustomerRepository implements CustomerRepositoryPort {
     }));
   }
 
+  async recent(tenantId: string, limit: number): Promise<CustomerSearchResult[]> {
+    // Parte de los pedidos de los últimos 60 días (índice por tenant y fecha), no de todos los
+    // clientes: un negocio puede tener miles.
+    const rows = await this.prisma.$queryRaw<{ id: string; name: string; phone: string | null; purchaseCount: bigint }[]>`
+      WITH recent AS (
+        SELECT o.customer_id AS id, MAX(o.created_at) AS last_at
+        FROM orders o
+        WHERE o.tenant_id = ${tenantId}
+          AND o.customer_id IS NOT NULL
+          AND o.status != 'CANCELLED'
+          AND o.created_at >= NOW() - INTERVAL '60 days'
+        GROUP BY o.customer_id
+        ORDER BY last_at DESC
+        LIMIT ${limit}
+      )
+      SELECT
+        c.id, c.name, c.phone,
+        (SELECT COUNT(*) FROM orders o2
+          WHERE o2.customer_id = c.id AND o2.status != 'CANCELLED'
+            AND EXISTS (SELECT 1 FROM order_payments op WHERE op.order_id = o2.id AND op.method != 'CORTESIA')) AS "purchaseCount"
+      FROM recent r
+      JOIN customers c ON c.id = r.id AND c.tenant_id = ${tenantId}
+      ORDER BY r.last_at DESC
+    `;
+
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      phone: r.phone ?? null,
+      purchaseCount: Number(r.purchaseCount ?? 0),
+    }));
+  }
+
   private toDomain(row: PrismaCustomer): Customer {
     return Customer.reconstitute({
       id: row.id,

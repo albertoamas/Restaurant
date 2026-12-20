@@ -135,6 +135,10 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
 
 - **orders** — price/name snapshot in `OrderItem`; split payments (see below);
   `POST /orders/:id/payments` registers a deferred payment.
+  `Tenant.orderFlow` (`OrderFlow`, Configuración, owner only): `KITCHEN` is the usual flow;
+  `COUNTER` ("al momento", counters) creates orders `DELIVERED`, lets an unpaid delivered order take
+  items, turns Cocina off in the frontend even if the plan has it, and switching to it delivers
+  today's open orders. Switching back touches nothing.
 - **reports** — raw SQL, OWNER only, whole controller behind `ReportHistoryGuard`. Six endpoints
   (`top-products`, `top-customers`, `by-cashier`, `top-categories`, `by-hour`, `cash-sessions`)
   require `advancedReportsEnabled`; the ones behind Resumen, Ventas and the branch comparison stay
@@ -213,6 +217,15 @@ Layered, not hexagonal: `api/` (Axios, no state) → `hooks/` (TanStack Query + 
 invalidation) → `pages/` / `components/`. Stores in `store/`, auth and socket in `context/`.
 Data-layer rules: `frontend-data` skill. Visual design: `frontend-design` skill. Theme tokens
 (light/dark via `data-theme`) live in `styles/index.css`; reusable components in `components/ui/`.
+Brand "Comanda" (vermilion, paper, ink; Barlow + Barlow Condensed): status colors only through
+`components/ui/tone.ts`, never raw Tailwind palette classes or hex in screens; text over a
+`bg-primary-600` fill is `text-on-primary` (dark mode inverts it). Tokens that alias a usage
+variable live in `@theme inline`, so a `data-theme="light"` block inside dark mode
+gets light values; in inline styles use the usage variable (`var(--surface-card)`),
+never `var(--color-…)`. Chart colors are `--chart-1` to `--chart-8` (validated for color
+blindness, fixed order) and `chartColors.ts` only maps roles (sales, expenses, profit) to them.
+Screen-by-screen migration
+plan: `docs/migracion-marca.md` (local).
 
 - `QueryClient` (`lib/query-client.ts`): `staleTime` 30 s, `refetchOnWindowFocus: false`,
   `retry: 1`. The socket is the freshness mechanism; real-time views poll only while it is
@@ -224,7 +237,7 @@ Data-layer rules: `frontend-data` skill. Visual design: `frontend-design` skill.
   (on load, hourly, and on returning to the foreground), so a remembered session only ends after
   30 days unused. A 401 clears it and redirects to `/login`. Selected branch in
   `localStorage['pos_branch']`; an OWNER starts with `null` (auto-selected if there is one branch).
-- Server-controlled flags (`kitchenEnabled`, module flags, `orderNumberResetPeriod`) are **not**
+- Server-controlled flags (`kitchenEnabled`, module flags, `orderNumberResetPeriod`, `orderFlow`) are **not**
   persisted in `settings.store` — `applyModules()` in `auth.context.tsx` sets them on every login/me.
 - Every `catch` uses `handleApiError()` (`utils/api-error.ts`).
 - Routes: `/` landing, `/login`, `/admin` (x-admin-key), `/kitchen` (fullscreen, no sidebar), and
@@ -250,6 +263,8 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
 - All printing goes through `printDocument()` in `utils/print.ts` (hidden iframe). Never
   `window.open` (breaks in the installed app) nor a `<script>` inside the printed document
   (the CSP blocks it).
+  Printed documents load the brand fonts from `utils/print-fonts.ts` (app files, never Google
+  Fonts) and wait for them with `printFontsReady()` before printing.
 - Brand/background colors for non-CSS consumers (manifest, icons, `theme-color`) live in
   `src/theme-colors.ts`.
 - **nginx** (`frontend/nginx.conf`): `sw.js`, `index.html` and the manifest are `no-cache`,

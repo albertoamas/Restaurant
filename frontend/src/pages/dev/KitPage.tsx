@@ -14,6 +14,14 @@ import { Spinner } from '../../components/ui/Spinner';
 import { Icon } from '../../components/ui/Icon';
 import { PageShell } from '../../components/ui/PageShell';
 import { useTheme } from '../../hooks/useTheme';
+import { BrandLogo } from '../../components/ui/BrandLogo';
+import { BrandMark } from '../../components/ui/BrandMark';
+import { Amount } from '../../components/ui/Amount';
+import { OrderNumber } from '../../components/ui/OrderNumber';
+import { Notice } from '../../components/ui/Notice';
+import { TONE, type Tone } from '../../components/ui/tone';
+import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../../components/ui/Menu';
+import { StatusScreen } from '../../components/ui/StatusScreen';
 
 /**
  * Galería del kit (solo en desarrollo, ruta /dev/kit). Referencia visual para migrar cada
@@ -50,13 +58,28 @@ export default function KitPage() {
         </PageHeader>
 
         <div className="space-y-6">
+          <Section title="Marca">
+            <Row>
+              <BrandLogo size="lg" />
+              <BrandLogo suffix="Administración" />
+              <BrandMark size={44} />
+              <BrandMark size={28} />
+            </Row>
+          </Section>
+
           <Section title="Tipografía">
-            <p className="text-display font-bold font-heading">Bs 1.248,50</p>
-            <p className="text-title font-bold font-heading">Título de pantalla</p>
-            <p className="text-heading font-semibold font-heading">Título de sección</p>
+            <p className="font-display text-page font-extrabold uppercase">Título de pantalla</p>
+            <Row>
+              <Amount value={1248.5} />
+              <Amount value={85} size="title" />
+              <OrderNumber value={24} size="display" />
+              <OrderNumber value={24} />
+            </Row>
+            <p className="text-heading font-semibold font-heading">Título de sección o de ventana</p>
             <p className="text-body text-main">Texto base: el pedido se envía a cocina al cobrar.</p>
             <p className="text-label text-soft">Etiqueta o texto secundario</p>
             <p className="text-caption text-muted">Nota o metadato, 29 de septiembre, 08:00</p>
+            <p className="font-mono text-label">2 Salteña ............ Bs 20.00</p>
           </Section>
 
           <Section title="Botones">
@@ -65,17 +88,18 @@ export default function KitPage() {
               <Button variant="secondary">Cancelar</Button>
               <Button variant="ghost">Ver detalle</Button>
               <Button variant="danger">Eliminar</Button>
-              <Button variant="success">Cobrar</Button>
+              <Button variant="ink">Iniciar preparación</Button>
+              <Button variant="success">Marcar como entregado</Button>
             </Row>
             <Row>
               <Button size="sm">Chico</Button>
               <Button size="md">Normal</Button>
               <Button size="lg">Grande</Button>
-              <Button size="xl" variant="success">Cobrar Bs 65,00</Button>
+              <Button size="xl" emphasis>Cobrar Bs 65.00</Button>
             </Row>
             <Row>
               <Button disabled>Deshabilitado</Button>
-              <Button variant="success" disabled>Cobrar</Button>
+              <Button variant="success" size="xl" emphasis disabled>Cobrar</Button>
               <Button loading>Guardando</Button>
             </Row>
           </Section>
@@ -83,13 +107,13 @@ export default function KitPage() {
           <Section title="Campos">
             <div className="grid sm:grid-cols-2 gap-4">
               <Input label="Nombre" placeholder="Ej.: Pique macho" />
-              <Input label="Precio" leftAddon="Bs" placeholder="0,00" hint="Precio final con impuestos" />
+              <Input label="Precio" leftAddon="Bs" placeholder="0.00" hint="Precio final con impuestos" />
               <Select label="Categoría" defaultValue="1">
                 <option value="1">Platos principales</option>
                 <option value="2">Bebidas</option>
               </Select>
               <Input label="Correo" defaultValue="cajero@" error="Ingresa un correo válido" />
-              <div className="sm:col-span-2"><Textarea label="Notas" placeholder="Sin cebolla, mesa 5…" /></div>
+              <div className="sm:col-span-2"><Textarea label="Notas" placeholder="Sin cebolla, mesa 5" /></div>
             </div>
           </Section>
 
@@ -99,8 +123,18 @@ export default function KitPage() {
               <Badge variant="warning" dot>Pendiente</Badge>
               <Badge variant="error" dot>Anulado</Badge>
               <Badge variant="info">Plan PRO</Badge>
+              <Badge variant="ink" dot>En cocina</Badge>
               <Badge>Sin sucursal</Badge>
             </Row>
+            <Row>
+              {(Object.keys(TONE) as Tone[]).map((tone) => (
+                <span key={tone} className={`text-label font-semibold ${TONE[tone].text}`}>{tone}</span>
+              ))}
+            </Row>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Notice><strong>La caja está cerrada.</strong> Ábrela para cobrar pedidos.</Notice>
+              <Notice tone="error" icon="ban">No se pudo guardar el producto.</Notice>
+            </div>
             <Row>
               <SegmentedControl
                 label="Estado del pedido"
@@ -138,6 +172,23 @@ export default function KitPage() {
             </div>
           </Section>
 
+          <Section title="Menú desplegable y pantalla de aviso">
+            <div className="grid sm:grid-cols-2 gap-4 items-start">
+              <Menu label="Ejemplo de menú" className="max-w-xs">
+                <MenuLabel>Ver datos de</MenuLabel>
+                <MenuItem icon="chart" onSelect={() => {}}>Todas las sucursales</MenuItem>
+                <MenuItem icon="map-pin" selected onSelect={() => {}}>Centro</MenuItem>
+                <MenuSeparator />
+                <MenuItem icon="logout" danger onSelect={() => {}}>Cerrar sesión</MenuItem>
+              </Menu>
+              <div className="overflow-hidden rounded-card border border-line [&>div]:min-h-0">
+                <StatusScreen title="Sin sucursal" action={<Button variant="secondary" fullWidth>Cerrar sesión</Button>}>
+                  Pídele al dueño que te asigne una desde Equipo.
+                </StatusScreen>
+              </div>
+            </div>
+          </Section>
+
           <Section title="Modales">
             <Row>
               <Button variant="secondary" onClick={() => setModal(true)}>Abrir modal</Button>
@@ -160,7 +211,7 @@ export default function KitPage() {
         >
           <div className="space-y-4">
             <Input label="Nombre" placeholder="Ej.: Hamburguesa clásica" />
-            <Input label="Precio" leftAddon="Bs" placeholder="0,00" />
+            <Input label="Precio" leftAddon="Bs" placeholder="0.00" />
             <Select label="Categoría"><option>Platos principales</option></Select>
           </div>
         </Modal>

@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { handleApiError } from '../utils/api-error';
 import type { OrderDto } from '@pos/shared';
-import { PaymentMethod, OrderType } from '@pos/shared';
+import { PaymentMethod, OrderType, OrderFlow } from '@pos/shared';
 import type { CustomerPayload, PaymentEntry } from '../components/pos/PaymentModal';
 import { ordersApi } from '../api/orders.api';
 import { useCartStore } from '../store/cart.store';
@@ -42,7 +42,9 @@ export function PosPage() {
   // Unidades por producto, para mostrarlas en su tarjeta del catálogo.
   const quantities = Object.fromEntries(items.map((i) => [i.productId, i.quantity]));
   const { currentBranchId, user } = useAuth();
-  const { autoPrintKitchen, cashEnabled, showProductImages } = useSettingsStore();
+  const { autoPrintKitchen: autoPrintSetting, cashEnabled, showProductImages, orderFlow } = useSettingsStore();
+  // Al momento no hay cocina: la comanda no se imprime aunque el equipo lo tenga activado.
+  const autoPrintKitchen = autoPrintSetting && orderFlow !== OrderFlow.COUNTER;
   const { isOpen: isCashOpen } = useCashSessionStore();
 
   const invalidateOrderCaches = () => {
@@ -156,7 +158,7 @@ export function PosPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-caption text-soft">{itemsLabel(itemCount)}</p>
-              <p className="text-heading font-bold text-main font-heading">{bs(getTotal())}</p>
+              <p className="text-heading font-extrabold text-main font-display">{bs(getTotal())}</p>
             </div>
             <Button size="lg" onClick={() => setShowCart(true)}>
               <Icon name="cart" size={18} />

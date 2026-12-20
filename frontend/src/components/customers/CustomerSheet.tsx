@@ -255,7 +255,7 @@ export function CustomerSheet({ customer, onClose, onSaved, onDelete }: {
           <button
             type="button"
             onClick={onDelete}
-            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-body font-semibold text-red-700 transition-colors hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 dark:text-red-400"
+            className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-body font-semibold text-danger-text transition-colors hover:bg-danger-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
           >
             <Icon name="trash" size={16} /> Eliminar
           </button>

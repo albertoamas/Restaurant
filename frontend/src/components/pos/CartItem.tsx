@@ -22,7 +22,7 @@ function StepButton({ onClick, label, danger = false, children }: {
         'w-11 h-11 flex items-center justify-center rounded-control border border-line bg-surface-card transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60',
         danger
-          ? 'text-red-700 dark:text-red-400 hover:bg-red-500/10 hover:border-red-500/40'
+          ? 'text-danger-text hover:bg-danger-soft hover:border-danger-line'
           : 'text-main hover:bg-surface-2 hover:border-line-strong',
       ].join(' ')}
     >

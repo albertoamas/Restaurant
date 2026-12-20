@@ -106,7 +106,7 @@ export function ActionMenu({ items, label }: ActionMenuProps) {
               className={[
                 'flex items-center gap-2.5 w-full min-h-11 px-3.5 text-body text-left transition-colors focus-visible:outline-none',
                 item.danger
-                  ? 'text-red-700 dark:text-red-400 hover:bg-red-500/10 focus-visible:bg-red-500/10'
+                  ? 'text-danger-text hover:bg-danger-soft focus-visible:bg-danger-soft'
                   : 'text-main hover:bg-surface-2 focus-visible:bg-surface-2',
               ].join(' ')}
             >

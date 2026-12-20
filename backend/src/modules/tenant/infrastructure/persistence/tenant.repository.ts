@@ -4,7 +4,7 @@ import { Tenant, TenantModules, TenantSettings } from '../../domain/entities/ten
 import { TenantRepositoryPort, TenantWithOwner, NewOwnerProps } from '../../domain/ports/tenant-repository.port';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Prisma, Tenant as PrismaTenant } from '@prisma/client';
-import { OrderNumberResetPeriod, SaasPlan, UserRole } from '@pos/shared';
+import { OrderNumberResetPeriod, SaasPlan, UserRole, OrderFlow, OrderStatus } from '@pos/shared';
 
 /**
  * Único lugar que traduce columnas → módulos. `toDomain` y `findAll` lo
@@ -39,6 +39,7 @@ function toDomain(row: PrismaTenant): Tenant {
     businessPhone:   row.businessPhone,
     receiptSlogan:   row.receiptSlogan,
     moduleOverrides: row.moduleOverrides as Partial<TenantModules> | null,
+    orderFlow: (row.orderFlow as OrderFlow) ?? OrderFlow.KITCHEN,
   });
 }
 
@@ -57,6 +58,7 @@ function toPrismaData(tenant: Tenant) {
     plan:                    tenant.plan,
     ...tenant.modules,
     orderNumberResetPeriod:  tenant.orderNumberResetPeriod,
+    orderFlow:               tenant.orderFlow,
     businessAddress:         tenant.businessAddress,
     businessPhone:           tenant.businessPhone,
     receiptSlogan:           tenant.receiptSlogan,
@@ -163,6 +165,7 @@ export class TenantRepository implements TenantRepositoryPort {
       modules: modulesFromRow(r),
       settings: {
         orderNumberResetPeriod: (r.orderNumberResetPeriod as OrderNumberResetPeriod) ?? OrderNumberResetPeriod.DAILY,
+        orderFlow: (r.orderFlow as OrderFlow) ?? OrderFlow.KITCHEN,
         businessAddress: r.businessAddress ?? null,
         businessPhone:   r.businessPhone   ?? null,
         receiptSlogan:   r.receiptSlogan   ?? null,
@@ -201,6 +204,21 @@ export class TenantRepository implements TenantRepositoryPort {
     return toDomain(row);
   }
 
+  // Consulta directa a orders: TenantModule no puede importar OrdersModule (este lo importa a él).
+  countOpenOrders(tenantId: string, since: Date): Promise<number> {
+    return this.prisma.order.count({
+      where: { tenantId, createdAt: { gte: since }, status: { in: [OrderStatus.PENDING, OrderStatus.PREPARING] } },
+    });
+  }
+
+  async deliverOpenOrders(tenantId: string, since: Date): Promise<number> {
+    const { count } = await this.prisma.order.updateMany({
+      where: { tenantId, createdAt: { gte: since }, status: { in: [OrderStatus.PENDING, OrderStatus.PREPARING] } },
+      data:  { status: OrderStatus.DELIVERED },
+    });
+    return count;
+  }
+
   async updateSettings(id: string, settings: Partial<TenantSettings>): Promise<Tenant> {
     const current = await this.prisma.tenant.findUnique({ where: { id } });
     if (!current) throw new NotFoundException(`Tenant ${id} not found`);
@@ -211,6 +229,7 @@ export class TenantRepository implements TenantRepositoryPort {
         ...(settings.orderNumberResetPeriod !== undefined && {
           orderNumberResetPeriod: settings.orderNumberResetPeriod,
         }),
+        ...(settings.orderFlow !== undefined && { orderFlow: settings.orderFlow }),
         ...(settings.businessAddress !== undefined && { businessAddress: settings.businessAddress }),
         ...(settings.businessPhone   !== undefined && { businessPhone:   settings.businessPhone }),
         ...(settings.receiptSlogan   !== undefined && { receiptSlogan:   settings.receiptSlogan }),

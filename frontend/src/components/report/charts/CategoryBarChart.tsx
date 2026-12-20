@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 import type { TopCategoryDto } from '@pos/shared';
 import { ChartTooltip } from './ChartTooltip';
-import { TICK_COLOR, TICK_SIZE, useBarColors, useChartColors } from './chartColors';
+import { TICK_SIZE, useBarColors, useChartColors } from './chartColors';
 import { formatAmountAxis, useChartAnimation } from './chartFormat';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { bs } from '../../../utils/money';
@@ -26,7 +26,8 @@ export function CategoryBarChart({ data }: Props) {
   const [view, setView] = useState<View>('quantity');
   const barColors = useBarColors();
   const animate = useChartAnimation();
-  const { grid }  = useChartColors();
+  const c = useChartColors();
+  const { grid } = c;
 
   const top    = data.slice(0, 8);
   const height = Math.max(180, top.length * 50);
@@ -64,7 +65,7 @@ export function CategoryBarChart({ data }: Props) {
           <CartesianGrid strokeDasharray="3 3" stroke={grid} horizontal={false} />
           <XAxis
             type="number"
-            tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+            tick={{ fill: c.tick, fontSize: TICK_SIZE }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v: number) => formatAmountAxis(v)}
@@ -72,7 +73,7 @@ export function CategoryBarChart({ data }: Props) {
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+            tick={{ fill: c.tick, fontSize: TICK_SIZE }}
             axisLine={false}
             tickLine={false}
             width={84}

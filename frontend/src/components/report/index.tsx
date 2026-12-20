@@ -10,8 +10,8 @@ import { bs } from '../../utils/money';
 
 const KPI_TONE = {
   neutral:  'text-main',
-  positive: 'text-emerald-700 dark:text-emerald-300',
-  negative: 'text-red-700 dark:text-red-300',
+  positive: 'text-success-text',
+  negative: 'text-danger-text',
 };
 
 /** Cifra principal de una sección: etiqueta, valor y una línea de contexto opcional. */
@@ -24,7 +24,7 @@ export function Kpi({ label, value, tone = 'neutral', sub }: {
   return (
     <Card padding="sm">
       <p className="text-label text-soft">{label}</p>
-      <p className={`mt-0.5 text-heading sm:text-title font-bold font-heading tabular-nums whitespace-nowrap ${KPI_TONE[tone]}`}>{value}</p>
+      <p className={`mt-0.5 text-heading sm:text-title font-extrabold font-display tabular-nums whitespace-nowrap ${KPI_TONE[tone]}`}>{value}</p>
       {sub && <p className="mt-0.5 text-caption text-muted">{sub}</p>}
     </Card>
   );
@@ -62,7 +62,7 @@ export function BreakdownRow({ label, value, pct, color }: {
   value: string;
   /** 0 a 100. */
   pct: number;
-  /** Clase de fondo de la barra (ej.: bg-emerald-500). */
+  /** Clase de fondo de la barra (ej.: bg-chart-1). */
   color: string;
 }) {
   return (

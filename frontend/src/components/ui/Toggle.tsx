@@ -20,7 +20,7 @@ export function Toggle({ checked, onChange, disabled = false, label }: TogglePro
         'focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-2',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         checked
-          ? 'bg-primary-600'
+          ? 'bg-success-solid'
           // Apagado con contraste suficiente (≥ 3:1) para distinguirse del fondo en ambos temas.
           : 'bg-gray-400',
       ].join(' ')}

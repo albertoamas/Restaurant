@@ -50,7 +50,7 @@ export function ExpenseDetailSheet({ expense, onClose, onEdit, onVoid }: {
         </div>
       }
     >
-      <p className="text-display font-bold text-main font-heading tabular-nums">{bs(expense.amount)}</p>
+      <p className="text-display font-extrabold text-main font-display tabular-nums">{bs(expense.amount)}</p>
       <dl className="mt-3 divide-y divide-line border-t border-line">
         <Row label="Categoría" value={expenseCategoryLabel(expense)} />
         <Row label="Fecha" value={`${formatWeekdayDay(day)}, ${formatBoliviaTime(expense.expenseDate)}`} />

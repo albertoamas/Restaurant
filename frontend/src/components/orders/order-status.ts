@@ -1,12 +1,23 @@
 import { OrderStatus } from '@pos/shared';
+import type { OrderDto } from '@pos/shared';
 import type { IconName } from '../ui/Icon';
 import type { ButtonVariant } from '../ui/Button';
+import { TONE, type Tone } from '../ui/tone';
 
 /**
- * Un color por fase del pedido, el mismo en la etiqueta, el borde de la tarjeta, la barra de
- * progreso y el botón que lleva a esa fase: pendiente ámbar, preparando azul, entregado verde,
- * cancelado rojo. Así se distingue de un vistazo en qué punto está cada pedido.
+ * Un tono por fase del pedido, el mismo en la etiqueta, el borde de la tarjeta, la barra de
+ * progreso y el botón de la acción que toca en esa fase: pendiente ámbar, preparando azul, entregado verde,
+ * cancelado bermellón. Los colores salen del mapa único `ui/tone.ts`.
  */
+const ui = (label: string, tone: Tone) => ({
+  label,
+  badge: TONE[tone].badge,
+  dot: TONE[tone].dot,
+  accent: TONE[tone].strip,
+  bar: TONE[tone].bar,
+  text: TONE[tone].text,
+});
+
 export const ORDER_STATUS_UI: Record<OrderStatus, {
   label: string;
   badge: string;
@@ -17,49 +28,43 @@ export const ORDER_STATUS_UI: Record<OrderStatus, {
   bar: string;
   text: string;
 }> = {
-  [OrderStatus.PENDING]: {
-    label: 'Pendiente',
-    badge: 'bg-amber-500/14 text-amber-700 dark:text-amber-300 border border-amber-500/30',
-    dot: 'bg-amber-500',
-    accent: 'border-l-amber-500',
-    bar: 'bg-amber-500',
-    text: 'text-amber-700 dark:text-amber-300',
-  },
-  [OrderStatus.PREPARING]: {
-    label: 'Preparando',
-    badge: 'bg-sky-500/12 text-sky-700 border border-sky-500/30',
-    dot: 'bg-sky-500',
-    accent: 'border-l-sky-500',
-    bar: 'bg-sky-500',
-    text: 'text-sky-700',
-  },
-  [OrderStatus.DELIVERED]: {
-    label: 'Entregado',
-    badge: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25',
-    dot: 'bg-emerald-500',
-    accent: 'border-l-emerald-500',
-    bar: 'bg-emerald-500',
-    text: 'text-emerald-700 dark:text-emerald-300',
-  },
-  [OrderStatus.CANCELLED]: {
-    label: 'Cancelado',
-    badge: 'bg-red-500/12 text-red-700 dark:text-red-300 border border-red-500/25',
-    dot: 'bg-red-500',
-    accent: 'border-l-red-500',
-    bar: 'bg-red-500',
-    text: 'text-red-700 dark:text-red-300',
-  },
+  [OrderStatus.PENDING]:   ui('Pendiente', 'warning'),
+  [OrderStatus.PREPARING]: ui('Preparando', 'info'),
+  [OrderStatus.DELIVERED]: ui('Entregado', 'success'),
+  [OrderStatus.CANCELLED]: ui('Cancelado', 'danger'),
 };
 
-/** Fases que recorre un pedido, en orden, para la barra de progreso. */
+/** Fases que recorre un pedido, en orden, para la barra de progreso. Mismos nombres que los filtros. */
 export const ORDER_STEPS = [
-  { status: OrderStatus.PENDING,   label: 'Recibido' },
+  { status: OrderStatus.PENDING,   label: 'Pendiente' },
   { status: OrderStatus.PREPARING, label: 'Preparando' },
   { status: OrderStatus.DELIVERED, label: 'Entregado' },
 ] as const;
 
-/** Siguiente paso de un pedido activo: el botón toma el color de la fase a la que lleva. */
+/**
+ * Siguiente paso de un pedido activo. El botón toma el color de la fase en la que está el pedido,
+ * así cada tarjeta queda de un solo color: pendiente "Preparar" ámbar, preparando "Entregar" azul.
+ */
 export const NEXT_STEP: Partial<Record<OrderStatus, { label: string; status: OrderStatus; icon: IconName; variant: ButtonVariant }>> = {
-  [OrderStatus.PENDING]:   { label: 'Iniciar preparación',   status: OrderStatus.PREPARING, icon: 'flame', variant: 'info' },
-  [OrderStatus.PREPARING]: { label: 'Marcar como entregado', status: OrderStatus.DELIVERED, icon: 'check', variant: 'success' },
+  [OrderStatus.PENDING]:   { label: 'Preparar', status: OrderStatus.PREPARING, icon: 'flame', variant: 'warning-solid' },
+  [OrderStatus.PREPARING]: { label: 'Entregar', status: OrderStatus.DELIVERED, icon: 'check', variant: 'info' },
 };
+
+/** Entregado y cobrado, o cancelado: ya no pide nada. */
+export function isClosedOrder(order: OrderDto): boolean {
+  return order.status === OrderStatus.CANCELLED || (order.status === OrderStatus.DELIVERED && order.isPaid);
+}
+
+/**
+ * Orden de la vista Operación: primero lo que hay que preparar o entregar (el más viejo arriba),
+ * después lo entregado sin cobrar y aparte lo terminado (lo más nuevo arriba).
+ */
+export function splitOperationOrders(orders: OrderDto[]): { open: OrderDto[]; closed: OrderDto[] } {
+  const time = (o: OrderDto) => new Date(o.createdAt).getTime();
+  const rank = (o: OrderDto) => (o.status === OrderStatus.DELIVERED ? 1 : 0);
+  const open = orders
+    .filter((o) => !isClosedOrder(o))
+    .sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? time(a) - time(b) : time(b) - time(a)));
+  const closed = orders.filter(isClosedOrder).sort((a, b) => time(b) - time(a));
+  return { open, closed };
+}

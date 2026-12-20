@@ -4,6 +4,7 @@ import axios from 'axios';
 import { authApi } from '../api/auth.api';
 import { useSettingsStore, type ServerConfig } from '../store/settings.store';
 import { getToken, setToken, clearToken, isRemembered, needsRenewal } from '../utils/token-storage';
+import { OrderFlow } from '@pos/shared';
 import type { UserRole, SaasPlan, PlanLimits, OrderNumberResetPeriod } from '@pos/shared';
 
 interface TenantModules {
@@ -14,6 +15,7 @@ interface TenantModules {
   kitchenEnabled:          boolean;
   rafflesEnabled:          boolean;
   orderNumberResetPeriod?: string;
+  orderFlow?:             string;
   advancedReportsEnabled: boolean;
 }
 
@@ -98,10 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cashEnabled:            u.modules?.cashEnabled            ?? true,
       teamEnabled:            u.modules?.teamEnabled            ?? true,
       branchesEnabled:        u.modules?.branchesEnabled        ?? true,
-      kitchenEnabled:         u.modules?.kitchenEnabled         ?? false,
+      // Al momento no hay preparación: la Cocina se apaga aunque el plan la incluya.
+      kitchenEnabled:         (u.modules?.kitchenEnabled ?? false) && u.modules?.orderFlow !== OrderFlow.COUNTER,
       rafflesEnabled:         u.modules?.rafflesEnabled         ?? false,
       advancedReportsEnabled: u.modules?.advancedReportsEnabled ?? false,
       orderNumberResetPeriod: u.modules?.orderNumberResetPeriod as OrderNumberResetPeriod | undefined,
+      orderFlow:              (u.modules?.orderFlow as OrderFlow | undefined) ?? OrderFlow.KITCHEN,
       businessAddress:        u.tenantAddress ?? '',
       businessPhone:          u.tenantPhone   ?? '',
       receiptSlogan:          u.tenantSlogan  ?? '',

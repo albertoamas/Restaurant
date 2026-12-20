@@ -5,11 +5,11 @@ import { Modal } from '../ui/Modal';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import { EmptyState } from '../ui/EmptyState';
+import { Badge } from '../ui/Badge';
 import { CategoryTabs } from '../pos/CategoryTabs';
-import { ProductGrid } from '../pos/ProductGrid';
-import { CartItem } from '../pos/CartItem';
-import { PAYMENT_METHODS, optionClass } from '../pos/PaymentMethodSection';
+import { CompactProductGrid } from '../pos/CompactProductGrid';
+import { PAYMENT_METHODS } from '../pos/PaymentMethodSection';
+import { OrderStatusBadge } from './OrderStatusBadge';
 import { ordersApi } from '../../api/orders.api';
 import { handleApiError } from '../../utils/api-error';
 import { useProducts } from '../../hooks/useProducts';
@@ -18,6 +18,7 @@ import { useAuth } from '../../context/auth.context';
 import { useSettingsStore } from '../../store/settings.store';
 import { Notice } from '../ui/Notice';
 import { bs } from '../../utils/money';
+import { orderTypeLabels } from '../../utils/order';
 
 /* --- Types ---------------------------------------------------------------- */
 
@@ -128,13 +129,9 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
 
   const units = cart.reduce((n, i) => n + i.quantity, 0);
 
-  const ctaLabel = loading
-    ? 'Añadiendo'
-    : cartEmpty
-      ? 'Elige al menos un producto'
-      : needsPayment && !selectedMethod
-        ? 'Elige cómo se cobra'
-        : `Añadir al pedido: ${bs(cartTotal)}`;
+  // Lo que falta para poder confirmar va como ayuda bajo el botón, no en el botón.
+  const missing = cartEmpty ? 'Elige al menos un producto' : needsPayment && !selectedMethod ? 'Elige cómo se cobra' : null;
+  const ctaLabel = loading ? 'Añadiendo' : needsPayment && !cartEmpty ? `Añadir y cobrar ${bs(cartTotal)}` : 'Añadir al pedido';
 
   // En celular no caben las dos columnas: primero se elige y después se revisa.
   const reviewing = mobileStep === 'review';
@@ -143,41 +140,21 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Añadir productos al pedido #${order.orderNumber}`}
-      size="4xl"
-      footer={
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-label text-soft">
-              {cartEmpty ? 'Sin productos elegidos' : `${units} ${units === 1 ? 'unidad' : 'unidades'}, nuevo total`}
-            </p>
-            <p className="text-heading font-bold text-main tabular-nums">{bs(newOrderTotal)}</p>
-          </div>
-          {!reviewing && (
-            <Button className="lg:hidden" size="lg" onClick={() => setMobileStep('review')} disabled={cartEmpty}>
-              Revisar ({units})
-            </Button>
-          )}
-          <Button
-            id="add-items-confirm-btn"
-            size="lg"
-            className={reviewing ? '' : 'max-lg:hidden'}
-            onClick={handleConfirm}
-            disabled={!canConfirm}
-            loading={loading}
-          >
-            {ctaLabel}
-          </Button>
-        </div>
+      title={`Añadir al pedido #${order.orderNumber}`}
+      titleAside={
+        <>
+          <span className="max-sm:hidden"><Badge>{orderTypeLabels[order.type]}</Badge></span>
+          {order.isPaid ? <Badge variant="success">Cobrado</Badge> : <Badge variant="warning">Sin cobrar</Badge>}
+        </>
       }
+      size="4xl"
+      fill
     >
-      {/* -mx-6 -my-5 anula el relleno del Modal para que las columnas lleguen al borde. */}
-      <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] -mx-6 -my-5 lg:divide-x divide-line">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_23rem]">
 
-        {/* Catálogo */}
-        <div className={`flex flex-col gap-3 px-6 py-4 min-w-0 ${reviewing ? 'max-lg:hidden' : ''}`}>
-          {/* En celular la búsqueda y las categorías quedan fijas arriba mientras se recorre el catálogo. */}
-          <div className="flex flex-col gap-3 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-6 max-lg:-mt-4 max-lg:px-6 max-lg:pt-4 max-lg:pb-2 bg-surface-card">
+        {/* Catálogo: llena la altura de la ventana y se desplaza solo. */}
+        <div className={`flex min-h-0 min-w-0 flex-col ${reviewing ? 'max-lg:hidden' : ''}`}>
+          <div className="flex shrink-0 flex-col gap-3 px-4 pt-4 pb-3 sm:px-6">
             <Input
               aria-label="Buscar producto"
               placeholder="Buscar producto"
@@ -197,9 +174,8 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
               surface="card"
             />
           </div>
-          {/* En escritorio el catálogo se desplaza solo; en celular, con todo el modal. */}
-          <div className="lg:h-[420px] lg:overflow-y-auto overflow-x-hidden lg:rounded-card lg:border lg:border-line lg:bg-surface-2 lg:p-2">
-            <ProductGrid
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 sm:px-6">
+            <CompactProductGrid
               products={filteredProducts}
               onSelect={addToCart}
               showImages={showProductImages}
@@ -207,70 +183,136 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
               quantities={quantities}
             />
           </div>
+          <div className="shrink-0 border-t border-line px-4 py-3 lg:hidden">
+            <Button size="lg" fullWidth onClick={() => setMobileStep('review')} disabled={cartEmpty}>
+              {cartEmpty ? 'Elige productos' : `Revisar ${units} ${units === 1 ? 'producto' : 'productos'}: ${bs(cartTotal)}`}
+            </Button>
+          </div>
         </div>
 
-        {/* Lo que se añade */}
-        <div className={`flex flex-col gap-4 px-6 py-4 min-w-0 ${reviewing ? '' : 'max-lg:hidden'}`}>
-          <Button variant="ghost" size="sm" className="lg:hidden self-start" onClick={() => setMobileStep('pick')}>
-            Seguir eligiendo
-          </Button>
+        {/* La comanda del pedido: lo que ya tiene, lo que se suma, el total y el cobro. */}
+        <div className={`flex min-h-0 min-w-0 flex-col bg-surface-page lg:border-l lg:border-line ${reviewing ? '' : 'max-lg:hidden'}`}>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <Button variant="ghost" size="sm" className="mb-2 lg:hidden" onClick={() => setMobileStep('pick')}>
+              <Icon name="chevron-left" size={16} />
+              Seguir eligiendo
+            </Button>
 
-          <div>
-            <p className="text-label font-semibold text-soft mb-1">Productos a añadir</p>
-            {cartEmpty ? (
-              <EmptyState compact icon="cart" title="Nada por añadir" description="Toca un producto del catálogo para sumarlo al pedido." />
-            ) : (
-              <div className="lg:max-h-[220px] lg:overflow-y-auto overflow-x-hidden pr-1">
-                {cart.map((item) => (
-                  <CartItem
-                    key={item.productId}
-                    item={item}
-                    onIncrement={() => incrementCart(item.productId)}
-                    onDecrement={() => decrementCart(item.productId)}
-                  />
-                ))}
+            <section aria-label={`Pedido #${order.orderNumber}`} className="rounded-card border border-line bg-surface-card">
+              <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
+                <h3 className="font-display text-heading font-extrabold uppercase text-main">Pedido #{order.orderNumber}</h3>
+                <OrderStatusBadge status={order.status} />
               </div>
+
+              <p className="px-4 pt-2 text-[11px] font-bold uppercase tracking-wider text-muted">Ya en el pedido</p>
+              <ul className="px-4 pt-1 pb-3 text-label text-muted">
+                {order.items.map((item) => (
+                  <li key={item.id} className="flex gap-2 py-0.5">
+                    <span className="w-5 shrink-0 font-semibold tabular-nums">{item.quantity}</span>
+                    <span className="min-w-0 flex-1">{item.productName}</span>
+                    <span className="tabular-nums">{item.subtotal.toFixed(2)}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mx-4 border-t border-dashed border-line-strong" />
+              <p className="px-4 pt-3 text-[11px] font-bold uppercase tracking-wider text-muted">Se añade</p>
+              {cartEmpty ? (
+                <p className="px-4 py-5 text-center text-label text-muted">Toca un producto para sumarlo.</p>
+              ) : (
+                <ul className="divide-y divide-line px-2 pt-1 pb-2">
+                  {cart.map((item) => (
+                    <li key={item.productId} className="flex items-center gap-2 px-2 py-1.5">
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className="block text-body font-semibold text-main">{item.name}</span>
+                        <span className="block text-[12px] text-muted">{bs(item.price)} c/u</span>
+                      </span>
+                      <span className="flex h-9 shrink-0 items-center rounded-control border border-line">
+                        <button
+                          type="button"
+                          onClick={() => decrementCart(item.productId)}
+                          aria-label={item.quantity === 1 ? `Quitar ${item.name}` : `Uno menos de ${item.name}`}
+                          className={`flex h-full w-9 items-center justify-center rounded-l-control hover:bg-surface-2 ${item.quantity === 1 ? 'text-danger-text' : 'text-soft'}`}
+                        >
+                          <Icon name={item.quantity === 1 ? 'trash' : 'minus'} size={16} />
+                        </button>
+                        <span className="min-w-6 text-center text-body font-semibold tabular-nums text-main">{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => incrementCart(item.productId)}
+                          aria-label={`Uno más de ${item.name}`}
+                          className="flex h-full w-9 items-center justify-center rounded-r-control text-soft hover:bg-surface-2"
+                        >
+                          <Icon name="plus" size={16} />
+                        </button>
+                      </span>
+                      <span className="w-16 shrink-0 text-right text-body font-semibold tabular-nums text-main">{(item.price * item.quantity).toFixed(2)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <dl className="border-t border-line px-4 pt-2.5 pb-3 text-label text-soft">
+                {!cartEmpty && (
+                  <>
+                    <div className="flex justify-between py-0.5"><dt>{order.isPaid ? 'Ya cobrado' : 'Total actual'}</dt><dd className="tabular-nums">{bs(order.total)}</dd></div>
+                    <div className="flex justify-between py-0.5"><dt>Se añade</dt><dd className="tabular-nums">{bs(cartTotal)}</dd></div>
+                  </>
+                )}
+                <div className={`flex items-baseline justify-between font-display text-heading font-extrabold text-main ${cartEmpty ? '' : 'mt-1.5 border-t border-dashed border-line-strong pt-2'}`}>
+                  <dt>{cartEmpty ? 'Total' : 'Nuevo total'}</dt>
+                  <dd className="tabular-nums">{bs(newOrderTotal)}</dd>
+                </div>
+              </dl>
+            </section>
+
+            {/* Pedido ya cobrado: la diferencia se cobra ahora. */}
+            {needsPayment && !cartEmpty && (
+              <div className="mt-4">
+                <p id="add-items-method" className="mb-2 text-body font-semibold text-main">¿Cómo se cobran los {bs(cartTotal)}?</p>
+                <div role="radiogroup" aria-labelledby="add-items-method" className={`grid gap-1.5 rounded-card border border-line bg-surface-2 p-1 ${availableMethods.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                  {availableMethods.map((m) => {
+                    const active = selectedMethod === m.value;
+                    return (
+                      <button
+                        key={m.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setSelectedMethod(m.value)}
+                        className={[
+                          'flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-control px-2 text-label font-semibold transition-colors',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60',
+                          active ? 'bg-surface-card text-main shadow-raised ring-2 ring-success' : 'text-soft hover:text-main',
+                        ].join(' ')}
+                      >
+                        <span className="truncate">{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {!needsPayment && (
+              <div className="mt-3"><Notice>Está sin cobrar: lo que añadas se cobra junto al final.</Notice></div>
             )}
           </div>
 
-          {!cartEmpty && (
-            <dl className="rounded-card border border-line bg-surface-2 px-4 py-3 space-y-1.5">
-              <div className="flex justify-between text-label text-soft">
-                <dt>Total actual</dt>
-                <dd className="tabular-nums">{bs(order.total)}</dd>
-              </div>
-              <div className="flex justify-between text-label text-soft">
-                <dt>{needsPayment ? 'A cobrar ahora' : 'Se suma'}</dt>
-                <dd className="tabular-nums font-semibold text-main">{bs(cartTotal)}</dd>
-              </div>
-            </dl>
-          )}
-
-          {/* Pedido ya cobrado: la diferencia se cobra ahora. */}
-          {needsPayment && !cartEmpty && (
-            <div>
-              <p className="text-label font-semibold text-soft mb-2">Cobrar la diferencia de {bs(cartTotal)}</p>
-              <div role="radiogroup" aria-label="Método de pago" className={`grid gap-2 ${availableMethods.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                {availableMethods.map((m) => (
-                  <button
-                    key={m.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selectedMethod === m.value}
-                    onClick={() => setSelectedMethod(m.value)}
-                    className={`${optionClass(selectedMethod === m.value)} min-h-18 py-3 px-2`}
-                  >
-                    <Icon name={m.icon} size={20} strokeWidth={1.75} />
-                    <span className="text-label font-semibold">{m.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {!needsPayment && !cartEmpty && (
-            <Notice>El pedido está sin cobrar: todo se cobra junto al final.</Notice>
-          )}
+          <div className="shrink-0 border-t border-line bg-surface-card px-4 py-3">
+            <Button
+              id="add-items-confirm-btn"
+              size="lg"
+              fullWidth
+              variant={needsPayment ? 'success' : 'primary'}
+              onClick={handleConfirm}
+              disabled={!canConfirm}
+              loading={loading}
+            >
+              {ctaLabel}
+            </Button>
+            {missing && <p className="mt-1.5 text-center text-label text-muted">{missing}</p>}
+          </div>
         </div>
       </div>
     </Modal>

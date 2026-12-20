@@ -109,7 +109,7 @@ export function RegisterPaymentModal({ row, onClose, onSubmit }: {
         <form id="register-payment" onSubmit={submit} className="space-y-4">
           <div className="rounded-card border border-line bg-surface-2 px-4 py-3">
             <p className="text-label text-soft">{row.tenantName}</p>
-            <p className="font-heading text-title font-bold text-main tabular-nums">
+            <p className="font-display text-title font-extrabold text-main tabular-nums">
               {amount !== '' && !amountError ? bs(amountBs) : '-'}
             </p>
             <p className="text-body text-soft">{selected ? periodLabel(selected) : '-'}</p>

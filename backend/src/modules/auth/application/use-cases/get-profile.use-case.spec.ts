@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { mock, MockProxy } from 'jest-mock-extended';
-import { OrderNumberResetPeriod, SaasPlan, UserRole } from '@pos/shared';
+import { OrderFlow, OrderNumberResetPeriod, SaasPlan, UserRole } from '@pos/shared';
 import { GetProfileUseCase } from './get-profile.use-case';
 import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
@@ -70,6 +70,7 @@ describe('GetProfileUseCase', () => {
     expect(result.modules).toEqual({
       ...tenant.modules,
       orderNumberResetPeriod: OrderNumberResetPeriod.MONTHLY,
+      orderFlow: OrderFlow.KITCHEN,
     });
   });
 

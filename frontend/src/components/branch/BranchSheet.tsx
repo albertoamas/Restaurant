@@ -90,7 +90,7 @@ export function BranchSheet({ branch, cashiers, canActivate, maxBranches, onClos
               <Skeleton variant="text" />
             ) : (
               <div className="flex items-center gap-3 rounded-card border border-line px-4 py-3">
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cashOpen ? 'bg-emerald-500' : 'bg-line-strong'}`} aria-hidden />
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cashOpen ? 'bg-success' : 'bg-line-strong'}`} aria-hidden />
                 <p className="text-body text-main">
                   {cash ? (
                     <>

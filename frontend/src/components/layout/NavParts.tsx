@@ -2,9 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useAuth } from '../../context/auth.context';
 import { useBranchSelector } from '../../hooks/useBranchSelector';
-import { BranchSelector } from './BranchSelector';
+import { BranchBox, BranchSelector } from './BranchSelector';
+import { useBranches } from '../../hooks/useBranches';
 import { useNavGroups } from './nav';
 import { Icon } from '../ui/Icon';
+import { BrandMark } from '../ui/BrandMark';
+import { Avatar } from '../ui/Avatar';
+import { Menu, MenuItem, MenuSeparator } from '../ui/Menu';
 import { InstallAppMenuItem } from '../pwa/InstallAppMenuItem';
 
 /*
@@ -18,11 +22,7 @@ export function NavBrand({ collapsed = false, trailing }: { collapsed?: boolean;
   const { user, currentBranchId } = useAuth();
   const branchSelector = useBranchSelector();
 
-  const logo = (
-    <div className="w-9 h-9 rounded-control bg-primary-500 flex items-center justify-center shrink-0">
-      <Icon name="cart" size={18} strokeWidth={2} className="text-white" />
-    </div>
-  );
+  const logo = <BrandMark size={36} />;
 
   if (collapsed) return <div className="flex justify-center py-4 border-b border-line">{logo}</div>;
 
@@ -48,14 +48,16 @@ export function NavBrand({ collapsed = false, trailing }: { collapsed?: boolean;
           />
         </div>
       )}
-      {user?.role === 'CASHIER' && user.branchId && (
-        <div className="flex items-center gap-2 min-h-9 px-3 rounded-control bg-surface-2 border border-line text-label text-soft">
-          <Icon name="map-pin" size={14} strokeWidth={2} className="shrink-0 text-muted" />
-          <span className="truncate">Sucursal asignada</span>
-        </div>
-      )}
+      {user?.role === 'CASHIER' && user.branchId && <CashierBranch branchId={user.branchId} />}
     </div>
   );
+}
+
+/** La sucursal del cajero, por su nombre. Mientras carga (o si falla) dice solo "Asignada". */
+function CashierBranch({ branchId }: { branchId: string }) {
+  const { branches } = useBranches();
+  const name = branches.find((b) => b.id === branchId)?.name ?? 'Asignada';
+  return <BranchBox caption="Tu sucursal" name={name} />;
 }
 
 /* ── Navegación ────────────────────────────────────────────────────────────── */
@@ -113,27 +115,20 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
   }, [open]);
 
   const close = () => { setOpen(false); onNavigate?.(); };
-  const initial = (user?.name ?? '?')[0].toUpperCase();
-  const itemClass = 'flex items-center gap-2.5 w-full min-h-10 px-3 text-body transition-colors';
+  const role = user?.role === 'OWNER' ? 'Dueño' : 'Cajero';
 
   return (
     <div ref={ref} className={`relative border-t border-line py-3 ${collapsed ? 'px-2' : 'px-3'}`}>
       {open && (
-        <div
-          role="menu"
-          className={`absolute bottom-full mb-1 ${collapsed ? 'left-2 w-56' : 'left-3 right-3'} rounded-card overflow-hidden border border-line bg-surface-card shadow-floating animate-slide-down z-50`}
+        <Menu
+          label="Menú del usuario"
+          className={`absolute bottom-full mb-1 z-50 ${collapsed ? 'left-2 w-56' : 'left-3 right-3'}`}
         >
           <InstallAppMenuItem onSelect={close} />
-          <button role="menuitem" onClick={() => { close(); navigate('/account'); }} className={`${itemClass} text-soft hover:text-main hover:bg-surface-2`}>
-            <Icon name="user-circle" size={16} className="shrink-0" />
-            Mi cuenta
-          </button>
-          <div className="h-px bg-line mx-3" />
-          <button role="menuitem" onClick={() => { close(); logout(); }} className={`${itemClass} text-red-700 dark:text-red-400 hover:bg-red-500/10`}>
-            <Icon name="logout" size={16} className="shrink-0" />
-            Cerrar sesión
-          </button>
-        </div>
+          <MenuItem icon="user-circle" onSelect={() => { close(); navigate('/account'); }}>Mi cuenta</MenuItem>
+          <MenuSeparator />
+          <MenuItem icon="logout" danger onSelect={() => { close(); logout(); }}>Cerrar sesión</MenuItem>
+        </Menu>
       )}
 
       <button
@@ -144,14 +139,12 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
         title={collapsed ? user?.name : undefined}
         className={`flex items-center w-full rounded-control hover:bg-surface-2 transition-colors ${collapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-1.5'}`}
       >
-        <span className="w-8 h-8 rounded-full bg-surface-3 border border-line flex items-center justify-center shrink-0 text-label font-bold text-main">
-          {initial}
-        </span>
+        <Avatar name={user?.name ?? '?'} size="sm" />
         {!collapsed && (
           <>
             <span className="flex-1 min-w-0 text-left">
               <span className="block text-label font-semibold text-main truncate">{user?.name}</span>
-              <span className="block text-caption text-muted truncate">{user?.email}</span>
+              <span className="block text-caption text-muted truncate">{role}</span>
             </span>
             <Icon name="chevron-up" size={14} strokeWidth={2} className={`text-muted shrink-0 transition-transform ${open ? '' : 'rotate-180'}`} />
           </>

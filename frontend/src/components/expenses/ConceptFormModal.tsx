@@ -14,7 +14,7 @@ export type ConceptFormTarget =
   | { mode: 'edit'; concept: ExpenseConceptDto };
 
 /**
- * Único formulario de un gasto de la lista, para crear y para editar. Lo usan la pestaña Lista y
+ * Único formulario de un gasto de la lista, para crear y para editar. Lo usan Mis gastos y
  * Registrar (cuando la búsqueda no encuentra el gasto: se agrega y se registra enseguida).
  */
 function initialDraft(target: ConceptFormTarget): ConceptDraft {

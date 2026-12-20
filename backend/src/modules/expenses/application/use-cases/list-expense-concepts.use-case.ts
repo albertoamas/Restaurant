@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ExpenseConceptDto } from '@pos/shared';
+import { EXPENSE_USAGE_DAYS, ExpenseConceptDto } from '@pos/shared';
 import {
   EXPENSE_CATEGORY_REPOSITORY_PORT,
   ExpenseCategoryRepositoryPort,
@@ -20,14 +20,16 @@ export class ListExpenseConceptsUseCase {
   ) {}
 
   async execute(tenantId: string): Promise<ExpenseConceptDto[]> {
-    const [concepts, categories] = await Promise.all([
+    const since = new Date(Date.now() - EXPENSE_USAGE_DAYS * 24 * 60 * 60 * 1000);
+    const [concepts, categories, usage] = await Promise.all([
       this.repo.findAll(tenantId),
       this.categoryRepo.findAll(tenantId),
+      this.repo.usageSince(tenantId, since),
     ]);
     const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
 
     return concepts.map((concept) =>
-      toExpenseConceptDto(concept, categoryNames.get(concept.categoryId) ?? ''),
+      toExpenseConceptDto(concept, categoryNames.get(concept.categoryId) ?? '', usage.get(concept.id)),
     );
   }
 }

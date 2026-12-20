@@ -52,14 +52,14 @@ function ProductCard({
           </div>
         ) : (
           <div className={`h-24 sm:h-28 w-full flex items-center justify-center ${tone}`} aria-hidden="true">
-            <span className="text-display font-bold font-heading">{productInitial(product.name)}</span>
+            <span className="text-display font-extrabold font-display">{productInitial(product.name)}</span>
           </div>
         )
       )}
 
       <div className="flex flex-1 flex-col justify-between gap-1 p-3">
         <span className="text-body font-semibold text-main leading-snug line-clamp-2">{product.name}</span>
-        <span className="text-body font-bold text-primary-700 dark:text-primary-400">
+        <span className="font-display text-heading font-extrabold text-main">
           {bs(product.price)}
         </span>
       </div>
@@ -69,7 +69,7 @@ function ProductCard({
           <span
             key={quantity}
             aria-hidden="true"
-            className="absolute top-2 right-2 min-w-7 h-7 px-1.5 rounded-full bg-primary-600 text-white text-label font-bold flex items-center justify-center shadow-raised animate-in"
+            className="absolute top-2 right-2 min-w-7 h-7 px-1.5 rounded-full bg-primary-600 text-on-primary text-label font-bold flex items-center justify-center shadow-raised animate-in"
           >
             {quantity}
           </span>

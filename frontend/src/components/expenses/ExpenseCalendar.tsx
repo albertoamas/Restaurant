@@ -35,7 +35,7 @@ export function ExpenseCalendar({ from, to, byDay, selectedDay, onSelect }: Expe
           Menos
           <span
             className="h-2 w-12 rounded-full sm:w-16"
-            style={{ background: 'linear-gradient(to right, var(--color-surface-2), color-mix(in oklab, var(--color-primary-600) 45%, var(--color-surface-2)), var(--color-primary-600))' }}
+            style={{ background: 'linear-gradient(to right, var(--surface-2), color-mix(in oklab, var(--chart-2) 45%, var(--surface-2)), var(--chart-2))' }}
           />
           Más
         </div>
@@ -65,8 +65,8 @@ export function ExpenseCalendar({ from, to, byDay, selectedDay, onSelect }: Expe
               aria-pressed={active}
               style={{
                 background: amount === 0
-                  ? 'var(--color-surface-2)'
-                  : `color-mix(in oklab, var(--color-primary-600) ${mix}%, var(--color-surface-2))`,
+                  ? 'var(--surface-2)'
+                  : `color-mix(in oklab, var(--chart-2) ${mix}%, var(--surface-2))`,
               }}
               className={[
                 'flex min-h-12 flex-col justify-between rounded-control border p-1.5 text-left transition sm:min-h-[72px] sm:p-2',

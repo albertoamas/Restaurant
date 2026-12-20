@@ -27,7 +27,7 @@ export function ExpenseCategoryRow({ label, amount, pct, onOpen }: Props) {
           </span>
         </div>
         <div className="mt-1.5 mr-5 h-2 overflow-hidden rounded-full bg-surface-3">
-          <div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.min(pct, 100)}%` }} />
+          <div className="h-full rounded-full bg-chart-2" style={{ width: `${Math.min(pct, 100)}%` }} />
         </div>
       </button>
     </li>

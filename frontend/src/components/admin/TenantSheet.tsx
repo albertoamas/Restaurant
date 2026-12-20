@@ -21,9 +21,9 @@ import { NewPasswordModal } from '../ui/NewPasswordModal';
 function Usage({ label, used, max, format = limitLabel }: { label: string; used: number; max: number; format?: (n: number) => string }) {
   const over = !isUnlimited(max) && used >= max;
   return (
-    <div className={`rounded-control border px-3 py-2.5 ${over ? 'border-amber-500/30 bg-amber-500/10' : 'border-line bg-surface-2'}`}>
+    <div className={`rounded-control border px-3 py-2.5 ${over ? 'border-warning-line bg-warning-soft' : 'border-line bg-surface-2'}`}>
       <p className="text-caption text-muted">{label}</p>
-      <p className={`mt-0.5 text-body font-semibold tabular-nums ${over ? 'text-amber-800 dark:text-amber-300' : 'text-main'}`}>
+      <p className={`mt-0.5 text-body font-semibold tabular-nums ${over ? 'text-warning-text' : 'text-main'}`}>
         {format === limitLabel ? used : format(used)} <span className="font-normal text-soft">de {format(max)}</span>
       </p>
     </div>
@@ -34,7 +34,7 @@ function Check({ ok, text }: { ok: boolean; text: string }) {
   return (
     <li className="flex items-start gap-2.5 text-label">
       <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-        ok ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+        ok ? 'bg-success-soft text-success-text' : 'bg-warning-soft text-warning-text'
       }`}>
         <Icon name={ok ? 'check' : 'warning'} size={12} strokeWidth={2.5} />
       </span>
@@ -187,7 +187,7 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
             <Skeleton variant="rect" h="96px" />
           ) : (
             <div className="rounded-card border border-line px-4 py-3">
-              <p className={`mb-2 text-label font-semibold ${health.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-300'}`}>
+              <p className={`mb-2 text-label font-semibold ${health.ok ? 'text-success-text' : 'text-warning-text'}`}>
                 {health.ok ? 'Listo para operar' : 'Falta algo para que opere'}
               </p>
               <ul className="space-y-1.5">

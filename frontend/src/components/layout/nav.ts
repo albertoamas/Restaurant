@@ -13,7 +13,7 @@ export interface NavItem {
  * Antes eran dos listas que habían divergido en orden, etiquetas y permisos (el menú
  * móvil mostraba "Ajustes" a cajeros que no pueden entrar y les ocultaba "Mi rendición").
  *
- * Grupos: operación del día · gestión del negocio · administración.
+ * Grupos: operación del día, gestión del negocio y administración.
  * La visibilidad por módulo repite la de ModuleRoute en App.tsx: si un módulo está
  * deshabilitado, su entrada desaparece del menú y la URL directa redirige.
  */
@@ -23,7 +23,7 @@ export function useNavGroups(): NavItem[][] {
   const isOwner = user?.role === 'OWNER';
 
   const operation: NavItem[] = [
-    { to: '/pos', label: 'Punto de venta', icon: 'cart' },
+    { to: '/pos', label: 'Vender', icon: 'cart' },
     ...(kitchenEnabled ? [{ to: '/kitchen', label: 'Cocina', icon: 'flame' as const }] : []),
     ...(ordersEnabled ? [{ to: '/orders', label: 'Pedidos', icon: 'orders' as const }] : []),
     ...(cashEnabled ? [{ to: '/cash', label: 'Caja', icon: 'cash' as const }] : []),

@@ -34,7 +34,7 @@ export function ExpenseCategoryModal({ label, period, amount, pctOfTotal, group,
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <p className="text-label text-soft">Gastado</p>
-            <p className="mt-0.5 text-title font-bold font-heading tabular-nums text-main">{bs(amount)}</p>
+            <p className="mt-0.5 text-title font-extrabold font-display tabular-nums text-main">{bs(amount)}</p>
           </div>
           <div className="flex gap-6">
             <Stat label="Del total" value={`${Math.round(pctOfTotal)}%`} />
@@ -70,7 +70,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-label text-soft">{label}</p>
-      <p className="mt-0.5 text-heading font-bold font-heading tabular-nums text-main">{value}</p>
+      <p className="mt-0.5 text-heading font-extrabold font-display tabular-nums text-main">{value}</p>
     </div>
   );
 }
@@ -90,7 +90,7 @@ function ItemRow({ item, categoryTotal }: { item: ExpenseItemSummaryDto; categor
       </div>
       <div className="mt-1.5 flex items-center gap-2">
         <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-3">
-          <div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.min(pct, 100)}%` }} />
+          <div className="h-full rounded-full bg-chart-2" style={{ width: `${Math.min(pct, 100)}%` }} />
         </div>
         <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted">{Math.round(pct)}%</span>
       </div>

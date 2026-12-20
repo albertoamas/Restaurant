@@ -3,14 +3,14 @@ import { Navigate, Link } from 'react-router';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/auth.context';
-import { Button, buttonClasses } from '../components/ui/Button';
+import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { getApiErrorMessage } from '../utils/api-error';
 import { isStandalone } from '../utils/pwa-install';
-import { BrandLogo } from '../components/ui/BrandLogo';
+import { Wordmark } from '../components/ui/BrandLogo';
 import { Notice } from '../components/ui/Notice';
 
 
@@ -25,7 +25,7 @@ function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v
           onChange={(e) => onChange(e.target.checked)}
           className="peer h-5 w-5 cursor-pointer appearance-none rounded-md border-2 border-line-strong bg-surface-card transition-colors checked:border-primary-600 checked:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
         />
-        <Icon name="check" size={14} strokeWidth={3} className="pointer-events-none absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100" />
+        <Icon name="check" size={14} strokeWidth={3} className="pointer-events-none absolute inset-0 m-auto text-on-primary opacity-0 peer-checked:opacity-100" />
       </span>
       <span className="text-label font-medium text-soft">{label}</span>
     </label>
@@ -71,86 +71,78 @@ export function LoginPage() {
 
   const clearError = () => setErrorMsg(null);
 
-  return (
-    <div className="relative flex min-h-dvh flex-col bg-surface-page">
-      {/* Brillo de la marca, muy suave: decora sin competir con el formulario. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full bg-primary-500/10 blur-[110px]" />
-        <div className="absolute -bottom-48 -left-40 h-[480px] w-[480px] rounded-full bg-primary-500/5 blur-[100px]" />
-      </div>
+  const backLink = 'min-h-11 items-center gap-1.5 rounded-control font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60';
 
-      {!installed && (
-        <div className="relative z-10 px-4 pt-4 sm:px-6 sm:pt-6">
-          <Link to="/" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+  return (
+    <div className="flex min-h-dvh flex-col bg-surface-page lg:grid lg:grid-cols-2">
+      {/* Celular y tablet: una franja bermellón con el logotipo. */}
+      <header className="flex items-center justify-between gap-3 bg-primary-500 px-4 py-3.5 sm:px-6 lg:hidden">
+        <Wordmark tone="on-brand" className="text-[1.75rem]" />
+        {!installed && <Link to="/" className={`${backLink} inline-flex text-white`}>Volver al inicio</Link>}
+      </header>
+
+      {/* Escritorio: mitad bermellón con la promesa de la marca. Quien llega aquí ya es cliente. */}
+      <section className="hidden flex-col justify-between bg-primary-500 p-11 text-white lg:flex">
+        <Wordmark tone="on-brand" className="text-[2.25rem]" />
+        <div>
+          <p className="max-w-[9em] font-display text-[58px] font-extrabold uppercase leading-[0.9]">
+            Cada venta queda anotada y la caja cuadra
+          </p>
+          <p className="mt-4 text-body">Pedidos, cocina y caja de tu negocio.</p>
+        </div>
+      </section>
+
+      <main className="flex flex-1 flex-col px-4 py-7 sm:px-10 lg:py-9">
+        {!installed && (
+          <Link to="/" className={`${backLink} hidden self-start text-soft hover:text-main lg:inline-flex`}>
+            <Icon name="chevron-left" size={18} />
             Volver al inicio
           </Link>
-        </div>
-      )}
+        )}
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
-        <div className="w-full max-w-[920px] overflow-hidden rounded-dialog border border-line bg-surface-card shadow-overlay lg:grid lg:grid-cols-[1fr_minmax(0,440px)] animate-fade">
-          {/* Escritorio: marca y una frase. Sin publicidad: quien llega aquí ya es cliente. */}
-          <section className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface-2 p-10 lg:flex">
-            <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary-500/15 blur-[80px]" />
-            <div className="relative">
-              <BrandLogo size="lg" />
-            </div>
-            <div className="relative">
-              <p className="font-heading text-[30px] font-bold leading-tight text-main">
-                Ventas, caja y cocina de tu negocio en un solo lugar.
-              </p>
-              <p className="mt-3 text-body text-soft">Desde la caja, la tablet o el celular.</p>
-            </div>
-          </section>
+        <div className="w-full max-w-[400px] animate-fade sm:mx-auto lg:my-auto">
+          <h1 className="font-display text-page font-extrabold uppercase leading-none">Inicia sesión</h1>
+          <p className="mt-2 text-body text-soft">Con el correo y la contraseña que te dio tu negocio.</p>
 
-          <section className="p-6 sm:p-10">
-            <div className="lg:hidden mb-8">
-              <BrandLogo size="lg" subtitle="Ventas, caja y cocina" />
-            </div>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <Input
+              label="Correo"
+              type="email"
+              name="email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder="correo@ejemplo.com"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); clearError(); }}
+              required
+            />
+            <PasswordInput
+              label="Contraseña"
+              autoComplete="current-password"
+              value={password}
+              onChange={(v) => { setPassword(v); clearError(); }}
+            />
 
-            <h1 className="font-heading text-title font-bold text-main">Inicia sesión</h1>
-            <p className="mt-1 text-body text-soft">Con el correo y la contraseña que te dio tu negocio.</p>
+            <Checkbox checked={remember} onChange={setRemember} label="Recordar sesión en este equipo" />
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              <Input
-                label="Correo"
-                type="email"
-                name="email"
-                autoComplete="email"
-                inputMode="email"
-                placeholder="correo@ejemplo.com"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); clearError(); }}
-                required
-              />
-              <PasswordInput
-                label="Contraseña"
-                autoComplete="current-password"
-                value={password}
-                onChange={(v) => { setPassword(v); clearError(); }}
-              />
+            {errorMsg && (
+              <Notice tone="error" role="alert" className="font-medium animate-in">{errorMsg}</Notice>
+            )}
 
-              <Checkbox checked={remember} onChange={setRemember} label="Recordar sesión en este equipo" />
+            <Button type="submit" size="lg" fullWidth loading={loading} disabled={!email.trim() || !password}>
+              Entrar
+            </Button>
+          </form>
 
-              {errorMsg && (
-                <Notice tone="error" role="alert" className="font-medium animate-in">{errorMsg}</Notice>
-              )}
-
-              <Button type="submit" size="lg" fullWidth loading={loading} disabled={!email.trim() || !password}>
-                Entrar
-              </Button>
-            </form>
-
-            <div className="mt-3 flex justify-center">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setForgotOpen(true)}>
-                ¿Olvidaste tu contraseña?
-              </Button>
-            </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <Button type="button" variant="ghost" size="md" className="-ml-4" onClick={() => setForgotOpen(true)}>
+              ¿Olvidaste tu contraseña?
+            </Button>
             {/* La app instalada no tiene barra de direcciones: sin este enlace no hay cómo llegar a /admin. */}
-            <p className="mt-2 text-center">
-              <Link to="/admin" className="text-caption text-muted hover:text-soft hover:underline">Administración</Link>
-            </p>
-          </section>
+            <Link to="/admin" className="inline-flex min-h-11 items-center text-label text-muted hover:text-soft hover:underline">
+              Administración
+            </Link>
+          </div>
         </div>
       </main>
 

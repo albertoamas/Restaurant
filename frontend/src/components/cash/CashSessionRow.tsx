@@ -1,12 +1,13 @@
 import type { CashSessionDto } from '@pos/shared';
 import { cashResult, type CashResultTone } from './cash-result';
 import { cashDay, cashSpan } from './cash-dates';
+import { TONE } from '../ui/tone';
 
-/** Resultado como texto de color, sin etiqueta: cuadra en verde, sobró en ámbar, faltó en rojo. */
+/** Color del resultado de un cierre (Cuadra, Sobró, Faltó), del mapa único `ui/tone.ts`. */
 export const RESULT_TEXT: Record<CashResultTone, string> = {
-  success: 'text-green-700 dark:text-green-400',
-  warning: 'text-amber-700 dark:text-amber-300',
-  error:   'text-red-700 dark:text-red-400',
+  success: TONE.success.text,
+  warning: TONE.warning.text,
+  error:   TONE.danger.text,
 };
 
 /** Un cierre en una línea: día, horario y resultado. Al tocarlo se abre el detalle. */

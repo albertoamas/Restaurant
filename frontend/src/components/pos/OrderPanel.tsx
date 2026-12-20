@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { useCartStore } from '../../store/cart.store';
 import { CartItem } from './CartItem';
 import { Button } from '../ui/Button';
+import { Amount } from '../ui/Amount';
 import { Icon } from '../ui/Icon';
 import { Textarea } from '../ui/Input';
 import { EmptyState } from '../ui/EmptyState';
-import { bs } from '../../utils/money';
 
 /*
  * Piezas del pedido en curso. El panel lateral (escritorio) y la hoja del carrito (celular y
@@ -25,7 +25,7 @@ export function OrderToolbar() {
         <button
           type="button"
           onClick={clear}
-          className="inline-flex items-center gap-1.5 min-h-9 px-2.5 -mr-2.5 rounded-control text-label font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-9 px-2.5 -mr-2.5 rounded-control text-label font-semibold text-danger-text hover:bg-danger-soft transition-colors"
         >
           <Icon name="trash" size={15} strokeWidth={2} />
           Vaciar
@@ -93,9 +93,9 @@ export function OrderTotal({ onCharge }: { onCharge: () => void }) {
     <div className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-label font-semibold text-soft">Total</span>
-        <span className="text-display font-bold text-main font-heading">{bs(getTotal())}</span>
+        <Amount value={getTotal()} className="text-main" />
       </div>
-      <Button variant="success" size="xl" fullWidth disabled={items.length === 0} onClick={onCharge}>
+      <Button variant="success" size="xl" emphasis fullWidth disabled={items.length === 0} onClick={onCharge}>
         Cobrar
       </Button>
     </div>
@@ -107,7 +107,7 @@ export function OrderPanel({ onCharge }: { onCharge: () => void }) {
   return (
     <div className="flex flex-col h-full bg-surface-card">
       <div className="px-5 pt-4 pb-2 shrink-0">
-        <h2 className="text-heading font-semibold text-main font-heading">Pedido</h2>
+        <h2 className="font-display text-title font-extrabold uppercase leading-none text-main">Pedido</h2>
         <OrderToolbar />
       </div>
       <div className="flex-1 overflow-y-auto px-5">
