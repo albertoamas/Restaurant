@@ -3,7 +3,7 @@ import { Prisma, Customer as PrismaCustomer } from '@prisma/client';
 import { CustomerSearchResult, CustomerStatsDto } from '@pos/shared';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Customer, CustomerProps } from '../../domain/entities/customer.entity';
-import { CustomerRepositoryPort } from '../../domain/ports/customer-repository.port';
+import { CustomerHistoryFigures, CustomerRepositoryPort } from '../../domain/ports/customer-repository.port';
 
 interface CustomerStatsRow {
   id: string;
@@ -115,6 +115,49 @@ export class CustomerRepository implements CustomerRepositoryPort {
       GROUP BY c.id
     `;
     return rows.length > 0 ? this.toStatsDto(rows[0]) : null;
+  }
+
+  async historyFigures(id: string, tenantId: string): Promise<CustomerHistoryFigures | null> {
+    const customer = await this.prisma.customer.findFirst({ where: { id, tenantId }, select: { createdAt: true } });
+    if (!customer) return null;
+
+    // Mismo criterio de "compra" que findAll: no cancelado y con un pago que no es cortesía.
+    const counted = Prisma.sql`
+      SELECT o.id, o.total, o.created_at,
+             (o.created_at AT TIME ZONE 'America/La_Paz')::date AS day
+      FROM orders o
+      WHERE o.tenant_id = ${tenantId} AND o.customer_id = ${id}
+        AND o.status != 'CANCELLED'
+        AND EXISTS (SELECT 1 FROM order_payments op WHERE op.order_id = o.id AND op.method != 'CORTESIA')
+    `;
+
+    const [totals, favorite] = await Promise.all([
+      this.prisma.$queryRaw<{ purchaseCount: bigint; totalSpent: string | number; firstOrderAt: Date | null }[]>(Prisma.sql`
+        WITH counted AS (${counted})
+        SELECT COUNT(*) AS "purchaseCount", COALESCE(SUM(total), 0) AS "totalSpent", MIN(created_at) AS "firstOrderAt"
+        FROM counted
+      `),
+      this.prisma.$queryRaw<{ name: string }[]>(Prisma.sql`
+        WITH counted AS (${counted})
+        SELECT oi.product_name AS name
+        FROM order_items oi
+        JOIN counted c ON c.id = oi.order_id
+        GROUP BY oi.product_name
+        -- Por costumbre (en cuántas compras aparece), no por unidades: un extra pedido de a
+        -- tres en pocas compras no es lo que más pide.
+        ORDER BY COUNT(DISTINCT oi.order_id) DESC, SUM(oi.quantity) DESC, oi.product_name ASC
+        LIMIT 1
+      `),
+    ]);
+
+    const t = totals[0];
+    return {
+      createdAt:       customer.createdAt,
+      purchaseCount:   Number(t.purchaseCount),
+      totalSpent:      Number(t.totalSpent),
+      firstOrderAt:    t.firstOrderAt,
+      favoriteProduct: favorite[0]?.name ?? null,
+    };
   }
 
   async search(q: string, tenantId: string): Promise<CustomerSearchResult[]> {

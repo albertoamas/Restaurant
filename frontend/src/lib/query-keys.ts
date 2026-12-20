@@ -24,6 +24,7 @@ export const queryKeys = {
     ['customers', p] as const,
   /** Pedidos de un cliente (su ficha). */
   customerOrders: (customerId: string) => ['customerOrders', customerId] as const,
+  customerSummary: (customerId: string) => ['customerSummary', customerId] as const,
 
   /** Prefijo de todas las queries de gastos — para invalidar cualquier rango a la vez. */
   expensesAll: ['expenses'] as const,

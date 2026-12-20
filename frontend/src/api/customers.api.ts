@@ -2,6 +2,7 @@ import client from './client';
 import type {
   CustomerDto,
   CustomerStatsDto,
+  CustomerSummaryDto,
   CustomerSearchResult,
   CreateCustomerRequest,
   UpdateCustomerRequest,
@@ -19,6 +20,9 @@ export const customersApi = {
 
   getOne: (id: string): Promise<CustomerStatsDto> =>
     client.get(`/api/v1/customers/${id}`).then((r) => r.data),
+
+  getSummary: (id: string): Promise<CustomerSummaryDto> =>
+    client.get(`/api/v1/customers/${id}/summary`).then((r) => r.data),
 
   create: (data: CreateCustomerRequest): Promise<CustomerDto> =>
     client.post('/api/v1/customers', data).then((r) => r.data),
