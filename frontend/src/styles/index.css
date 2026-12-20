@@ -32,7 +32,8 @@
   /* Estados: fuerte (relleno, punto), suave (fondo), texto y borde */
   --success:      #1f7a4d;  --success-soft: #e1f0e6;  --success-text: #1a6640;  --success-line: #a9d3b9;
   --warning:      #e0a000;  --warning-soft: #f8ebd3;  --warning-text: #8a4f06;  --warning-line: #e6c48c;
-  --danger:       #b9360c;  --danger-soft:  #fbe3d9;  --danger-text:  #9c2d09;  --danger-line:  #f0b39c;
+  /* Error: rojo frío, separado del bermellón de la marca (#b9360c) para que un aviso no parezca un botón */
+  --danger:       #c8233c;  --danger-soft:  #fbe4e7;  --danger-text:  #a3142a;  --danger-line:  #f0b2ba;
   /* En proceso (pedido en preparación): el azul de la paleta de gráficos */
   --info:         #2f6db5;  --info-soft:    #e3edf8;  --info-text:    #235590;  --info-line:    #a9c3e4;
   --info-solid:   #2f6db5;  --info-solid-hover: #275d9c;
@@ -109,7 +110,7 @@
   --on-primary:         #151311;
   --success:      #3fbf7f;  --success-soft: #16281e;  --success-text: #6fd69f;  --success-line: #2c5a40;
   --warning:      #e0a03a;  --warning-soft: #2e2312;  --warning-text: #f0b860;  --warning-line: #5e4519;
-  --danger:       #ff6a3d;  --danger-soft:  #3a1d12;  --danger-text:  #ff8a66;  --danger-line:  #6b2e1a;
+  --danger:       #f0506e;  --danger-soft:  #361520;  --danger-text:  #ff8ba0;  --danger-line:  #6b2335;
   --info:         #4f8fd8;  --info-soft:    #15202e;  --info-text:    #8db8ec;  --info-line:    #284466;
   --info-solid:   #2f6db5;  --info-solid-hover: #3a7cc8;
   --success-solid: #1f7a4d; --success-solid-hover: #238a57;
