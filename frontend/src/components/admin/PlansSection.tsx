@@ -142,7 +142,7 @@ export function PlansSection({ plans, onUpdate }: { plans: PlanDto[]; onUpdate: 
               </Button>
             </div>
             <p className="mt-3 flex items-baseline gap-1.5">
-              <span className="font-heading text-[32px] font-bold leading-none text-main tabular-nums">{p.priceBs}</span>
+              <span className="font-display text-[32px] font-extrabold leading-none text-main tabular-nums">{p.priceBs}</span>
               <span className="text-label text-soft">Bs al mes</span>
             </p>
             <dl className="mt-4 divide-y divide-line border-t border-line text-label">

@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { useCartStore } from '../../store/cart.store';
 import { CartItem } from './CartItem';
 import { Button } from '../ui/Button';
+import { Amount } from '../ui/Amount';
 import { Icon } from '../ui/Icon';
 import { Textarea } from '../ui/Input';
 import { EmptyState } from '../ui/EmptyState';
-import { bs } from '../../utils/money';
 
 /*
  * Piezas del pedido en curso. El panel lateral (escritorio) y la hoja del carrito (celular y
@@ -93,9 +93,9 @@ export function OrderTotal({ onCharge }: { onCharge: () => void }) {
     <div className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-label font-semibold text-soft">Total</span>
-        <span className="text-display font-bold text-main font-heading">{bs(getTotal())}</span>
+        <Amount value={getTotal()} className="text-main" />
       </div>
-      <Button variant="success" size="xl" fullWidth disabled={items.length === 0} onClick={onCharge}>
+      <Button size="xl" emphasis fullWidth disabled={items.length === 0} onClick={onCharge}>
         Cobrar
       </Button>
     </div>

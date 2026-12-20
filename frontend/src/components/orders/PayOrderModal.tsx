@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { OrderDto } from '@pos/shared';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { Amount } from '../ui/Amount';
 import { PaymentMethodSection } from '../pos/PaymentMethodSection';
 import { usePaymentSelection } from '../pos/usePaymentSelection';
 import { orderTypeLabels } from '../../utils/order';
@@ -56,9 +57,9 @@ export function PayOrderModal({ isOpen, onClose, order, onPaid, allowCortesia = 
         <div className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-label font-semibold text-soft">Total</span>
-            <span className="text-display font-bold text-main font-heading">{bs(total)}</span>
+            <Amount value={total} className="text-main" />
           </div>
-          <Button variant="success" size="xl" fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
+          <Button size="xl" emphasis fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
             {loading ? 'Procesando' : missing ?? 'Confirmar cobro'}
           </Button>
         </div>

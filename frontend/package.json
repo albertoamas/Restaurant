@@ -14,7 +14,9 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@fontsource-variable/onest": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@pos/shared": "workspace:*",
     "@tanstack/react-query": "^5.100.10",
     "axios": "^1.20.0",

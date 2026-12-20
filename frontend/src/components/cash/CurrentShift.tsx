@@ -13,7 +13,7 @@ function Figure({ label, value, highlight = false }: { label: string; value: num
     // El esperado ocupa la fila entera en celular: es la cifra que importa al cerrar.
     <div className={highlight ? 'max-sm:col-span-2 rounded-card bg-emerald-500/10 border border-emerald-500/25 px-4 py-3' : 'px-4 py-3 rounded-card bg-surface-2 border border-line'}>
       <dt className={`text-label ${highlight ? 'text-emerald-800 dark:text-emerald-300 font-semibold' : 'text-soft'}`}>{label}</dt>
-      <dd className="mt-0.5 text-heading sm:text-title font-bold text-main font-heading tabular-nums whitespace-nowrap">{bs(value)}</dd>
+      <dd className="mt-0.5 text-heading sm:text-title font-extrabold text-main font-display tabular-nums whitespace-nowrap">{bs(value)}</dd>
     </div>
   );
 }

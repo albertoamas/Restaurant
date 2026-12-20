@@ -4,11 +4,11 @@ import type { CreateCustomerRequest } from '@pos/shared';
 import { Modal } from '../ui/Modal';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
+import { Amount } from '../ui/Amount';
 import { CustomerPicker } from './CustomerPicker';
 import { PaymentMethodSection, optionClass } from './PaymentMethodSection';
 import { usePaymentSelection, type PaymentEntry } from './usePaymentSelection';
 import { useCartStore } from '../../store/cart.store';
-import { bs } from '../../utils/money';
 
 export type CustomerPayload = { customerId?: string; createCustomer?: CreateCustomerRequest } | null;
 export type { PaymentEntry };
@@ -126,10 +126,10 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
         <div className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-label font-semibold text-soft">Total</span>
-            <span className="text-display font-bold text-main font-heading">{bs(total)}</span>
+            <Amount value={total} className="text-main" />
           </div>
           <div className={`grid gap-2 ${onDeferPayment ? 'sm:grid-cols-[1fr_auto]' : ''}`}>
-            <Button variant="success" size="xl" fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
+            <Button size="xl" emphasis fullWidth onClick={handleConfirm} disabled={!canConfirm} loading={loading}>
               {loading ? 'Procesando' : missing ?? 'Confirmar pedido'}
             </Button>
             {onDeferPayment && (

@@ -24,7 +24,7 @@ export function Kpi({ label, value, tone = 'neutral', sub }: {
   return (
     <Card padding="sm">
       <p className="text-label text-soft">{label}</p>
-      <p className={`mt-0.5 text-heading sm:text-title font-bold font-heading tabular-nums whitespace-nowrap ${KPI_TONE[tone]}`}>{value}</p>
+      <p className={`mt-0.5 text-heading sm:text-title font-extrabold font-display tabular-nums whitespace-nowrap ${KPI_TONE[tone]}`}>{value}</p>
       {sub && <p className="mt-0.5 text-caption text-muted">{sub}</p>}
     </Card>
   );

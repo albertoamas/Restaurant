@@ -3,6 +3,7 @@ import type { OrderDto } from '@pos/shared';
 import { orderTypeLabels } from '../../utils/order';
 import { durationLabel, formatBoliviaTime, minutesBetween, timeAgo } from '../../utils/date';
 import { Icon } from '../ui/Icon';
+import { OrderNumber } from '../ui/OrderNumber';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { OrderStatusBadge } from './OrderStatusBadge';
@@ -111,7 +112,7 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-heading font-bold text-main font-heading">#{order.orderNumber}</h3>
+            <h3 className="text-main"><OrderNumber value={order.orderNumber} /></h3>
             <Badge>{orderTypeLabels[order.type]}</Badge>
             {branchLabel && <Badge>{branchLabel}</Badge>}
           </div>
@@ -146,7 +147,7 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
 
       <div className="mt-4 pt-3 border-t border-line">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-heading font-bold text-main font-heading">{bs(order.total)}</span>
+          <span className="text-heading font-extrabold text-main font-display">{bs(order.total)}</span>
           <div className="flex items-center gap-2">
             {needsPayment ? <Badge variant="warning">Sin cobrar</Badge>
               : order.isPaid ? <span className="text-label text-soft">{paymentSummary(order)}</span>

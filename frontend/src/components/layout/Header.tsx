@@ -1,6 +1,7 @@
 import { useAuth } from '../../context/auth.context';
 import { ConnectionStatus } from './ConnectionStatus';
 import { Icon } from '../ui/Icon';
+import { BrandMark } from '../ui/BrandMark';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
 /** "Martes, 29 de septiembre": solo la primera letra en mayúscula, como se escribe en español. */
@@ -38,9 +39,7 @@ export function Header({ onMenuOpen }: HeaderProps) {
           <Icon name="menu" size={20} />
         </button>
         <div className="lg:hidden flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-control bg-primary-600 flex items-center justify-center shrink-0">
-            <Icon name="cart" size={14} strokeWidth={2} className="text-white" />
-          </div>
+          <BrandMark size={28} />
           <span className="text-body font-semibold text-main font-heading truncate">{user?.tenantName || 'Mi negocio'}</span>
         </div>
         <span className="hidden lg:block text-label text-soft">{formatDate()}</span>

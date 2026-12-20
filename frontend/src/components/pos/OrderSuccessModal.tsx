@@ -46,7 +46,7 @@ export function OrderSuccessModal({ isOpen, onClose, order, title = 'Pedido crea
         <p className="text-label text-soft">
           Pedido <span className="font-semibold text-main">#{order.orderNumber}</span>, {orderTypeLabels[order.type]}
         </p>
-        <p className="text-display font-bold text-main font-heading mt-1">
+        <p className="text-display font-extrabold text-main font-display mt-1">
           {bs(Number(order.total))}
         </p>
         <p className="mt-3 inline-flex items-center gap-1.5 text-label text-soft">
