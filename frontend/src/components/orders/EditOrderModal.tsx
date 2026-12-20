@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { OrderType, PaymentMethod } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
-import type { CreateCustomerRequest } from '@pos/shared';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { Textarea } from '../ui/Input';
-import { CustomerPicker } from '../pos/CustomerPicker';
+import { CustomerField } from '../pos/CustomerField';
+import type { CustomerChoice } from '../pos/CustomerPickerDialog';
 import { PAYMENT_METHODS, optionClass } from '../pos/PaymentMethodSection';
 import { orderTypeLabels } from '../../utils/order';
 import { ordersApi } from '../../api/orders.api';
@@ -20,7 +20,6 @@ interface Props {
   onSaved: (order: OrderDto) => void;
 }
 
-type CustomerPayload = { customerId?: string; createCustomer?: CreateCustomerRequest } | null;
 
 const ORDER_TYPES: { value: OrderType; icon: IconName }[] = [
   { value: OrderType.DINE_IN,  icon: 'card' },
@@ -35,8 +34,8 @@ const EDITABLE_METHODS = PAYMENT_METHODS.filter((m) => m.value !== PaymentMethod
 export function EditOrderModal({ onClose, order, onSaved }: Props) {
   const [selectedType,    setSelectedType]    = useState<OrderType>(order.type);
   const [notes,           setNotes]           = useState(order.notes ?? '');
-  const [customerValue,   setCustomerValue]   = useState<CustomerPayload>(null);
-  const [showPicker,      setShowPicker]      = useState(!order.customer);
+  // 'keep': el cliente que ya tenía (o ninguno); 'clear': quitarlo al guardar; si no, el elegido.
+  const [customer, setCustomer] = useState<'keep' | 'clear' | CustomerChoice>('keep');
   const [selectedMethod,  setSelectedMethod]  = useState<PaymentMethod | null>(
     order.isPaid && order.payments.length === 1 ? order.payments[0].method : null,
   );
@@ -45,14 +44,23 @@ export function EditOrderModal({ onClose, order, onSaved }: Props) {
   const canEditPayment = order.isPaid && order.payments.length === 1;
 
 
+  const shown = customer === 'clear' ? null
+    : customer === 'keep'
+      ? (order.customer ? { name: order.customer.name, detail: order.customer.phone ?? 'Sin teléfono' } : null)
+      : { name: customer.name, detail: customer.detail };
+
+  // Solo viaja lo que cambió: null quita el cliente (y el servidor retira sus tickets de sorteo).
+  const customerChange = customer === 'keep' ? {}
+    : customer === 'clear' ? (order.customer ? { customerId: null } : {})
+    : customer.payload;
+
   const handleSave = async () => {
     setLoading(true);
     try {
       const saved = await ordersApi.update(order.id, {
         type:  selectedType,
         notes: notes.trim() || null,
-        ...(customerValue?.customerId     ? { customerId:     customerValue.customerId }     : {}),
-        ...(customerValue?.createCustomer ? { createCustomer: customerValue.createCustomer } : {}),
+        ...customerChange,
         ...(canEditPayment && selectedMethod ? { paymentMethod: selectedMethod } : {}),
       });
       toast.success('Pedido actualizado');
@@ -126,30 +134,7 @@ export function EditOrderModal({ onClose, order, onSaved }: Props) {
         <div>
           <p className={sectionTitle}>Cliente</p>
 
-          {order.customer && !showPicker && (
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-control bg-surface-2 border border-line">
-              <span className="w-9 h-9 rounded-full bg-primary-500/15 flex items-center justify-center shrink-0 text-primary-700 dark:text-primary-400">
-                <Icon name="user" size={16} strokeWidth={2} />
-              </span>
-              <p className="flex-1 min-w-0 text-body font-semibold text-main truncate">{order.customer.name}</p>
-              <Button variant="secondary" size="sm" onClick={() => setShowPicker(true)}>Cambiar</Button>
-            </div>
-          )}
-
-          {showPicker && (
-            <div className="space-y-2">
-              {order.customer && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => { setShowPicker(false); setCustomerValue(null); }}
-                >
-                  Mantener a {order.customer.name}
-                </Button>
-              )}
-              <CustomerPicker onCustomerChange={setCustomerValue} />
-            </div>
-          )}
+          <CustomerField value={shown} onPick={setCustomer} onClear={() => setCustomer('clear')} />
         </div>
 
         <Textarea

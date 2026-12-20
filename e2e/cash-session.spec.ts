@@ -111,9 +111,8 @@ test.describe('Sesión de caja', () => {
 
     await page.getByRole('button', { name: /^cobrar$/i }).first().click();
     const payment = page.getByRole('dialog');
-    // El pago pide tipo de pedido y cliente antes de confirmar.
+    // El pago pide tipo de pedido y método; el cliente es opcional.
     await payment.getByRole('radiogroup', { name: 'Tipo de pedido' }).getByRole('radio', { name: /^local/i }).click();
-    await payment.getByRole('button', { name: 'Sin cliente', exact: true }).click();
     await payment.getByRole('radiogroup', { name: 'Método de pago' }).getByRole('radio', { name: /efectivo/i }).click();
     await payment.getByRole('button', { name: 'Exacto' }).click();
     await payment.getByRole('button', { name: /^cobrar$/i }).click();

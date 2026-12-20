@@ -107,6 +107,11 @@ export class RaffleRepository implements RaffleRepositoryPort {
     return row ? this.raffleToDomain(row) : null;
   }
 
+  async hasActiveRaffle(tenantId: string): Promise<boolean> {
+    const count = await this.prisma.raffle.count({ where: { tenantId, status: 'ACTIVE' } });
+    return count > 0;
+  }
+
   async findAllRaffles(tenantId: string): Promise<RaffleDto[]> {
     const rows = await this.prisma.raffle.findMany({
       where: { tenantId },

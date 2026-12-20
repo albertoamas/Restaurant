@@ -10,7 +10,6 @@ import { Avatar } from '../ui/Avatar';
 import { customersApi } from '../../api/customers.api';
 import { queryKeys } from '../../lib/query-keys';
 import { useCustomerSearch } from '../../hooks/useCustomerSearch';
-import { toTitleCase } from './CustomerPicker';
 
 /** Lo que se eligió: el dato para el pedido y cómo mostrarlo en el paso Cliente. */
 export interface CustomerChoice {
@@ -18,6 +17,17 @@ export interface CustomerChoice {
   name: string;
   /** "12 compras" o "Nuevo, 71234567". */
   detail: string;
+}
+
+/** "ana  quispe" a "Ana Quispe": así se guarda el nombre de un cliente nuevo. */
+export function toTitleCase(str: string): string {
+  return str
+    .trim()
+    .toLowerCase()
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }
 
 const purchases = (n: number) => `${n} ${n === 1 ? 'compra' : 'compras'}`;

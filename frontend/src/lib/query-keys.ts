@@ -5,6 +5,8 @@ export const queryKeys = {
   users:       ['users']       as const,
   plans:       ['plans']       as const,
   raffles:     ['raffles']     as const,
+  /** Si hay un sorteo activo. Bajo 'raffles': invalidar los sorteos lo refresca también. */
+  rafflesActive: ['raffles', 'active'] as const,
 
   // ── Parameterised ─────────────────────────────────────────────────────────
   raffleDetail: (id: string) =>

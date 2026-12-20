@@ -20,6 +20,7 @@ import { RequiresModule } from '../../../../common/decorators/module-flags.decor
 import { CurrentTenant, CurrentUser, JwtPayload } from '../../../../common/decorators/tenant.decorator';
 import { CreateRaffleUseCase } from '../../application/use-cases/create-raffle.use-case';
 import { ListRafflesUseCase } from '../../application/use-cases/list-raffles.use-case';
+import { HasActiveRaffleUseCase } from '../../application/use-cases/has-active-raffle.use-case';
 import { GetRaffleUseCase } from '../../application/use-cases/get-raffle.use-case';
 import { CloseRaffleUseCase } from '../../application/use-cases/close-raffle.use-case';
 import { ReopenRaffleUseCase } from '../../application/use-cases/reopen-raffle.use-case';
@@ -50,6 +51,7 @@ export class RaffleController {
     private readonly voidWinner: VoidWinnerUseCase,
     private readonly setTicketsPrinted: SetTicketsPrintedUseCase,
     private readonly updateRaffle: UpdateRaffleUseCase,
+    private readonly hasActiveRaffle: HasActiveRaffleUseCase,
   ) {}
 
   @Post()
@@ -60,6 +62,13 @@ export class RaffleController {
   @Get()
   findAll(@CurrentTenant() tenantId: string) {
     return this.listRaffles.execute(tenantId);
+  }
+
+  /** Va antes de `:id`. El cajero también lo lee: solo dice si hay un sorteo activo. */
+  @Get('active')
+  @Roles(UserRole.OWNER, UserRole.CASHIER)
+  active(@CurrentTenant() tenantId: string) {
+    return this.hasActiveRaffle.execute(tenantId);
   }
 
   @Get(':id')
