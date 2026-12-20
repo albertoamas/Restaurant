@@ -12,6 +12,13 @@ interface ModalProps {
   variant?: 'dialog' | 'drawer';
   /** Franja fija bajo el título (por ejemplo, pestañas): no se desplaza con el contenido. */
   subheader?: ReactNode;
+  /** Junto al título, sin truncarse con él (por ejemplo, etiquetas de estado). */
+  titleAside?: ReactNode;
+  /**
+   * Cuerpo sin relleno ni desplazamiento propio, y la ventana a su altura máxima: el contenido
+   * reparte la altura y decide qué zonas se desplazan (catálogo y comanda en columnas).
+   */
+  fill?: boolean;
 }
 
 const FOCUSABLE =
@@ -76,6 +83,8 @@ export function Modal({
   size = 'md',
   variant = 'dialog',
   subheader,
+  titleAside,
+  fill = false,
 }: ModalProps) {
   const titleId = useId();
   const { dialogRef, onKeyDown } = useDialogBehavior(isOpen, onClose);
@@ -99,7 +108,7 @@ export function Modal({
     : 'items-end sm:items-center sm:p-4';
   const panel = sheet
     ? 'w-full rounded-t-dialog max-h-[92dvh] animate-slide-sheet'
-    : `w-full ${sizes[size]} rounded-t-dialog sm:rounded-dialog max-h-[92dvh] sm:max-h-[85vh] max-sm:animate-slide-sheet sm:animate-in`;
+    : `w-full ${sizes[size]} rounded-t-dialog sm:rounded-dialog max-sm:animate-slide-sheet sm:animate-in ${fill ? 'h-[92dvh] sm:h-[min(88vh,760px)] overflow-hidden' : 'max-h-[92dvh] sm:max-h-[85vh]'}`;
 
   return createPortal(
     <div className={`fixed inset-0 z-50 flex justify-center ${layout}`}>
@@ -119,7 +128,10 @@ export function Modal({
         </div>
         {title && (
           <div className={`flex items-center justify-between gap-3 pl-6 pr-3 py-3 sm:py-4 shrink-0 ${subheader ? '' : 'border-b border-line'}`}>
-            <h2 id={titleId} className="min-w-0 flex-1 truncate font-display text-title font-extrabold uppercase leading-none text-main">{title}</h2>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <h2 id={titleId} className="min-w-0 truncate font-display text-title font-extrabold uppercase leading-none text-main">{title}</h2>
+              {titleAside && <div className="flex shrink-0 items-center gap-1.5">{titleAside}</div>}
+            </div>
             <button
               type="button"
               onClick={onClose}
@@ -131,7 +143,7 @@ export function Modal({
           </div>
         )}
         {subheader && <div className="px-4 shrink-0">{subheader}</div>}
-        <div data-modal-body className="px-6 py-5 overflow-y-auto min-h-0 flex-1">{children}</div>
+        <div data-modal-body className={fill ? 'flex min-h-0 flex-1 flex-col' : 'px-6 py-5 overflow-y-auto min-h-0 flex-1'}>{children}</div>
         {footer && (
           <div className="px-6 py-4 border-t border-line shrink-0">{footer}</div>
         )}

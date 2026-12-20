@@ -33,7 +33,10 @@ export class ProductRepository implements ProductRepositoryPort {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
-        orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
+        // Orden total y estable: por categoría (su orden), luego por nombre y el id para desempatar.
+        // Por createdAt no servía: los productos cargados juntos comparten la misma marca de
+        // tiempo, y Postgres devolvía los empates en orden físico, que cambia al editar una fila.
+        orderBy: [{ isActive: 'desc' }, { category: { sortOrder: 'asc' } }, { categoryId: 'asc' }, { name: 'asc' }, { id: 'asc' }],
         skip,
         take: safeLimit,
       }),
