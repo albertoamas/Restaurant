@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { OrderStatus, UserRole } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
 import { ordersApi } from '../api/orders.api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { Icon } from '../components/ui/Icon';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';

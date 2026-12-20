@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { OrderStatus } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
 import { useAuth } from '../context/auth.context';

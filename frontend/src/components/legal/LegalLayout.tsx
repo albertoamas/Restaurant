@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { buttonClasses } from '../ui/Button';
 import { Icon, type IconName } from '../ui/Icon';
 import { Select } from '../ui/Input';

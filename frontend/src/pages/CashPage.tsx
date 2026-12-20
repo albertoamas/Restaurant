@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { CashSessionStatus, UserRole } from '@pos/shared';
 import { cashSessionApi } from '../api/cash-session.api';

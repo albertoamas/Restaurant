@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import type { BranchDto } from '@pos/shared';
 import type { UserDto } from '../../api/users.api';
 import { cashSessionApi } from '../../api/cash-session.api';
