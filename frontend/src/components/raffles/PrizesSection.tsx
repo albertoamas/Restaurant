@@ -9,7 +9,7 @@ function Place({ position }: { position: number }) {
   const first = position === 1;
   return (
     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-label font-bold tabular-nums ${
-      first ? 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'border-line bg-surface-2 text-soft'
+      first ? 'border-warning-line bg-warning-soft text-warning-text' : 'border-line bg-surface-2 text-soft'
     }`}>
       {position}°
     </span>

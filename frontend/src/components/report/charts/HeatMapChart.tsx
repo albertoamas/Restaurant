@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { DayHourDataDto } from '@pos/shared';
-import { C } from './chartColors';
+import { useChartColors } from './chartColors';
 import { bs } from '../../../utils/money';
 
 // PostgreSQL EXTRACT(DOW): 0=Domingo, 1=Lunes … 6=Sábado
@@ -27,6 +27,7 @@ interface Props {
 export function HeatMapChart({ data }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
+  const c = useChartColors();
 
   // Build lookup: lookup[pgDay][hour] = { totalSales, orderCount }
   const lookup: Record<number, Record<number, { totalSales: number; orderCount: number }>> = {};
@@ -97,8 +98,8 @@ export function HeatMapChart({ data }: Props) {
                   const cell      = lookup[pgDay]?.[h];
                   const intensity = cell ? cell.totalSales / maxSales : 0;
                   const bg        = cell && cell.totalSales > 0
-                    ? `rgba(249,115,22,${(0.12 + intensity * 0.88).toFixed(3)})`
-                    : 'rgba(156,163,175,0.07)';
+                    ? `color-mix(in oklab, ${c.sales} ${Math.round(12 + intensity * 88)}%, transparent)`
+                    : 'var(--surface-2)';
                   return (
                     <div
                       key={pgDay}
@@ -121,7 +122,7 @@ export function HeatMapChart({ data }: Props) {
                 <div
                   key={op}
                   className="w-6 h-3 rounded"
-                  style={{ background: `rgba(249,115,22,${op})` }}
+                  style={{ background: `color-mix(in oklab, ${c.sales} ${Math.round(op * 100)}%, transparent)` }}
                 />
               ))}
             </div>
@@ -153,20 +154,20 @@ export function HeatMapChart({ data }: Props) {
             whiteSpace:   'nowrap',
           }}
         >
-          <p style={{ color: '#9ca3af', fontSize: 10, fontWeight: 600, marginBottom: 4 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: 10, fontWeight: 600, marginBottom: 4 }}>
             {hovered.dayLabel}, {String(hovered.hour).padStart(2, '0')}:00
           </p>
           {hovered.totalSales > 0 ? (
             <>
-              <p style={{ color: C.primary, fontSize: 12, fontWeight: 700 }}>
+              <p style={{ color: 'var(--text-soft)', fontSize: 12, fontWeight: 700 }}>
                 Ventas: <span style={{ color: 'var(--text-main)' }}>{bs(hovered.totalSales)}</span>
               </p>
-              <p style={{ color: C.emerald, fontSize: 12, fontWeight: 700 }}>
+              <p style={{ color: 'var(--text-soft)', fontSize: 12, fontWeight: 700 }}>
                 Pedidos: <span style={{ color: 'var(--text-main)' }}>{hovered.orderCount}</span>
               </p>
             </>
           ) : (
-            <p style={{ color: '#6b7280', fontSize: 12 }}>Sin ventas</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>Sin ventas</p>
           )}
         </div>
       )}

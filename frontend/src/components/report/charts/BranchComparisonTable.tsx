@@ -28,7 +28,7 @@ export function BranchComparisonTable({ data, colorFor }: Props) {
   const totalTicket = totals.orderCount > 0 ? totals.totalSales / totals.orderCount : 0;
 
   const signed = (n: number) => `${n < 0 ? '-' : ''}${bs(Math.abs(n))}`;
-  const profitColor = (n: number) => (n >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300');
+  const profitColor = (n: number) => (n >= 0 ? 'text-success-text' : 'text-danger-text');
 
   return (
     <div className="-mx-1 overflow-x-auto">

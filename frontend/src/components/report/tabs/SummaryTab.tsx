@@ -9,12 +9,12 @@ interface Props {
   expenseSummary: ExpenseSummaryDto | null;
 }
 
-/** Mismo color por método que en el resto del reporte (y en el POS). */
-const METHOD_COLOR = { cash: 'bg-emerald-500', qr: 'bg-primary-500', transfer: 'bg-purple-500' };
+/** Colores de la paleta de gráficos (`--chart-N`): Efectivo verde, QR bermellón, Transferencia azul. */
+const METHOD_COLOR = { cash: 'bg-chart-4', qr: 'bg-chart-1', transfer: 'bg-chart-2' };
 const TYPE_COLOR: Record<OrderType, string> = {
-  [OrderType.DINE_IN]:  'bg-primary-500',
-  [OrderType.TAKEOUT]:  'bg-amber-500',
-  [OrderType.DELIVERY]: 'bg-purple-500',
+  [OrderType.DINE_IN]:  'bg-chart-1',
+  [OrderType.TAKEOUT]:  'bg-chart-3',
+  [OrderType.DELIVERY]: 'bg-chart-2',
 };
 
 /**
@@ -64,7 +64,7 @@ export function SummaryTab({ report, expenseSummary }: Props) {
               </div>
               <div className="flex justify-between gap-3 border-t border-line pt-2">
                 <dt className="font-semibold text-main">Ganancia neta</dt>
-                <dd className={`font-bold tabular-nums ${net < 0 ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
+                <dd className={`font-bold tabular-nums ${net < 0 ? 'text-danger-text' : 'text-success-text'}`}>
                   {net < 0 ? '-' : ''}{bs(Math.abs(net))}
                 </dd>
               </div>

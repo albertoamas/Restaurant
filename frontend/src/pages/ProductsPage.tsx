@@ -191,7 +191,7 @@ export function ProductsPage() {
                         <span className="min-w-0 truncate text-body font-semibold text-main">{p.name}</span>
                         {!p.isActive && <Badge>Inactivo</Badge>}
                       </span>
-                      <span className={`block truncate text-caption ${cat ? 'text-muted' : 'text-amber-800 dark:text-amber-300'}`}>
+                      <span className={`block truncate text-caption ${cat ? 'text-muted' : 'text-warning-text'}`}>
                         {cat ?? 'Sin categoría: edítalo para asignarle una'}
                       </span>
                     </span>
