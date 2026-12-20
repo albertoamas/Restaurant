@@ -34,7 +34,8 @@ const SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--chart-${n})`);
 const PALETTE: ChartPalette = {
   series:   SERIES,
   sales:    SERIES[0],
-  expenses: SERIES[1],
+  // Gastos en rojo: nunca comparten gráfico con ventas (bermellón), solo con el verde de ganancia.
+  expenses: 'var(--chart-expense)',
   profit:   SERIES[3],
   orders:   SERIES[4],
   loss:     'var(--chart-loss)',
