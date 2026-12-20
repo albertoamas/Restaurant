@@ -1,0 +1,266 @@
+/*
+ * Página de inicio: objetos de papel (cuaderno, ticket, comandas, precios) y su animación.
+ * Los papeles son objetos físicos: sus colores no cambian con el tema (tokens --color-paper-*).
+ * La animación corre una vez, cuando la franja entra en pantalla (`data-go`, useReveal), y no
+ * existe con "reducir movimiento": los estados iniciales viven dentro de no-preference.
+ */
+
+/* ─── Cuaderno ─────────────────────────────────────────── */
+.lp-notebook {
+  --lh: 30px;
+  position: absolute;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent 12%, var(--color-notebook-margin) 12% calc(12% + 2px), transparent calc(12% + 2px)),
+    repeating-linear-gradient(var(--color-notebook) 0 calc(var(--lh) - 1px), var(--color-notebook-rule) calc(var(--lh) - 1px) var(--lh));
+  font: 500 21px/var(--lh) var(--font-hand);
+  color: var(--color-pen);
+  box-shadow: 0 24px 40px -18px rgb(40 30 20 / 0.45);
+}
+.lp-notebook p { position: relative; width: max-content; max-width: 100%; }
+.lp-notebook .lp-crossed { color: var(--color-pen-faded); }
+.lp-notebook .lp-doubt { color: var(--color-primary-600); font-weight: 700; }
+.lp-notebook .lp-crossed::after,
+.lp-notebook .lp-doubt::after {
+  content: '';
+  position: absolute;
+  left: -4%;
+  top: 52%;
+  width: 108%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-primary-500);
+  transform-origin: left;
+  transform: rotate(-2deg);
+}
+
+/* ─── Ticket de cierre ─────────────────────────────────── */
+.lp-ticket {
+  position: absolute;
+  background: var(--color-paper-ticket);
+  color: var(--color-paper-ink);
+  padding: 5% 6% 7%;
+  font: 400 12px/1.6 var(--font-mono);
+  box-shadow: 0 30px 44px -20px rgb(40 30 20 / 0.5);
+}
+.lp-ticket::after,
+.lp-plan::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -8px;
+  height: 8px;
+  background: radial-gradient(circle at 6px 0, var(--color-paper-ticket) 6px, transparent 6.5px) 0 0 / 12px 8px;
+}
+.lp-stamp {
+  display: block;
+  width: max-content;
+  margin: 0.9em auto 0;
+  border: 3px solid var(--color-paper-stamp);
+  border-radius: 8px;
+  padding: 0.18em 0.5em 0.06em;
+  color: var(--color-paper-stamp);
+  font: 800 34px/1 var(--font-display);
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+/* ─── Tablet con la captura real ───────────────────────── */
+.lp-device {
+  background: #1d1b19;
+  border-radius: clamp(14px, 2vw, 28px);
+  padding: clamp(7px, 1vw, 14px);
+  box-shadow: 0 40px 70px -34px rgb(20 14 8 / 0.6), inset 0 0 0 1px #3a3632;
+}
+.lp-device img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 1150;
+  border-radius: clamp(6px, 1vw, 14px);
+  background: var(--color-paper-ticket);
+}
+
+/* ─── Escena del inicio ────────────────────────────────── */
+.lp-stage { position: relative; max-width: 1000px; margin-inline: auto; height: clamp(300px, 52vw, 600px); }
+.lp-stage .lp-device { position: absolute; left: 25%; right: 15%; top: 2%; z-index: 2; }
+.lp-stage .lp-notebook {
+  --lh: clamp(18px, 2.3vw, 30px);
+  left: -3%; top: 12%; width: 31%; height: 76%; z-index: 1;
+  padding: 7% 3% 0 12%;
+  font-size: clamp(12px, 1.55vw, 21px);
+  transform: rotate(-8deg);
+}
+.lp-stage .lp-ticket { right: -2%; top: 50%; width: 23%; z-index: 3; font-size: clamp(9px, 0.9vw, 12px); transform: rotate(5deg); }
+.lp-stage .lp-stamp { font-size: clamp(20px, 2.6vw, 34px); }
+.lp-food { position: absolute; z-index: 4; pointer-events: none; }
+@media (max-width: 640px) {
+  .lp-stage { height: auto; padding-bottom: 46%; }
+  .lp-stage .lp-device { position: relative; inset: auto; }
+  .lp-stage .lp-notebook { --lh: 20px; top: auto; bottom: 0; left: 0; width: 52%; height: 46%; font-size: 16px; padding: 6% 3% 0 15%; }
+  .lp-stage .lp-ticket { top: auto; bottom: 2%; right: 0; width: 46%; font-size: 10px; }
+  .lp-stage .lp-stamp { font-size: 22px; }
+  .lp-food { display: none; }
+}
+
+/* ─── Comandas en la barra de la cocina ────────────────── */
+.lp-rail { position: relative; max-width: 900px; margin-inline: auto; padding-top: 24px; }
+.lp-rail::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 20px;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(#e9e4dc, #9c958a);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+}
+.lp-slips { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-inline: 2%; }
+@media (max-width: 560px) { .lp-slips { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; } }
+.lp-slip {
+  position: relative;
+  background: var(--color-paper-ticket);
+  color: var(--color-paper-ink);
+  padding: 24px 12px 22px;
+  font: 400 15px/1.55 var(--font-mono);
+  box-shadow: 0 18px 24px -14px rgb(0 0 0 / 0.5);
+  transform-origin: top center;
+}
+.lp-slip::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 30px;
+  height: 16px;
+  margin-left: -15px;
+  border-radius: 4px;
+  background: #2b2724;
+}
+.lp-slip b { display: block; margin-bottom: 8px; font: 800 30px/1 var(--font-display); }
+.lp-slip i { position: absolute; inset-inline: 0; bottom: 0; height: 6px; }
+.lp-slip:nth-child(1) { rotate: -2deg; }
+.lp-slip:nth-child(2) { rotate: 1.5deg; }
+.lp-slip:nth-child(3) { rotate: -1deg; }
+.lp-slip:nth-child(4) { rotate: 2.5deg; }
+
+/* ─── Objetos de "lo que antes iba al cuaderno" ────────── */
+.lp-receipt {
+  background: var(--color-paper-ticket);
+  color: var(--color-paper-ink);
+  padding: 16px 16px 22px;
+  font: 400 13.5px/1.6 var(--font-mono);
+  rotate: -2deg;
+  box-shadow: 0 16px 26px -16px rgb(40 30 20 / 0.45);
+  clip-path: polygon(0 0, 100% 0, 100% 94%, 94% 100%, 86% 95%, 76% 100%, 66% 95%, 55% 100%, 45% 95%, 34% 100%, 24% 95%, 13% 100%, 5% 95%, 0 100%);
+}
+.lp-badge {
+  background: var(--color-paper-ticket);
+  color: var(--color-paper-ink);
+  border-radius: 10px;
+  padding: 12px 14px 10px;
+  text-align: center;
+  box-shadow: 0 14px 22px -14px rgb(40 30 20 / 0.45);
+}
+.lp-badge::before { content: ''; display: block; width: 34px; height: 8px; margin: -4px auto 8px; border-radius: 4px; background: var(--color-paper-rule); }
+.lp-raffle {
+  background: var(--color-paper-ticket);
+  color: var(--color-paper-ink);
+  border: 2px dashed var(--color-notebook-margin);
+  border-radius: 12px;
+  rotate: -1.5deg;
+  box-shadow: 0 14px 22px -14px rgb(40 30 20 / 0.45);
+}
+
+/* ─── Planes como tickets ──────────────────────────────── */
+.lp-plan {
+  position: relative;
+  background: var(--color-paper-ticket);
+  color: var(--color-paper-ink);
+  box-shadow: 0 22px 34px -22px rgb(40 30 20 / 0.5);
+}
+.lp-plan li::before { content: '+'; color: var(--color-paper-stamp); font-weight: 600; }
+.lp-plan li.lp-off { color: #8a8276; }
+.lp-plan li.lp-off::before { content: '-'; color: #8a8276; }
+.lp-plan-stamp {
+  position: absolute;
+  right: 16px;
+  top: -22px;
+  border: 3px solid var(--color-primary-600);
+  border-radius: 8px;
+  background: var(--color-paper-ticket);
+  padding: 6px 10px 3px;
+  color: var(--color-primary-600);
+  font: 800 20px/1 var(--font-display);
+  text-transform: uppercase;
+  rotate: 7deg;
+}
+
+/* ─── Chat ─────────────────────────────────────────────── */
+.lp-typing { display: none; gap: 4px; align-self: flex-start; border-radius: 14px; padding: 12px 14px; background: var(--color-chat-in); }
+.lp-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--color-chat-meta); animation: lp-blink 1s infinite; }
+.lp-typing span:nth-child(2) { animation-delay: 0.15s; }
+.lp-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+/* ─── Sello del cierre ─────────────────────────────────── */
+.lp-seal {
+  border: 5px solid currentColor;
+  border-radius: 14px;
+  padding: 10px 18px 4px;
+  font: 800 clamp(40px, 5vw, 64px)/1 var(--font-display);
+  text-transform: uppercase;
+  rotate: -8deg;
+}
+
+/* ─── Animación (una vez por franja) ───────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] .lp-crossed::after,
+  [data-reveal] .lp-doubt::after { transform: rotate(-2deg) scaleX(0); }
+  [data-reveal][data-go] .lp-crossed::after { animation: lp-strike 0.35s cubic-bezier(0.6, 0, 0.4, 1) forwards; }
+  [data-reveal][data-go] .lp-crossed:nth-of-type(3)::after { animation-delay: 0.25s; }
+  [data-reveal][data-go] .lp-crossed:nth-of-type(5)::after { animation-delay: 0.45s; }
+  [data-reveal][data-go] .lp-doubt::after { animation: lp-strike 0.45s cubic-bezier(0.6, 0, 0.4, 1) 1.6s forwards; }
+
+  [data-reveal] .lp-stage .lp-device { opacity: 0; translate: 0 24px; }
+  [data-reveal][data-go] .lp-stage .lp-device { animation: lp-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s forwards; }
+  [data-reveal] .lp-stage .lp-ticket { opacity: 0; translate: 0 40px; }
+  [data-reveal][data-go] .lp-stage .lp-ticket { animation: lp-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s forwards; }
+  [data-reveal] .lp-stamp { opacity: 0; }
+  [data-reveal][data-go] .lp-stamp { animation: lp-stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 2.1s forwards; }
+
+  [data-reveal] .lp-slip { opacity: 0; }
+  [data-reveal][data-go] .lp-slip { animation: lp-drop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
+  [data-reveal][data-go] .lp-slip:nth-child(2) { animation-delay: 0.35s; }
+  [data-reveal][data-go] .lp-slip:nth-child(3) { animation-delay: 0.7s; }
+  [data-reveal][data-go] .lp-slip:nth-child(4) { animation-delay: 1.05s; }
+
+  [data-reveal] .lp-msg { opacity: 0; translate: 0 10px; }
+  [data-reveal][data-go] .lp-msg { animation: lp-up 0.35s ease forwards; }
+  [data-reveal][data-go] .lp-msg:nth-of-type(2) { animation-delay: 2.4s; }
+  [data-reveal][data-go] .lp-msg:nth-of-type(3) { animation-delay: 3.4s; }
+  [data-reveal][data-go] .lp-typing { display: flex; opacity: 0; animation: lp-typing 1.5s steps(1) 0.6s forwards; }
+
+  [data-reveal] .lp-plan-stamp,
+  [data-reveal] .lp-seal { opacity: 0; }
+  [data-reveal][data-go] .lp-plan-stamp { animation: lp-stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.4s forwards; }
+  [data-reveal][data-go] .lp-seal { animation: lp-stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s forwards; }
+
+  .lp-shot { transition: opacity 0.2s ease; }
+}
+
+@keyframes lp-strike { to { transform: rotate(-2deg) scaleX(1); } }
+@keyframes lp-up { to { opacity: 1; translate: 0 0; } }
+@keyframes lp-stamp {
+  0% { opacity: 0; scale: 2.2; }
+  60% { opacity: 1; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes lp-drop {
+  0% { opacity: 0; translate: 0 -120px; }
+  100% { opacity: 1; translate: 0 0; }
+}
+@keyframes lp-typing {
+  0% { opacity: 1; }
+  100% { opacity: 0; display: none; }
+}
+@keyframes lp-blink { 50% { opacity: 0.3; } }
