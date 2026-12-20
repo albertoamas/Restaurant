@@ -216,8 +216,8 @@ Data-layer rules: `frontend-data` skill. Visual design: `frontend-design` skill.
 Brand "Comanda" (vermilion, paper, ink; Barlow + Barlow Condensed): status colors only through
 `components/ui/tone.ts`, never raw Tailwind palette classes or hex in screens; text over a
 `bg-primary-600` fill is `text-on-primary` (dark mode inverts it). Tokens that alias a usage
-variable live in `@theme inline`, so a `data-theme="light"` block inside dark mode (kitchen
-tickets) gets light values; in inline styles use the usage variable (`var(--surface-card)`),
+variable live in `@theme inline`, so a `data-theme="light"` block inside dark mode
+gets light values; in inline styles use the usage variable (`var(--surface-card)`),
 never `var(--color-…)`. Chart colors are `--chart-1` to `--chart-8` (validated for color
 blindness, fixed order) and `chartColors.ts` only maps roles (sales, expenses, profit) to them.
 Screen-by-screen migration
