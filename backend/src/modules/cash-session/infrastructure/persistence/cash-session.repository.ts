@@ -75,6 +75,30 @@ export class CashSessionRepository implements CashSessionRepositoryPort {
     return rows.map(toDomain);
   }
 
+  async findClosedPage(tenantId: string, branchId: string, limit: number, offset: number) {
+    const where = { tenantId, branchId, status: CashSessionStatus.CLOSED };
+    const [rows, total] = await Promise.all([
+      this.prisma.cashSession.findMany({
+        where,
+        orderBy: [{ openedAt: 'desc' }, { id: 'desc' }],
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.cashSession.count({ where }),
+    ]);
+    return { items: rows.map(toDomain), total };
+  }
+
+  async userNames(tenantId: string, ids: string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const users = await this.prisma.user.findMany({
+      where: { tenantId, id: { in: unique } },
+      select: { id: true, name: true },
+    });
+    return new Map(users.map((u) => [u.id, u.name]));
+  }
+
   async getCashSalesDuringSession(tenantId: string, branchId: string, from: Date): Promise<number> {
     const result = await this.prisma.$queryRaw<[{ cash_total: number }]>`
       SELECT COALESCE(SUM(op.amount), 0) AS cash_total

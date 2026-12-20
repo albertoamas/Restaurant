@@ -35,7 +35,17 @@ describe('GetCurrentSessionUseCase', () => {
 
   beforeEach(() => {
     repo    = mock<CashSessionRepositoryPort>();
+    repo.userNames.mockResolvedValue(new Map([['user-1', 'Ana']]));
     useCase = new GetCurrentSessionUseCase(repo);
+  });
+
+  it('incluye el nombre de quién abrió la caja', async () => {
+    repo.findOpenByBranch.mockResolvedValue(makeSession());
+    repo.getCashSalesDuringSession.mockResolvedValue(0);
+
+    const result = await useCase.execute(TENANT_ID, BRANCH_ID);
+
+    expect(result?.openedByName).toBe('Ana');
   });
 
   it('retorna null cuando no hay sesión abierta para la sucursal', async () => {

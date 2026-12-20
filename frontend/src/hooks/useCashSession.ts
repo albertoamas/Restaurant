@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CashSessionDto } from '@pos/shared';
 import { SOCKET_EVENTS } from '@pos/shared';
 import { cashSessionApi } from '../api/cash-session.api';
@@ -18,11 +18,7 @@ export function useCashSession(branchId: string | null) {
 
   const { data, isPending: loading, refetch } = useQuery({
     queryKey: branchId ? queryKeys.cashSession(branchId) : ['cashSession', null],
-    queryFn:  () =>
-      Promise.all([
-        cashSessionApi.getCurrent(branchId!).catch(() => null),
-        cashSessionApi.getHistory(branchId!).catch(() => [] as CashSessionDto[]),
-      ]).then(([current, history]) => ({ current, history: history ?? [] })),
+    queryFn:  () => cashSessionApi.getCurrent(branchId!).catch(() => null),
     enabled:         !!branchId,
     staleTime:       0,
     // Adaptive polling — only when socket is down (WebSocket is the primary channel)
@@ -47,16 +43,45 @@ export function useCashSession(branchId: string | null) {
 
   // Catch-up on reconnection — refetch to recover events missed while offline
   useEffect(() => {
-    if (wasConnectedRef.current === false && connected) {
+    // refetch() ignora `enabled`: sin sucursal pediría la caja sin branchId y daría 400.
+    if (wasConnectedRef.current === false && connected && branchId) {
       refetch();
     }
     wasConnectedRef.current = connected;
-  }, [connected, refetch]);
+  }, [connected, refetch, branchId]);
 
   return {
-    session: data?.current  ?? null,
-    history: data?.history  ?? [],
+    session: data ?? null,
     loading,
     reload: refetch,
+  };
+}
+
+/** Cierres por página: los primeros se ven en la página y el resto en "Ver todos". */
+export const CLOSINGS_PAGE = 20;
+
+/**
+ * Cierres de caja de la sucursal, del más reciente al más antiguo. Solo el dueño (el servidor
+ * responde 403 al cajero). Se refresca con `useCashSession`, que invalida todo `cashSession`.
+ */
+export function useCashClosings(branchId: string | null, enabled: boolean) {
+  const query = useInfiniteQuery({
+    queryKey: branchId ? queryKeys.cashClosings(branchId) : ['cashSession', null, 'closings'],
+    queryFn:  ({ pageParam }) => cashSessionApi.getClosings(branchId!, CLOSINGS_PAGE, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + p.items.length, 0);
+      return loaded < last.total ? loaded : undefined;
+    },
+    enabled: enabled && !!branchId,
+  });
+  const closings: CashSessionDto[] = query.data?.pages.flatMap((p) => p.items) ?? [];
+  return {
+    closings,
+    total:       query.data?.pages[0]?.total ?? 0,
+    loading:     query.isPending && enabled && !!branchId,
+    hasMore:     query.hasNextPage,
+    loadingMore: query.isFetchingNextPage,
+    loadMore:    () => { void query.fetchNextPage(); },
   };
 }

@@ -8,10 +8,11 @@ function branchParam(branchId?: string | null) {
 export const cashSessionApi = {
   getCurrent: (branchId?: string | null) =>
     api.get<CashSessionDto | null>('/api/v1/cash-sessions/current', branchParam(branchId)).then((r) => r.data),
-  getHistory: (branchId?: string | null, limit = 20) =>
+  /** Una página de cierres (solo el dueño); el total viene en X-Total-Count. */
+  getClosings: (branchId: string, limit: number, offset: number) =>
     api.get<CashSessionDto[]>('/api/v1/cash-sessions/history', {
-      params: { ...(branchId ? { branchId } : {}), limit },
-    }).then((r) => r.data),
+      params: { branchId, limit, offset },
+    }).then((r) => ({ items: r.data, total: Number(r.headers['x-total-count'] ?? r.data.length) })),
   open: (data: OpenCashSessionRequest, branchId?: string | null) =>
     api.post<CashSessionDto>('/api/v1/cash-sessions/open', data, branchParam(branchId)).then((r) => r.data),
   close: (data: CloseCashSessionRequest, branchId?: string | null) =>

@@ -9,11 +9,17 @@ export class GetCurrentSessionUseCase {
     private readonly repo: CashSessionRepositoryPort,
   ) {}
 
-  async execute(tenantId: string, branchId: string): Promise<(CashSession & { cashSales: number }) | null> {
+  async execute(
+    tenantId: string,
+    branchId: string,
+  ): Promise<(CashSession & { cashSales: number; openedByName: string }) | null> {
     const session = await this.repo.findOpenByBranch(tenantId, branchId);
     if (!session) return null;
 
-    const cashSales = await this.repo.getCashSalesDuringSession(tenantId, branchId, session.openedAt);
-    return Object.assign(session, { cashSales });
+    const [cashSales, names] = await Promise.all([
+      this.repo.getCashSalesDuringSession(tenantId, branchId, session.openedAt),
+      this.repo.userNames(tenantId, [session.openedBy]),
+    ]);
+    return Object.assign(session, { cashSales, openedByName: names.get(session.openedBy) ?? '-' });
   }
 }
