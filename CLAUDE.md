@@ -213,6 +213,10 @@ Layered, not hexagonal: `api/` (Axios, no state) → `hooks/` (TanStack Query + 
 invalidation) → `pages/` / `components/`. Stores in `store/`, auth and socket in `context/`.
 Data-layer rules: `frontend-data` skill. Visual design: `frontend-design` skill. Theme tokens
 (light/dark via `data-theme`) live in `styles/index.css`; reusable components in `components/ui/`.
+Brand "Comanda" (vermilion, paper, ink; Barlow + Barlow Condensed): status colors only through
+`components/ui/tone.ts`, never raw Tailwind palette classes or hex in screens; text over a
+`bg-primary-600` fill is `text-on-primary` (dark mode inverts it). Screen-by-screen migration
+plan: `docs/migracion-marca.md` (local).
 
 - `QueryClient` (`lib/query-client.ts`): `staleTime` 30 s, `refetchOnWindowFocus: false`,
   `retry: 1`. The socket is the freshness mechanism; real-time views poll only while it is

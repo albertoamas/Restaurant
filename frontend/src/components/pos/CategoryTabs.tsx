@@ -78,7 +78,7 @@ export function CategoryTabs({ categories, selected, onSelect, surface = 'page' 
     'shrink-0 min-h-10 px-4 rounded-full text-label font-semibold whitespace-nowrap border transition-colors duration-150',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60',
     active
-      ? 'bg-primary-600 border-primary-600 text-white'
+      ? 'bg-primary-600 border-primary-600 text-on-primary'
       : 'bg-surface-card border-line text-soft hover:text-main hover:border-line-strong',
   ].join(' ');
 

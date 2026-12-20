@@ -57,7 +57,7 @@ export function NetProfitDonut({ sales, expenses }: Props) {
       </ResponsiveContainer>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`font-heading text-title font-bold tabular-nums ${marginPct >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
+        <span className={`font-display text-title font-extrabold tabular-nums ${marginPct >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
           {marginPct >= 0 ? '' : '-'}{Math.abs(marginPct).toFixed(0)}%
         </span>
         <span className="text-caption text-muted">de margen</span>

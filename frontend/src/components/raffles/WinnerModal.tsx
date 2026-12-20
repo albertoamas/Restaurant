@@ -64,14 +64,14 @@ export function WinnerModal({
           <div className="h-1.5 w-full" style={{ background: BRAND }} />
           <div className="px-6 py-7">
             <div
-              className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full font-heading text-title font-bold tabular-nums"
+              className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full font-display text-title font-extrabold tabular-nums"
               style={{ background: `${BRAND_A} 0.18)`, border: `2px solid ${BRAND}`, color: BRAND }}
             >
               {winner.position}°
             </div>
 
             <p className="text-label font-semibold" style={{ color: BRAND }}>Ganador del {positionLabel(winner.position)}</p>
-            <p id="winner-name" className="mt-1 font-heading text-display font-bold leading-tight" style={{ color: TEXT }}>
+            <p id="winner-name" className="mt-1 font-display text-display font-extrabold leading-tight" style={{ color: TEXT }}>
               {winner.customer.name}
             </p>
             <p className="mt-1 text-body tabular-nums" style={{ color: SOFT }}>

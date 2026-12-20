@@ -1,6 +1,7 @@
 import { OrderStatus } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
 import { Badge } from '../ui/Badge';
+import { OrderNumber } from '../ui/OrderNumber';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
@@ -17,7 +18,7 @@ const WAIT_URGENT_MIN  = 10;
  * estado "Listo": terminar en la cocina deja el pedido como entregado, y el botón lo dice así.
  */
 const ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatus; icon: IconName; variant: ButtonVariant }>> = {
-  [OrderStatus.PENDING]:   { label: 'Iniciar preparación', next: OrderStatus.PREPARING, icon: 'flame', variant: 'info' },
+  [OrderStatus.PENDING]:   { label: 'Iniciar preparación', next: OrderStatus.PREPARING, icon: 'flame', variant: 'ink' },
   [OrderStatus.PREPARING]: { label: 'Marcar como entregado', next: OrderStatus.DELIVERED, icon: 'check', variant: 'success' },
 };
 
@@ -55,7 +56,7 @@ export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCar
       <header className="flex items-start justify-between gap-3 px-4 pt-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-display font-bold text-main font-heading leading-none tabular-nums">#{order.orderNumber}</h3>
+            <h3 className="text-main"><OrderNumber value={order.orderNumber} size="display" /></h3>
             <Badge>{orderTypeLabels[order.type]}</Badge>
             {isNext && <Badge variant="warning">Siguiente</Badge>}
           </div>
@@ -78,7 +79,7 @@ export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCar
       <ul className="mx-4 mt-3 divide-y divide-line">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-baseline gap-3 py-2">
-            <span className="w-9 shrink-0 text-right text-title font-bold text-main font-heading tabular-nums">{item.quantity}</span>
+            <span className="w-9 shrink-0 text-right text-title font-extrabold text-main font-display tabular-nums">{item.quantity}</span>
             <span className="text-heading font-semibold text-main leading-snug">{item.productName}</span>
           </li>
         ))}

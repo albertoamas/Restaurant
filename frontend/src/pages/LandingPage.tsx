@@ -106,7 +106,7 @@ function PlanCard({ plan }: { plan: PlanDto }) {
       meta.highlight ? 'border-primary-600 shadow-floating ring-1 ring-primary-600' : 'border-line shadow-raised'
     }`}>
       {meta.highlight && (
-        <span className="absolute -top-3 left-6 rounded-full bg-primary-600 px-3 py-1 text-caption font-semibold text-white shadow-raised">
+        <span className="absolute -top-3 left-6 rounded-full bg-primary-600 px-3 py-1 text-caption font-semibold text-on-primary shadow-raised">
           El más elegido
         </span>
       )}

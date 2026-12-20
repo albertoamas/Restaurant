@@ -31,7 +31,7 @@ function ToHandIn({ report }: { report: DailyReportDto }) {
         <Icon name="cash" size={16} />
         Efectivo a entregar
       </p>
-      <p className="mt-1 text-display font-bold text-main font-heading tabular-nums">{bs(p.cash)}</p>
+      <p className="mt-1 text-display font-extrabold text-main font-display tabular-nums">{bs(p.cash)}</p>
       <p className="text-label text-soft">Es lo que debe haber en efectivo por las ventas del período.</p>
 
       <dl className="mt-5 divide-y divide-line border-t border-line">
@@ -67,7 +67,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Card padding="sm">
       <p className="text-label text-soft">{label}</p>
-      <p className="mt-0.5 text-heading font-bold text-main font-heading tabular-nums whitespace-nowrap">{value}</p>
+      <p className="mt-0.5 text-heading font-extrabold text-main font-display tabular-nums whitespace-nowrap">{value}</p>
     </Card>
   );
 }

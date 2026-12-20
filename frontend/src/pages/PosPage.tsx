@@ -156,7 +156,7 @@ export function PosPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-caption text-soft">{itemsLabel(itemCount)}</p>
-              <p className="text-heading font-bold text-main font-heading">{bs(getTotal())}</p>
+              <p className="text-heading font-extrabold text-main font-display">{bs(getTotal())}</p>
             </div>
             <Button size="lg" onClick={() => setShowCart(true)}>
               <Icon name="cart" size={18} />

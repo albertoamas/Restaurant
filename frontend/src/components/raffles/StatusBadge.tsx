@@ -1,14 +1,17 @@
 import type { RaffleStatus } from '@pos/shared';
+import { TONE, type Tone } from '../ui/tone';
 
 /**
- * Un color por estado del sorteo: activo (se emiten tickets) verde, cerrado ámbar, sorteando
- * naranja de la marca y sorteado gris neutro (terminado).
+ * Un tono por estado del sorteo: activo (se emiten tickets) verde, cerrado ámbar, sorteando
+ * bermellón de la marca y sorteado neutro (terminado). Colores del mapa único `ui/tone.ts`.
  */
+const cfg = (label: string, tone: Tone) => ({ label, badge: TONE[tone].badge, strip: TONE[tone].strip, dot: TONE[tone].dot });
+
 export const STATUS_CONFIG: Record<RaffleStatus, { label: string; badge: string; strip: string; dot: string }> = {
-  ACTIVE:  { label: 'Activo',    badge: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25', strip: 'border-l-emerald-500', dot: 'bg-emerald-500' },
-  CLOSED:  { label: 'Cerrado',   badge: 'bg-amber-500/14 text-amber-800 dark:text-amber-300 border border-amber-500/30',         strip: 'border-l-amber-500',   dot: 'bg-amber-500' },
-  DRAWING: { label: 'Sorteando', badge: 'bg-primary-500/12 text-primary-700 dark:text-primary-400 border border-primary-500/25',  strip: 'border-l-primary-500', dot: 'bg-primary-500' },
-  DRAWN:   { label: 'Sorteado',  badge: 'bg-surface-2 text-soft border border-line',                                              strip: 'border-l-line-strong', dot: 'bg-muted' },
+  ACTIVE:  cfg('Activo', 'success'),
+  CLOSED:  cfg('Cerrado', 'warning'),
+  DRAWING: cfg('Sorteando', 'brand'),
+  DRAWN:   cfg('Sorteado', 'neutral'),
 };
 
 export function StatusBadge({ status }: { status: RaffleStatus }) {

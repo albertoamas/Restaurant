@@ -5,6 +5,7 @@ import { useBranchSelector } from '../../hooks/useBranchSelector';
 import { BranchSelector } from './BranchSelector';
 import { useNavGroups } from './nav';
 import { Icon } from '../ui/Icon';
+import { BrandMark } from '../ui/BrandMark';
 import { InstallAppMenuItem } from '../pwa/InstallAppMenuItem';
 
 /*
@@ -19,9 +20,7 @@ export function NavBrand({ collapsed = false, trailing }: { collapsed?: boolean;
   const branchSelector = useBranchSelector();
 
   const logo = (
-    <div className="w-9 h-9 rounded-control bg-primary-500 flex items-center justify-center shrink-0">
-      <Icon name="cart" size={18} strokeWidth={2} className="text-white" />
-    </div>
+    <BrandMark size={36} />
   );
 
   if (collapsed) return <div className="flex justify-center py-4 border-b border-line">{logo}</div>;

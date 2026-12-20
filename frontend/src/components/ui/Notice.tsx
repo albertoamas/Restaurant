@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 const TONES = {
-  warning: 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
-  error:   'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+  warning: { box: 'border-warning-line bg-warning-soft text-main', icon: 'text-warning' },
+  error:   { box: 'border-danger-line bg-danger-soft text-main', icon: 'text-danger' },
 };
 
 /**
@@ -19,8 +19,8 @@ export function Notice({ tone = 'warning', icon = 'warning', role, className = '
   children: ReactNode;
 }) {
   return (
-    <div role={role} className={`flex items-start gap-2 rounded-control border px-3 py-2.5 text-label ${TONES[tone]} ${className}`}>
-      <Icon name={icon} size={16} className="mt-0.5 shrink-0" />
+    <div role={role} className={`flex items-start gap-2 rounded-control border px-3 py-2.5 text-label ${TONES[tone].box} ${className}`}>
+      <Icon name={icon} size={16} className={`mt-0.5 shrink-0 ${TONES[tone].icon}`} />
       <div className="min-w-0">{children}</div>
     </div>
   );

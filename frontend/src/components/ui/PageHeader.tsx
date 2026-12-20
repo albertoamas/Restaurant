@@ -22,7 +22,7 @@ export function PageHeader({ title, description, meta, actions, children }: Page
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="text-title font-bold text-main font-heading">{title}</h1>
+            <h1 className="font-display text-page font-extrabold uppercase text-main">{title}</h1>
             {meta}
           </div>
           {description && <p className="text-body text-soft mt-1">{description}</p>}

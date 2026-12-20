@@ -25,7 +25,7 @@ function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v
           onChange={(e) => onChange(e.target.checked)}
           className="peer h-5 w-5 cursor-pointer appearance-none rounded-md border-2 border-line-strong bg-surface-card transition-colors checked:border-primary-600 checked:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
         />
-        <Icon name="check" size={14} strokeWidth={3} className="pointer-events-none absolute inset-0 m-auto text-white opacity-0 peer-checked:opacity-100" />
+        <Icon name="check" size={14} strokeWidth={3} className="pointer-events-none absolute inset-0 m-auto text-on-primary opacity-0 peer-checked:opacity-100" />
       </span>
       <span className="text-label font-medium text-soft">{label}</span>
     </label>
