@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { OrderStatus, UserRole } from '@pos/shared';
 import type { OrderDto } from '@pos/shared';
@@ -19,7 +19,8 @@ import { today } from '../utils/date';
 import { toBoliviaDateString } from '../utils/timezone';
 import toast from 'react-hot-toast';
 import { handleApiError } from '../utils/api-error';
-import { OrderCard } from '../components/orders/OrderCard';
+import { OrderCard, OrderClosedCard } from '../components/orders/OrderCard';
+import { splitOperationOrders } from '../components/orders/order-status';
 import { OrderHistoryTable } from '../components/orders/OrderHistoryTable';
 import { PayOrderModal } from '../components/orders/PayOrderModal';
 import { OrderSuccessModal } from '../components/pos/OrderSuccessModal';
@@ -27,6 +28,9 @@ import { EditOrderModal } from '../components/orders/EditOrderModal';
 import { useAuth } from '../context/auth.context';
 import { AddItemsToOrderModal } from '../components/orders/AddItemsToOrderModal';
 import { queryKeys } from '../lib/query-keys';
+
+/** Columnas de al menos 18rem: en una pantalla ancha entran cuatro tarjetas, en celular una. */
+const ORDER_GRID = 'grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]';
 
 type ActiveTab = 'operation' | 'history';
 
@@ -149,9 +153,10 @@ export function OrdersPage() {
   ];
 
   const isToday = date === today();
+  const operation = useMemo(() => splitOperationOrders(orders), [orders]);
 
   const loadingList = (
-    <div className="grid gap-3 xl:grid-cols-2" aria-busy="true">
+    <div className={ORDER_GRID} aria-busy="true">
       <Skeleton variant="card" />
       <Skeleton variant="card" />
     </div>
@@ -228,18 +233,31 @@ export function OrdersPage() {
             />
           ) : (
             <>
-              <div className="grid gap-3 xl:grid-cols-2">
-                {orders.map((order) => (
-                  <OrderCard
-                    key={order.id}
-                    order={order}
-                    onStatusChange={handleStatusChange}
-                    onPayOrder={setPayingOrder}
-                    onEdit={setEditingOrder}
-                    onAddItems={setAddingItemsOrder}
-                  />
-                ))}
-              </div>
+              {operation.open.length > 0 && (
+                <div className={ORDER_GRID}>
+                  {operation.open.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      onStatusChange={handleStatusChange}
+                      onPayOrder={setPayingOrder}
+                      onEdit={setEditingOrder}
+                      onAddItems={setAddingItemsOrder}
+                    />
+                  ))}
+                </div>
+              )}
+              {operation.closed.length > 0 && (
+                <section className={operation.open.length > 0 ? 'mt-6' : ''} aria-label="Pedidos terminados">
+                  <h2 className="mb-2 text-caption font-semibold uppercase tracking-wide text-muted">Terminados</h2>
+                  {/* Misma grilla que los abiertos: mismas columnas y mismo ancho. */}
+                  <div className={ORDER_GRID}>
+                    {operation.closed.map((order) => (
+                      <OrderClosedCard key={order.id} order={order} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
+                    ))}
+                  </div>
+                </section>
+              )}
               {hasMore && loadMoreButton(loadMore, loadingMore, total - orders.length)}
             </>
           )

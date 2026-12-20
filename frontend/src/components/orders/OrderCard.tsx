@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon';
 import { OrderNumber } from '../ui/OrderNumber';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { Stamp } from '../ui/Stamp';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { NEXT_STEP, ORDER_STATUS_UI, ORDER_STEPS } from './order-status';
 import { OrderActionsMenu, ACTIVE_STATUSES } from './OrderActionsMenu';
@@ -83,8 +84,8 @@ interface OrderCardProps {
 }
 
 /**
- * Pedido en la vista Operación: encabezado en una línea, productos y, abajo, las acciones por
- * prioridad (siguiente paso o cobrar, añadir, y el resto en "Más").
+ * Pedido abierto en la vista Operación, como un ticket: número, espera, productos, línea de tiempo
+ * y una sola acción fuerte del color de su fase (siguiente paso o cobrar), más "+" y "Más".
  */
 export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItems }: OrderCardProps) {
   const { currentBranchId } = useAuth();
@@ -94,8 +95,6 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
   const isActive     = ACTIVE_STATUSES.has(order.status);
   const next         = NEXT_STEP[order.status];
   const needsPayment = !order.isPaid && !isCancelled;
-  /** Cobrar junto a un siguiente paso, o Añadir. Sin ninguno, el menú va al lado de la acción principal. */
-  const hasSecondary = Boolean(next && needsPayment) || isActive;
   const hasActions   = Boolean(next) || needsPayment;
   // Solo en la vista consolidada: con una sucursal fija la etiqueta es ruido.
   const branchLabel = currentBranchId === null ? branchName(order.branchId) : null;
@@ -104,7 +103,8 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
     <article
       aria-label={`Pedido #${order.orderNumber}`}
       className={[
-        'rounded-card border border-line border-l-4 bg-surface-card shadow-raised p-4 animate-fade',
+        // Columna flexible: la línea de tiempo y las acciones van al pie, alineadas en toda la fila.
+        '@container flex h-full flex-col rounded-card border border-line border-l-4 bg-surface-card shadow-raised p-4 animate-fade',
         ORDER_STATUS_UI[order.status].accent,
         isCancelled ? 'opacity-70' : '',
       ].join(' ')}
@@ -124,14 +124,15 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
         {isCancelled && <OrderStatusBadge status={order.status} />}
       </div>
 
-      <p className="mt-3 text-body text-main">
-        {order.items.map((item, i) => (
-          <span key={item.id}>
-            {i > 0 && ', '}
-            <span className="font-semibold">{item.quantity}</span> {item.productName}
-          </span>
+      {/* Uno por línea, con la cantidad adelante: se lee como la comanda. */}
+      <ul className="mt-3 space-y-0.5 text-body text-main">
+        {order.items.map((item) => (
+          <li key={item.id} className="flex gap-2">
+            <span className="w-6 shrink-0 font-semibold tabular-nums">{item.quantity}</span>
+            <span className="min-w-0">{item.productName}</span>
+          </li>
         ))}
-      </p>
+      </ul>
 
       {(order.customer || order.notes) && (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-label text-soft">
@@ -144,51 +145,97 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
         </div>
       )}
 
-      {!isCancelled && <OrderProgress status={order.status} />}
+      <div className="mt-auto">
+        {!isCancelled && <OrderProgress status={order.status} />}
 
-      <div className="mt-4 pt-3 border-t border-line">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-heading font-extrabold text-main font-display">{bs(order.total)}</span>
-          <div className="flex items-center gap-2">
-            {needsPayment ? <Badge variant="warning">Sin cobrar</Badge>
-              : order.isPaid ? <span className="text-label text-soft">{paymentSummary(order)}</span>
-              : null}
-            {/* Pedido cerrado (entregado y cobrado, o cancelado): solo queda el menú, junto al total. */}
-            {!hasActions && <OrderActionsMenu order={order} onEdit={onEdit} onStatusChange={onStatusChange} />}
+        <div className="mt-4 pt-3 border-t border-line">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-heading font-extrabold text-main font-display">{bs(order.total)}</span>
+            <div className="flex items-center gap-2">
+              {needsPayment ? <Badge variant="warning">Sin cobrar</Badge>
+                : order.isPaid ? <span className="text-label text-soft">{paymentSummary(order)}</span>
+                : null}
+              {/* Pedido cerrado (entregado y cobrado, o cancelado): solo queda el menú, junto al total. */}
+              {!hasActions && <OrderActionsMenu order={order} onEdit={onEdit} onStatusChange={onStatusChange} />}
+            </div>
           </div>
-        </div>
 
-        {/* En celular la acción principal ocupa su propia fila; las secundarias van debajo, parejas. */}
-        {hasActions && (
-          <div className={`mt-3 flex gap-2 ${hasSecondary ? 'flex-col sm:flex-row' : ''}`}>
-            {next ? (
-              <Button variant={next.variant} className="flex-1 w-full" onClick={() => onStatusChange(order.id, next.status)}>
-                <Icon name={next.icon} size={17} />
-                {next.label}
-              </Button>
-            ) : needsPayment && (
-              <Button variant="success" className="flex-1 w-full" onClick={() => onPayOrder(order)}>
-                <Icon name="cash" size={17} />
-                Cobrar
-              </Button>
-            )}
-            <div className="flex justify-end gap-2">
-              {next && needsPayment && (
-                <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onPayOrder(order)}>
+          {/* Una sola acción llena, del color de la fase; Cobrar secundario con borde y Añadir como "+". */}
+          {hasActions && (
+            <div className="mt-3 flex gap-2">
+              {next ? (
+                <Button variant={next.variant} className="min-w-0 flex-1 whitespace-nowrap" onClick={() => onStatusChange(order.id, next.status)}>
+                  <Icon name={next.icon} size={17} />
+                  {next.label}
+                </Button>
+              ) : needsPayment && (
+                <Button variant="success" className="min-w-0 flex-1 whitespace-nowrap" onClick={() => onPayOrder(order)}>
                   <Icon name="cash" size={17} />
                   Cobrar
                 </Button>
               )}
+              {next && needsPayment && (
+                // En una tarjeta angosta queda solo el ícono, como "+": así la acción principal no se aprieta.
+                <Button variant="secondary" className="shrink-0 px-3" aria-label="Cobrar" title="Cobrar" onClick={() => onPayOrder(order)}>
+                  <Icon name="cash" size={17} />
+                  <span className="hidden @min-[21rem]:inline">Cobrar</span>
+                </Button>
+              )}
               {isActive && (
-                <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onAddItems(order)}>
-                  <Icon name="plus" size={17} />
-                  Añadir
+                <Button variant="secondary" className="w-11 shrink-0 px-0" aria-label="Añadir productos" title="Añadir productos" onClick={() => onAddItems(order)}>
+                  <Icon name="plus" size={20} strokeWidth={2} />
                 </Button>
               )}
               <OrderActionsMenu order={order} onEdit={onEdit} onStatusChange={onStatusChange} />
             </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Pedido terminado (entregado y cobrado, o cancelado): completo y del mismo tamaño que los demás,
+ * pero como un ticket ya cerrado. Papel sin sombra, borde punteado, un sello en vez de la línea de
+ * tiempo y sin acciones: solo el menú, para editar o reimprimir.
+ */
+export function OrderClosedCard({ order, onEdit, onStatusChange }: Pick<OrderCardProps, 'order' | 'onEdit' | 'onStatusChange'>) {
+  const isCancelled = order.status === OrderStatus.CANCELLED;
+  return (
+    <article
+      aria-label={`Pedido #${order.orderNumber}`}
+      className="flex h-full flex-col rounded-card border border-dashed border-line-strong bg-surface-2 p-4"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-soft"><OrderNumber value={order.orderNumber} /></h3>
+            <Badge>{orderTypeLabels[order.type]}</Badge>
           </div>
-        )}
+          <p className="mt-1 text-label text-muted">{orderMoment(order)}</p>
+        </div>
+        <Stamp tone={isCancelled ? 'danger' : 'success'}>{isCancelled ? 'Cancelado' : 'Cobrado'}</Stamp>
+      </div>
+
+      <ul className="mt-3 space-y-0.5 text-body text-soft">
+        {order.items.map((item) => (
+          <li key={item.id} className="flex gap-2">
+            <span className="w-6 shrink-0 font-semibold tabular-nums">{item.quantity}</span>
+            <span className="min-w-0">{item.productName}</span>
+          </li>
+        ))}
+      </ul>
+      {order.customer && (
+        <p className="mt-2 inline-flex items-center gap-1.5 text-label text-muted"><Icon name="user" size={14} />{order.customer.name}</p>
+      )}
+
+      <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+        <span className={`font-display text-heading font-extrabold ${isCancelled ? 'text-muted line-through' : 'text-soft'}`}>{bs(order.total)}</span>
+        <div className="flex items-center gap-2">
+          {!isCancelled && <span className="text-label text-muted">{paymentSummary(order)}</span>}
+          <OrderActionsMenu order={order} onEdit={onEdit} onStatusChange={onStatusChange} />
+        </div>
       </div>
     </article>
   );

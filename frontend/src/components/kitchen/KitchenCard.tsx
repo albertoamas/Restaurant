@@ -14,12 +14,13 @@ const WAIT_WARNING_MIN = 5;
 const WAIT_URGENT_MIN  = 10;
 
 /**
- * Acción de cada columna: mismo texto, color e ícono que el siguiente paso en Pedidos. No hay un
+ * Acción de cada columna: mismo color e ícono que el siguiente paso en Pedidos (el de la fase en
+ * la que está el pedido); el texto es más largo porque la columna tiene lugar. No hay un
  * estado "Listo": terminar en la cocina deja el pedido como entregado, y el botón lo dice así.
  */
 const ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatus; icon: IconName; variant: ButtonVariant }>> = {
-  [OrderStatus.PENDING]:   { label: 'Iniciar preparación', next: OrderStatus.PREPARING, icon: 'flame', variant: 'info' },
-  [OrderStatus.PREPARING]: { label: 'Marcar como entregado', next: OrderStatus.DELIVERED, icon: 'check', variant: 'success' },
+  [OrderStatus.PENDING]:   { label: 'Iniciar preparación', next: OrderStatus.PREPARING, icon: 'flame', variant: 'warning-solid' },
+  [OrderStatus.PREPARING]: { label: 'Marcar como entregado', next: OrderStatus.DELIVERED, icon: 'check', variant: 'info' },
 };
 
 function waitTone(minutes: number) {
