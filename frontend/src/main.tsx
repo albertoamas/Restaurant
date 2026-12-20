@@ -20,6 +20,7 @@ import '@fontsource/barlow/latin-700.css';
 import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/caveat/latin-500.css';
 import './styles/index.css';
 
 // Antes del primer render: `beforeinstallprompt` puede dispararse antes de que monte el menú.

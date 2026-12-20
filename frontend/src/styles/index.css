@@ -36,6 +36,8 @@
   --success-solid: #1f7a4d; --success-solid-hover: #1a6640;
   /* Tinta: botones de paso intermedio y etiquetas neutras fuertes */
   --ink:          #151311;  --on-ink: #f6f1e7;  --ink-hover: #2c2824;
+  /* Noche: franja oscura en ambos temas (en oscuro, un poco más profunda que la página) */
+  --night:        #151311;  --on-night: #f6f1e7;
   /* Scrollbar */
   --scrollbar-thumb:       #d4cab8;
   --scrollbar-thumb-hover: #a89e8c;
@@ -75,6 +77,7 @@
   --danger:       #ff6a3d;  --danger-soft:  #3a1d12;  --danger-text:  #ff8a66;  --danger-line:  #6b2e1a;
   --success-solid: #1f7a4d; --success-solid-hover: #238a57;
   --ink:          #f6f1e7;  --on-ink: #151311;  --ink-hover: #e5dccb;
+  --night:        #0b0a09;  --on-night: #f6f1e7;
   --scrollbar-thumb:       #3d3832;
   --scrollbar-thumb-hover: #575047;
   --aurora-opacity: 0;
@@ -186,6 +189,8 @@
   --font-heading: 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-mono:    'IBM Plex Mono', ui-monospace, monospace;
+  /* Letra a mano: solo la hoja de cuaderno de la página de inicio, nunca texto de la app */
+  --font-hand:    'Caveat', cursive;
 
   /* Escala tipográfica: tamaños con nombre de rol (`text-title`, `text-body`…). */
   /* Barlow se ve más chica que Onest al mismo tamaño: la escala sube un paso. */
@@ -238,6 +243,24 @@
   --color-ink:        var(--ink);
   --color-ink-hover:  var(--ink-hover);
   --color-on-ink:     var(--on-ink);
+  --color-night:      var(--night);
+  --color-on-night:   var(--on-night);
+
+  /* Objetos de papel de las ilustraciones (cuaderno, ticket, chat): son objetos físicos, no
+     cambian con el tema. Solo los usa la página de inicio. */
+  --color-paper-ticket:     #fffdf7;
+  --color-paper-ink:        #151311;
+  --color-paper-rule:       #b5ad9f;
+  --color-paper-stamp:      #1f7a4d;
+  --color-notebook:         #fbf8ef;
+  --color-notebook-rule:    #c9d6e6;
+  --color-notebook-margin:  #e7a9a0;
+  --color-pen:              #2b3f73;
+  --color-pen-faded:        #6c7aa0;
+  --color-chat-bg:          #efe7d8;
+  --color-chat-in:          #ffffff;
+  --color-chat-out:         #d9f3c9;
+  --color-chat-meta:        #6b655b;
 
   /* Estados por uso: `bg-success-soft text-success-text border-success-line`, `bg-danger`... */
   --color-success:       var(--success);

@@ -19,8 +19,7 @@ const SECTIONS: LegalSectionRef[] = [
 
 export function PrivacyPage() {
   return (
-    <LegalLayout
-      icon="lock"
+    <LegalLayout
       title="Política de privacidad"
       summary="Qué datos guarda YankoPOS, para qué los usa, con quién los comparte y cómo puedes pedir que los corrijamos o borremos."
       updatedAt={UPDATED_AT}

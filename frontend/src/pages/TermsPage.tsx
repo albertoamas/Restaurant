@@ -19,8 +19,7 @@ const SECTIONS: LegalSectionRef[] = [
 
 export function TermsPage() {
   return (
-    <LegalLayout
-      icon="document"
+    <LegalLayout
       title="Términos y condiciones"
       summary="Las reglas para usar YankoPOS: quién lo ofrece, cómo se contrata y qué se espera de cada parte."
       updatedAt={UPDATED_AT}
