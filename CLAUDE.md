@@ -218,7 +218,9 @@ Brand "Comanda" (vermilion, paper, ink; Barlow + Barlow Condensed): status color
 `bg-primary-600` fill is `text-on-primary` (dark mode inverts it). Tokens that alias a usage
 variable live in `@theme inline`, so a `data-theme="light"` block inside dark mode (kitchen
 tickets) gets light values; in inline styles use the usage variable (`var(--surface-card)`),
-never `var(--color-…)`. Screen-by-screen migration
+never `var(--color-…)`. Chart colors are `--chart-1` to `--chart-8` (validated for color
+blindness, fixed order) and `chartColors.ts` only maps roles (sales, expenses, profit) to them.
+Screen-by-screen migration
 plan: `docs/migracion-marca.md` (local).
 
 - `QueryClient` (`lib/query-client.ts`): `staleTime` 30 s, `refetchOnWindowFocus: false`,

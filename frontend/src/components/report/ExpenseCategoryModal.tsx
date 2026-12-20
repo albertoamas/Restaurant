@@ -90,7 +90,7 @@ function ItemRow({ item, categoryTotal }: { item: ExpenseItemSummaryDto; categor
       </div>
       <div className="mt-1.5 flex items-center gap-2">
         <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-3">
-          <div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.min(pct, 100)}%` }} />
+          <div className="h-full rounded-full bg-chart-2" style={{ width: `${Math.min(pct, 100)}%` }} />
         </div>
         <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted">{Math.round(pct)}%</span>
       </div>

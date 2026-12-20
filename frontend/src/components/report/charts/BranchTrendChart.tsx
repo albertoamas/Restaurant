@@ -9,7 +9,7 @@ import {
 } from 'recharts';
 import type { BranchSeries, ChartRow } from '../../../utils/branch-series';
 import { ChartTooltip } from './ChartTooltip';
-import { TICK_COLOR, TICK_SIZE, useChartColors } from './chartColors';
+import { TICK_SIZE, useChartColors } from './chartColors';
 import { formatAmountAxis, formatBsFull, formatDayTick, useChartAnimation } from './chartFormat';
 
 interface Props {
@@ -30,7 +30,7 @@ export function BranchTrendChart({ data, series }: Props) {
         <CartesianGrid strokeDasharray="3 3" stroke={c.grid} vertical={false} />
         <XAxis
           dataKey="fecha"
-          tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+          tick={{ fill: c.tick, fontSize: TICK_SIZE }}
           axisLine={false}
           tickLine={false}
           interval="preserveStartEnd"
@@ -38,7 +38,7 @@ export function BranchTrendChart({ data, series }: Props) {
           minTickGap={16}
         />
         <YAxis
-          tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+          tick={{ fill: c.tick, fontSize: TICK_SIZE }}
           axisLine={false}
           tickLine={false}
           tickFormatter={formatAmountAxis}
@@ -46,7 +46,7 @@ export function BranchTrendChart({ data, series }: Props) {
         />
         <Tooltip
           content={<ChartTooltip formatter={formatBsFull} />}
-          cursor={{ stroke: TICK_COLOR, strokeOpacity: 0.4, strokeWidth: 1 }}
+          cursor={{ stroke: c.tick, strokeOpacity: 0.4, strokeWidth: 1 }}
           wrapperStyle={{ background: 'none', border: 'none', boxShadow: 'none', padding: 0 }}
         />
         {series.map((s) => (

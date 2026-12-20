@@ -10,7 +10,7 @@ import {
 } from 'recharts';
 import type { BranchSeries, ChartRow } from '../../../utils/branch-series';
 import { ChartTooltip } from './ChartTooltip';
-import { TICK_COLOR, TICK_SIZE, useChartColors } from './chartColors';
+import { TICK_SIZE, useChartColors } from './chartColors';
 import { formatAmountAxis, formatBsFull, useChartAnimation } from './chartFormat';
 
 interface Props {
@@ -45,18 +45,18 @@ export function BranchTotalsChart({ data, series }: Props) {
         <CartesianGrid strokeDasharray="3 3" stroke={c.grid} vertical={false} />
         <XAxis
           dataKey="metric"
-          tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+          tick={{ fill: c.tick, fontSize: TICK_SIZE }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
-          tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+          tick={{ fill: c.tick, fontSize: TICK_SIZE }}
           axisLine={false}
           tickLine={false}
           tickFormatter={formatAmountAxis}
           width={44}
         />
-        <ReferenceLine y={0} stroke={TICK_COLOR} strokeOpacity={0.5} />
+        <ReferenceLine y={0} stroke={c.tick} strokeOpacity={0.5} />
         <Tooltip
           content={<ChartTooltip formatter={formatBsFull} />}
           cursor={{ fill: c.grid }}

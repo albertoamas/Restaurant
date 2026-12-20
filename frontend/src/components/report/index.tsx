@@ -10,8 +10,8 @@ import { bs } from '../../utils/money';
 
 const KPI_TONE = {
   neutral:  'text-main',
-  positive: 'text-emerald-700 dark:text-emerald-300',
-  negative: 'text-red-700 dark:text-red-300',
+  positive: 'text-success-text',
+  negative: 'text-danger-text',
 };
 
 /** Cifra principal de una sección: etiqueta, valor y una línea de contexto opcional. */
@@ -62,7 +62,7 @@ export function BreakdownRow({ label, value, pct, color }: {
   value: string;
   /** 0 a 100. */
   pct: number;
-  /** Clase de fondo de la barra (ej.: bg-emerald-500). */
+  /** Clase de fondo de la barra (ej.: bg-chart-1). */
   color: string;
 }) {
   return (

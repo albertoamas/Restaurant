@@ -147,7 +147,7 @@ function RaffleDetailContent({ id }: { id: string }) {
       >
         {raffle.description && <p className="text-body text-soft">{raffle.description}</p>}
         {isActive && next !== null && (
-          <p className="mt-2 text-label text-amber-800 dark:text-amber-300">Cierra el sorteo para registrar ganadores: así no entran tickets nuevos mientras se elige.</p>
+          <p className="mt-2 text-label text-warning-text">Cierra el sorteo para registrar ganadores: así no entran tickets nuevos mientras se elige.</p>
         )}
       </PageHeader>
 

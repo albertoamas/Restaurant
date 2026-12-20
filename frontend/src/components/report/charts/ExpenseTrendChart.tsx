@@ -8,7 +8,7 @@ import {
   YAxis,
 } from 'recharts';
 import { ChartTooltip } from './ChartTooltip';
-import { TICK_COLOR, TICK_SIZE, useChartColors } from './chartColors';
+import { TICK_SIZE, useChartColors } from './chartColors';
 import { formatAmountAxis, formatBsFull, formatDayTick, useChartAnimation } from './chartFormat';
 
 interface Props {
@@ -32,8 +32,8 @@ export function ExpenseTrendChart({ byDay, days }: Props) {
       <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="gradGastos" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%"  stopColor={c.rose} stopOpacity={0.35} />
-            <stop offset="95%" stopColor={c.rose} stopOpacity={0.02} />
+            <stop offset="5%"  stopColor={c.expenses} stopOpacity={0.35} />
+            <stop offset="95%" stopColor={c.expenses} stopOpacity={0.02} />
           </linearGradient>
         </defs>
 
@@ -41,13 +41,13 @@ export function ExpenseTrendChart({ byDay, days }: Props) {
 
         <XAxis
           dataKey="fecha"
-          tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+          tick={{ fill: c.tick, fontSize: TICK_SIZE }}
           axisLine={false}
           tickLine={false}
           interval="preserveStartEnd"
         />
         <YAxis
-          tick={{ fill: TICK_COLOR, fontSize: TICK_SIZE }}
+          tick={{ fill: c.tick, fontSize: TICK_SIZE }}
           axisLine={false}
           tickLine={false}
           tickFormatter={formatAmountAxis}
@@ -63,11 +63,11 @@ export function ExpenseTrendChart({ byDay, days }: Props) {
           type="monotone"
           dataKey="Gastos"
           isAnimationActive={animate}
-          stroke={c.rose}
+          stroke={c.expenses}
           strokeWidth={2.5}
           fill="url(#gradGastos)"
           dot={false}
-          activeDot={{ r: 4, fill: c.rose, stroke: 'none' }}
+          activeDot={{ r: 4, fill: c.expenses, stroke: 'none' }}
         />
       </AreaChart>
     </ResponsiveContainer>

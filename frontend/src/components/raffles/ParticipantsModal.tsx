@@ -67,7 +67,7 @@ function ParticipantRow({ p, threshold, raffleName, printSettings, onSetPrinted 
   ].filter(Boolean).join(', ');
 
   return (
-    <li className={isWinner ? 'bg-amber-500/8' : ''}>
+    <li className={isWinner ? 'bg-warning-soft' : ''}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -116,8 +116,8 @@ function ParticipantRow({ p, threshold, raffleName, printSettings, onSetPrinted 
                     <span className="w-14 shrink-0 text-label font-semibold text-main tabular-nums">#{t.number}</span>
                     <span className="min-w-0 flex-1 text-label">
                       {t.winnerPosition !== undefined
-                        ? <span className="font-semibold text-amber-800 dark:text-amber-300">Ganó el {positionLabel(t.winnerPosition)}</span>
-                        : t.printed ? <span className="text-emerald-700 dark:text-emerald-300">En el ánfora</span> : <span className="text-muted">Sin imprimir</span>}
+                        ? <span className="font-semibold text-warning-text">Ganó el {positionLabel(t.winnerPosition)}</span>
+                        : t.printed ? <span className="text-success-text">En el ánfora</span> : <span className="text-muted">Sin imprimir</span>}
                     </span>
                     {t.printed && (
                       <Button size="sm" variant="ghost" loading={busy === t.id} onClick={() => run(t.id, () => onSetPrinted([t.id], false))}>
