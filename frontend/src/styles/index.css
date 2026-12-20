@@ -5,28 +5,29 @@
 
 /*
  * Marca Comanda (manual de marca de YankoPOS). Tres capas:
- *   1. Marca: papel #F6F1E7, ticket #FFFDF7, tinta #151311, lápiz #5E5950, bermellón #EF4A1F,
- *      bermellón botón #B9360C, verde cuadra #1F7A4D, ámbar #A15C07.
+ *   1. Marca: fondo blanco cálido #F5F3EF, tarjeta blanca #FFFFFF, tinta #151311, lápiz #5A5650,
+ *      bermellón #EF4A1F, bermellón botón #B9360C, verde cuadra #1F7A4D, ámbar #E0A000,
+ *      rojo de eliminar y error #D91E2E. El papel crema (#F6F1E7) queda solo en lo impreso.
  *   2. Uso (este bloque): qué significa cada color, en claro y en oscuro.
  *   3. Componentes (components/ui): lo único que usan las pantallas. Ninguna escribe colores.
  */
 /* [data-theme="light"] dentro del tema oscuro: piezas que son papel en los dos (comandas de cocina). */
 :root, [data-theme="light"] {
-  /* Superficies: papel de fondo, ticket encima */
-  --surface-page:       #f6f1e7;
-  --surface-card:       #fffdf7;
-  --surface-2:          #efe8db;
-  --surface-3:          #e5dccb;
-  --surface-card-hover: #faf6ee;
-  --surface-sidebar:    #fbf8f1;
+  /* Superficies: fondo blanco cálido, tarjetas blancas encima */
+  --surface-page:       #f5f3ef;
+  --surface-card:       #ffffff;
+  --surface-2:          #eeebe5;
+  --surface-3:          #e3dfd7;
+  --surface-card-hover: #fafafa;
+  --surface-sidebar:    #ffffff;
   --surface-overlay:    #151311;  /* el velo de los modales queda oscuro */
   /* Texto */
   --text-main:          #151311;
-  --text-soft:          #5e5950;
-  --text-muted:         #6b655b;  /* ≥ 4.5:1 sobre page, card y surface-2 */
+  --text-soft:          #5a5650;
+  --text-muted:         #69645c;  /* ≥ 4.5:1 sobre page, card y surface-2 */
   /* Bordes */
-  --border-subtle:      #ddd5c7;
-  --border-strong:      #c5bba9;
+  --border-subtle:      #e4e0d8;
+  --border-strong:      #c8c2b6;
   /* Acción: texto sobre un fondo bermellón */
   --on-primary:         #ffffff;
   /* Estados: fuerte (relleno, punto), suave (fondo), texto y borde */
@@ -34,8 +35,8 @@
   /* Texto sobre un relleno ámbar: siempre oscuro (el blanco no llega a 3:1) */
   --on-warning:   #151311;
   --warning:      #e0a000;  --warning-soft: #f8ebd3;  --warning-text: #8a4f06;  --warning-line: #e6c48c;
-  /* Error: rojo frío, separado del bermellón de la marca (#b9360c) para que un aviso no parezca un botón */
-  --danger:       #c8233c;  --danger-soft:  #fbe4e7;  --danger-text:  #a3142a;  --danger-line:  #f0b2ba;
+  /* Eliminar y error: rojo intenso, separado del bermellón de la marca (#b9360c) por el tono */
+  --danger:       #d91e2e;  --danger-soft:  #fde5e7;  --danger-text:  #b3111f;  --danger-line:  #f3b0b6;
   /* En proceso (pedido en preparación): el azul de la paleta de gráficos */
   --info:         #2f6db5;  --info-soft:    #e3edf8;  --info-text:    #235590;  --info-line:    #a9c3e4;
   --info-solid:   #2f6db5;  --info-solid-hover: #275d9c;
@@ -91,8 +92,8 @@
   --cash-open-text:        var(--success-text);
   --cash-open-text-soft:   var(--success-text);
   /* Skeleton */
-  --shimmer-from: #efe8db;
-  --shimmer-to:   #f8f3ea;
+  --shimmer-from: #eeebe5;
+  --shimmer-to:   #f7f7f8;
 }
 
 [data-theme="dark"] {
@@ -112,7 +113,7 @@
   --on-primary:         #151311;
   --success:      #3fbf7f;  --success-soft: #16281e;  --success-text: #6fd69f;  --success-line: #2c5a40;
   --warning:      #e0a03a;  --warning-soft: #2e2312;  --warning-text: #f0b860;  --warning-line: #5e4519;
-  --danger:       #f0506e;  --danger-soft:  #361520;  --danger-text:  #ff8ba0;  --danger-line:  #6b2335;
+  --danger:       #ff4d57;  --danger-soft:  #3a1417;  --danger-text:  #ff8f96;  --danger-line:  #722329;
   --info:         #4f8fd8;  --info-soft:    #15202e;  --info-text:    #8db8ec;  --info-line:    #284466;
   --info-solid:   #2f6db5;  --info-solid-hover: #3a7cc8;
   --success-solid: #1f7a4d; --success-solid-hover: #238a57;
@@ -291,11 +292,11 @@
 
   /* Objetos de papel de las ilustraciones (cuaderno, ticket, chat): son objetos físicos, no
      cambian con el tema. Solo los usa la página de inicio. */
-  --color-paper-ticket:     #fffdf7;
+  --color-paper-ticket:     #ffffff;
   --color-paper-ink:        #151311;
   --color-paper-rule:       #b5ad9f;
   --color-paper-stamp:      #1f7a4d;
-  --color-notebook:         #fbf8ef;
+  --color-notebook:         #fafafa;
   --color-notebook-rule:    #c9d6e6;
   --color-notebook-margin:  #e7a9a0;
   --color-pen:              #2b3f73;
