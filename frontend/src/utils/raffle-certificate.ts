@@ -19,10 +19,6 @@ export interface BusinessInfo {
   phone?:   string;
 }
 
-function initials(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();
-}
-
 // Esquina del marco: escuadra bermellón
 function corner(pos: 'tl' | 'tr' | 'bl' | 'br'): string {
   const isTop    = pos === 'tl' || pos === 'tr';
@@ -48,7 +44,6 @@ export function buildWinnerCertificateHtml(
   const drawnDate = new Date(winner.drawnAt);
   const dateStr   = drawnDate.toLocaleDateString('es-BO', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const logoBlock = `<div style="width:52px;height:52px;border-radius:12px;background:${ACCENT};display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:800;font-family:${DISPLAY};flex-shrink:0">${esc(initials(business.name))}</div>`;
 
   const prizeBlock = winner.prizeDescription
     ? `<div style="margin:12px 0 14px;text-align:center">
@@ -115,13 +110,11 @@ export function buildWinnerCertificateHtml(
       justify-content:center;gap:14px;width:100%">
 
       <!-- Header -->
-      <div style="display:flex;align-items:center;gap:12px">
-        ${logoBlock}
-        <div>
-          <div style="font-family:${DISPLAY};font-size:20px;font-weight:800;text-transform:uppercase;
-            color:${INK};letter-spacing:-0.01em;line-height:1.2">${esc(business.name)}</div>
-          ${addressLine}
-        </div>
+      <!-- Solo el nombre del negocio: unas iniciales en un cuadro parecían un logo inventado. -->
+      <div style="text-align:center">
+        <div style="font-family:${DISPLAY};font-size:22px;font-weight:800;text-transform:uppercase;
+          color:${INK};letter-spacing:-0.01em;line-height:1.2">${esc(business.name)}</div>
+        ${addressLine}
       </div>
 
       <!-- Central block — 480px column -->
