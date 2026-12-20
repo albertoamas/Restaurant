@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { UserRole } from '@pos/shared';
 import type { ExpenseConceptDto, ExpenseDto } from '@pos/shared';
@@ -7,11 +7,9 @@ import { useExpenses } from '../hooks/useExpenses';
 import { useAuth } from '../context/auth.context';
 import { useBranchNames } from '../hooks/useBranches';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
-import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { PageShell } from '../components/ui/PageShell';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
-import { Skeleton } from '../components/ui/Skeleton';
 import { PickBranch } from '../components/branch/PickBranch';
 import { bs } from '../utils/money';
 import { ExpenseEditModal } from '../components/expenses/ExpenseEditModal';
@@ -19,11 +17,11 @@ import { ExpensePicker } from '../components/expenses/ExpensePicker';
 import { QuickExpenseDialog } from '../components/expenses/QuickExpenseDialog';
 import { ConceptFormModal, type ConceptFormTarget } from '../components/expenses/ConceptFormModal';
 import { ExpenseCatalog } from '../components/expenses/ExpenseCatalog';
-import { ExpenseList } from '../components/expenses/ExpenseList';
+import { TodayExpenses } from '../components/expenses/TodayExpenses';
 import { ExpenseMovements } from '../components/expenses/ExpenseMovements';
 import { ExpenseDetailSheet } from '../components/expenses/ExpenseDetailSheet';
 import { handleApiError } from '../utils/api-error';
-import { formatDayRange, today } from '../utils/date';
+import { today } from '../utils/date';
 import { getBoliviaDayBounds } from '../utils/timezone';
 
 type Tab = 'register' | 'movements' | 'catalog';
@@ -32,13 +30,13 @@ type Tab = 'register' | 'movements' | 'catalog';
 const TAB_HINT: Record<Tab, string> = {
   register:  'Toca el gasto y escribe el monto',
   movements: 'Revisa, corrige o anula',
-  catalog:   'Los gastos que registras seguido y sus categorías',
+  catalog:   'Los gastos que registras y sus categorías. Cambiarlos no toca lo ya registrado',
 };
 
 /**
- * Gastos en tres pestañas: Registrar (lo frecuente: tocar el gasto y escribir el monto),
- * Movimientos (revisar un período, filtrar, corregir o anular) y Lista (qué gastos existen y sus
- * categorías). Se abre en Registrar.
+ * Gastos en tres pestañas: Registrar (lo frecuente: tocar el gasto y escribir el monto, con lo de
+ * hoy a la vista), Movimientos (revisar un período, filtrar, corregir o anular) y Mis gastos (qué
+ * gastos existen y sus categorías). Se abre en Registrar. Los gastos no tocan la caja.
  */
 export function ExpensesPage() {
   const { currentBranchId, user } = useAuth();
@@ -53,6 +51,14 @@ export function ExpensesPage() {
   const [editing, setEditing]           = useState<ExpenseDto | null>(null);
   const [voiding, setVoiding]           = useState<ExpenseDto | null>(null);
   const [voidBusy, setVoidBusy]         = useState(false);
+  /** El gasto recién registrado: se resalta un momento en "Hoy". */
+  const [freshId, setFreshId]           = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!freshId) return;
+    const t = setTimeout(() => setFreshId(null), 2500);
+    return () => clearTimeout(t);
+  }, [freshId]);
 
   const isOwner = user?.role === UserRole.OWNER;
   const branchParam = isOwner ? (currentBranchId ?? undefined) : undefined;
@@ -97,39 +103,33 @@ export function ExpensesPage() {
             options={[
               { value: 'register', label: 'Registrar' },
               { value: 'movements', label: 'Movimientos' },
-              { value: 'catalog', label: 'Lista' },
+              { value: 'catalog', label: 'Mis gastos' },
             ]}
           />
         }
       />
 
       {tab === 'register' && (
-        <div className="space-y-4">
-          <section className="rounded-card border border-line bg-surface-card shadow-raised p-4 sm:p-5">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-5">
+          <div className="lg:order-2">
+            <TodayExpenses
+              expenses={todayExpenses}
+              total={todaySummary.total}
+              loading={todayLoading}
+              freshId={freshId}
+              onOpen={setDetail}
+            />
+          </div>
+          <section className="rounded-card border border-line bg-surface-card p-4 shadow-raised sm:p-5 lg:order-1">
             {canRegister ? (
               <ExpensePicker
                 onPick={setActive}
                 onAdd={(name) => setCreating({ mode: 'create', name, thenRegister: true })}
+                onEditList={() => changeTab('catalog')}
               />
             ) : (
               <PickBranch description="Cada gasto se registra en una sucursal." />
             )}
-          </section>
-
-          <section className="overflow-hidden rounded-card border border-line bg-surface-card shadow-raised">
-            <div className="flex items-baseline justify-between gap-3 px-4 py-3 sm:px-5">
-              <h2 className="text-heading font-semibold text-main">Registrado hoy</h2>
-              <span className="text-body font-semibold text-main tabular-nums">{bs(todaySummary.total)}</span>
-            </div>
-            <div className="border-t border-line">
-              {todayLoading ? (
-                <div className="p-4"><Skeleton variant="rect" h="96px" /></div>
-              ) : todayExpenses.length === 0 ? (
-                <EmptyState compact icon="receipt" title={`Nada registrado hoy, ${formatDayRange(todayStr, todayStr)}`} description="Lo que registres aparece aquí para revisarlo al momento." />
-              ) : (
-                <ExpenseList expenses={todayExpenses} onOpen={setDetail} />
-              )}
-            </div>
           </section>
         </div>
       )}
@@ -146,7 +146,7 @@ export function ExpensesPage() {
         <QuickExpenseDialog
           concept={active}
           onClose={() => setActive(null)}
-          onSaved={() => { setActive(null); invalidate(); }}
+          onSaved={(saved) => { setActive(null); setFreshId(saved.id); invalidate(); }}
         />
       )}
 

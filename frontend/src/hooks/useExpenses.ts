@@ -8,11 +8,15 @@ import { queryKeys } from '../lib/query-keys';
 
 const EMPTY_SUMMARY: ExpenseSummaryDto = { total: 0, byCategory: {}, byDay: {}, transactionCount: 0 };
 
-/** Cualquier cambio de gastos (en este u otro equipo) invalida todo lo que cuelga de 'expenses'. */
+/**
+ * Cualquier cambio de gastos (en este u otro equipo) invalida todo lo que cuelga de 'expenses' y
+ * la lista de gastos: su uso y "la última vez" salen de lo registrado.
+ */
 function useExpenseEventsSync() {
   const queryClient = useQueryClient();
   const invalidate = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: queryKeys.expensesAll });
+    queryClient.invalidateQueries({ queryKey: queryKeys.expenseConcepts });
   }, [queryClient]);
   useSocketEvent(SOCKET_EVENTS.EXPENSE_CREATED, invalidate);
   useSocketEvent(SOCKET_EVENTS.EXPENSE_UPDATED, invalidate);

@@ -4,7 +4,6 @@ import { EXPENSE_CATALOG_LIMITS, SUGGESTED_EXPENSE_CATALOG } from '@pos/shared';
 import type { ExpenseCategoryDto, ExpenseConceptDto } from '@pos/shared';
 import { expensesApi } from '../../api/expenses.api';
 import { useExpenseCategories, useExpenseConcepts } from '../../hooks/useExpenses';
-import { ActionMenu } from '../ui/ActionMenu';
 import { Button } from '../ui/Button';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { EmptyState } from '../ui/EmptyState';
@@ -14,6 +13,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { ConceptFormModal, type ConceptFormTarget } from './ConceptFormModal';
 import { CategoryFormModal } from './CategoryFormModal';
 import { SuggestedCatalogModal } from './SuggestedCatalogModal';
+import { ConceptInlineEditor } from './ConceptInlineEditor';
 import { handleApiError } from '../../utils/api-error';
 import { Notice } from '../ui/Notice';
 import { bs } from '../../utils/money';
@@ -25,9 +25,12 @@ type Removing =
 const conceptDetail = (c: ExpenseConceptDto) =>
   `${c.unit ? `Por ${c.unit}` : 'Monto libre'}${c.defaultUnitPrice ? `, habitual ${bs(c.defaultUnitPrice)}` : ''}`;
 
+/** Desde cuántos lugares libres se avisa del tope (antes, el aviso era ruido). */
+const NEAR_LIMIT = 5;
+
 /**
- * La lista de gastos, a pantalla completa: qué gastos existen, agrupados por su categoría. Las
- * categorías se administran desde el encabezado de su grupo. Aquí no se registra nada.
+ * Mis gastos: qué gastos existen, agrupados por su categoría. Tocar un gasto lo edita en su fila;
+ * la categoría se renombra (o elimina) desde su encabezado. Aquí no se registra nada.
  */
 export function ExpenseCatalog() {
   const { categories, loading: catLoading } = useExpenseCategories();
@@ -39,6 +42,8 @@ export function ExpenseCatalog() {
   const [removing, setRemoving]         = useState<Removing | null>(null);
   const [busy, setBusy]                 = useState(false);
   const [suggested, setSuggested]       = useState(false);
+  /** El gasto que se está editando en su fila. */
+  const [editingId, setEditingId]       = useState<string | null>(null);
 
   const q = query.trim().toLowerCase();
   const groups = useMemo(() => {
@@ -65,6 +70,9 @@ export function ExpenseCatalog() {
   const have = new Set(categories.map((c) => c.name.toLowerCase()));
   const suggestionsLeft = SUGGESTED_EXPENSE_CATALOG.some((g) => !have.has(g.name.toLowerCase()));
 
+  const nearConcepts   = EXPENSE_CATALOG_LIMITS.concepts - concepts.length <= NEAR_LIMIT;
+  const nearCategories = EXPENSE_CATALOG_LIMITS.categories - categories.length <= NEAR_LIMIT;
+
   const countIn = (categoryId: string) => concepts.filter((c) => c.categoryId === categoryId).length;
 
   const handleRemove = async () => {
@@ -80,6 +88,7 @@ export function ExpenseCatalog() {
       }
       invalidate();
       setRemoving(null);
+      setEditingId(null);
     } catch (err) {
       handleApiError(err, 'No se pudo quitar');
     } finally {
@@ -113,17 +122,14 @@ export function ExpenseCatalog() {
       </div>
 
       <div className="space-y-1">
-        <p className="text-label text-soft">
-          Aquí defines qué gastos existen. Cambiar o quitar uno no afecta lo ya registrado.
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        {(nearConcepts || nearCategories) && !conceptsFull && !categoriesFull && (
           <p className="text-label text-muted tabular-nums">
-            {concepts.length} de {EXPENSE_CATALOG_LIMITS.concepts} gastos. {categories.length} de {EXPENSE_CATALOG_LIMITS.categories} categorías.
+            {sentencesOf(
+              nearConcepts && `Te quedan ${EXPENSE_CATALOG_LIMITS.concepts - concepts.length} lugares para gastos`,
+              nearCategories && `Te quedan ${EXPENSE_CATALOG_LIMITS.categories - categories.length} para categorías`,
+            )}.
           </p>
-          {categories.length > 0 && suggestionsLeft && !categoriesFull && (
-            <Button variant="ghost" size="sm" onClick={() => setSuggested(true)}>Agregar del catálogo sugerido</Button>
-          )}
-        </div>
+        )}
         {(conceptsFull || categoriesFull) && (
           <Notice>
             {conceptsFull && categoriesFull
@@ -157,56 +163,80 @@ export function ExpenseCatalog() {
         <div className="columns-1 lg:columns-2 gap-4">
           {groups.map(({ category, items }) => (
             <section key={category.id} aria-label={category.name} className="mb-4 break-inside-avoid overflow-hidden rounded-card border border-line bg-surface-card shadow-raised">
-              <div className="flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-2">
-                <h3 className="min-w-0 flex-1 truncate text-body font-semibold text-main">
+              <div className="flex items-center gap-3 border-b border-line px-4 py-2.5">
+                <h3 className="min-w-0 flex-1 truncate font-display text-title font-extrabold text-main">
                   {category.name}
-                  <span className="ml-2 text-label font-normal text-muted">
+                  <span className="ml-2 font-sans text-label font-normal text-muted">
                     {items.length === 1 ? '1 gasto' : `${items.length} gastos`}
                   </span>
                 </h3>
-                <ActionMenu
-                  label={`Más acciones de la categoría ${category.name}`}
-                  items={[
-                    ...(conceptsFull ? [] : [{ label: 'Agregar gasto aquí', icon: 'plus' as const, onSelect: () => setConceptForm({ mode: 'create', categoryId: category.id }) }]),
-                    { label: 'Renombrar', icon: 'edit', onSelect: () => setCategoryForm({ category }) },
-                    { label: 'Eliminar categoría', icon: 'trash', danger: true, onSelect: () => setRemoving({ kind: 'category', category, count: countIn(category.id) }) },
-                  ]}
-                />
+                <Button variant="ghost" size="sm" onClick={() => setCategoryForm({ category })}>Renombrar</Button>
               </div>
               {items.length === 0 ? (
-                <div className="flex items-center justify-between gap-3 px-4 py-3">
-                  <p className="text-label text-muted">Todavía sin gastos.</p>
-                  <Button variant="ghost" size="sm" disabled={conceptsFull} onClick={() => setConceptForm({ mode: 'create', categoryId: category.id })}>
-                    <Icon name="plus" size={14} />
-                    Agregar
-                  </Button>
-                </div>
+                <p className="px-4 py-3 text-label text-muted">Todavía sin gastos.</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {items.map((c) => (
-                    <li key={c.id} className="flex items-center gap-3 px-4 py-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-body font-medium text-main">{c.name}</p>
-                        <p className="text-caption text-muted">{conceptDetail(c)}</p>
-                      </div>
-                      <ActionMenu
-                        label={`Más acciones de ${c.name}`}
-                        items={[
-                          { label: 'Editar', icon: 'edit', onSelect: () => setConceptForm({ mode: 'edit', concept: c }) },
-                          { label: 'Quitar de la lista', icon: 'trash', danger: true, onSelect: () => setRemoving({ kind: 'concept', concept: c }) },
-                        ]}
-                      />
+                    <li key={c.id}>
+                      {editingId === c.id ? (
+                        <ConceptInlineEditor
+                          concept={c}
+                          categories={categories}
+                          onDone={() => setEditingId(null)}
+                          onSaved={invalidate}
+                          onRemove={() => setRemoving({ kind: 'concept', concept: c })}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(c.id)}
+                          aria-label={`Editar ${c.name}`}
+                          className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:bg-surface-2"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-body font-medium text-main">{c.name}</span>
+                            <span className="block text-caption text-muted">{conceptDetail(c)}</span>
+                          </span>
+                          <Icon name="edit" size={16} className="shrink-0 text-muted" />
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
+              )}
+              {!conceptsFull && (
+                <button
+                  type="button"
+                  onClick={() => setConceptForm({ mode: 'create', categoryId: category.id })}
+                  className="flex w-full items-center gap-2 border-t border-line px-4 py-2.5 text-left text-label font-semibold text-soft transition-colors hover:bg-surface-2 hover:text-main focus-visible:outline-none focus-visible:bg-surface-2"
+                >
+                  <Icon name="plus" size={16} />
+                  Agregar en {category.name}
+                </button>
               )}
             </section>
           ))}
         </div>
       )}
 
+      {categories.length > 0 && suggestionsLeft && !categoriesFull && (
+        <div className="flex justify-center">
+          <Button variant="ghost" size="sm" onClick={() => setSuggested(true)}>Agregar del catálogo sugerido</Button>
+        </div>
+      )}
+
       {conceptForm && <ConceptFormModal target={conceptForm} onClose={() => setConceptForm(null)} />}
-      {categoryForm && <CategoryFormModal category={categoryForm.category} onClose={() => setCategoryForm(null)} />}
+      {categoryForm && (
+        <CategoryFormModal
+          category={categoryForm.category}
+          onClose={() => setCategoryForm(null)}
+          onDelete={categoryForm.category ? () => {
+            const category = categoryForm.category!;
+            setCategoryForm(null);
+            setRemoving({ kind: 'category', category, count: countIn(category.id) });
+          } : undefined}
+        />
+      )}
       {suggested && <SuggestedCatalogModal onClose={() => setSuggested(false)} />}
 
       <ConfirmModal
@@ -228,4 +258,9 @@ export function ExpenseCatalog() {
       />
     </div>
   );
+}
+
+/** "A. B" sin partes vacías. */
+function sentencesOf(...parts: (string | false)[]) {
+  return parts.filter(Boolean).join('. ');
 }

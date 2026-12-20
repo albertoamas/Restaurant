@@ -22,7 +22,7 @@ export function NotebookExtras() {
           Y lo que antes iba al cuaderno
         </h2>
         <ul className="mt-10 grid items-start gap-10 md:grid-cols-3 md:gap-8">
-          <Item title="Gastos" text="Anotas la compra del día y ya se descuenta de la caja.">
+          <Item title="Gastos" text="Anotas la compra del día con un toque y a fin de mes sabes en qué se fue la plata.">
             <div className="lp-receipt">
               {EXPENSES.map(([label, value]) => (
                 <p key={label} className="flex justify-between gap-2"><span>{label}</span><span>{value}</span></p>

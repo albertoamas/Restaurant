@@ -8,10 +8,14 @@ import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { handleApiError } from '../../utils/api-error';
 
-/** Crear una categoría (`category` null) o renombrar una existente. Se monta al abrir. */
-export function CategoryFormModal({ category, onClose }: {
+/**
+ * Crear una categoría (`category` null) o renombrar una existente. Se monta al abrir. Renombrando,
+ * `onDelete` ofrece eliminarla (lo confirma quien lo monta).
+ */
+export function CategoryFormModal({ category, onClose, onDelete }: {
   category: ExpenseCategoryDto | null;
   onClose: () => void;
+  onDelete?: () => void;
 }) {
   const formId = useId();
   // Refresca categorías y gastos juntos (cada gasto lleva el nombre de su categoría).
@@ -44,11 +48,18 @@ export function CategoryFormModal({ category, onClose }: {
       title={category ? `Renombrar "${category.name}"` : 'Nueva categoría'}
       size="sm"
       footer={
+        <div className="flex flex-col gap-3">
+        {category && onDelete && (
+          <Button type="button" variant="danger" size="sm" className="self-start" onClick={onDelete} disabled={saving}>
+            Eliminar la categoría
+          </Button>
+        )}
         <div className="flex gap-3">
           <Button type="button" variant="secondary" fullWidth onClick={onClose} disabled={saving}>Cancelar</Button>
           <Button type="submit" form={formId} fullWidth loading={saving} disabled={!name.trim()}>
             {category ? 'Guardar' : 'Crear categoría'}
           </Button>
+        </div>
         </div>
       }
     >
