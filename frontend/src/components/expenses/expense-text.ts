@@ -1,4 +1,4 @@
-import type { ExpenseDto } from '@pos/shared';
+import type { ExpenseConceptDto, ExpenseDto } from '@pos/shared';
 import { expenseCategoryLabel, pluralUnit } from '../../utils/expense-labels';
 import { bs } from '../../utils/money';
 
@@ -24,4 +24,14 @@ export function expenseTitle(expense: ExpenseDto): string {
   return expense.items.length > 0
     ? expense.items.map((i) => i.name).join(', ')
     : (expense.description ?? expenseCategoryLabel(expense));
+}
+
+/**
+ * Lo que se pagó la última vez: "Bs 38.00 el kg" si va por unidad, el monto si no.
+ * Null si nunca se registró.
+ */
+export function lastTimeLabel(concept: ExpenseConceptDto): string | null {
+  if (concept.lastUnitPrice === null) return null;
+  if (concept.unit) return `${bs(concept.lastUnitPrice)} el ${concept.unit}`;
+  return bs(concept.lastUnitPrice * (concept.lastQuantity ?? 1));
 }

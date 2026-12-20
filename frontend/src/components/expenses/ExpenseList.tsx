@@ -1,6 +1,5 @@
 import type { ExpenseDto } from '@pos/shared';
 import { bs } from '../../utils/money';
-import { Icon } from '../ui/Icon';
 import { formatBoliviaTime, formatWeekdayDay } from '../../utils/date';
 import { toBoliviaDateString } from '../../utils/timezone';
 import { expenseCategoryLabel } from '../../utils/expense-labels';
@@ -12,15 +11,18 @@ interface ExpenseListProps {
   expenses: ExpenseDto[];
   /** Tocar un gasto abre su detalle, con editar y anular. */
   onOpen: (expense: ExpenseDto) => void;
-  /** Agrupar por día, con un encabezado por día. */
-  grouped?: boolean;
   /**
-   * Total de cada día del período completo (del resumen): el encabezado muestra lo gastado ese
-   * día aunque la lista no haya cargado todos sus movimientos. Con filtros no sirve (mezcla
-   * categorías): sin él, el total del día es la suma de lo cargado.
+   * Total de cada día del período completo (del resumen): el total del día vale aunque la lista
+   * no haya cargado todos sus movimientos. Con filtros no sirve (mezcla categorías): sin él, el
+   * total del día es la suma de lo cargado.
    */
   byDay?: Record<string, number>;
 }
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** "20 dic" para la columna de la fecha. */
+const dayMonth = (day: string) => `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`;
 
 function Row({ expense, onOpen }: { expense: ExpenseDto; onOpen: () => void }) {
   const { currentBranchId } = useAuth();
@@ -43,36 +45,24 @@ function Row({ expense, onOpen }: { expense: ExpenseDto; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:bg-surface-2 sm:px-5"
+        title={formatBoliviaTime(expense.expenseDate)}
+        className="-mx-2 flex w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-control px-2 py-1.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:bg-surface-2"
       >
-        <span className="hidden sm:block w-20 shrink-0 pt-0.5 whitespace-nowrap text-caption text-muted tabular-nums">{formatBoliviaTime(expense.expenseDate)}</span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate text-body font-semibold text-main">{expenseTitle(expense)}</span>
-            <span className="shrink-0 text-body font-bold text-main tabular-nums">{bs(expense.amount)}</span>
-          </span>
-          <span className="mt-0.5 block truncate text-caption text-soft">
-            {/* En celular la hora va aquí: su columna le quitaba espacio al nombre. */}
-            <span className="sm:hidden">{sentences([formatBoliviaTime(expense.expenseDate), detail])}</span>
-            <span className="hidden sm:inline">{detail}</span>
-          </span>
+        <span className="min-w-0">
+          <span className="block truncate text-body font-semibold text-main">{expenseTitle(expense)}</span>
+          <span className="block truncate text-caption text-soft">{detail}</span>
         </span>
-        <Icon name="chevron-right" size={16} className="mt-1 hidden shrink-0 text-muted sm:block" />
+        <span className="shrink-0 text-body font-bold text-main tabular-nums">{bs(expense.amount)}</span>
       </button>
     </li>
   );
 }
 
-/** Movimientos agrupados por día, con el total de cada día en su encabezado. */
-export function ExpenseList({ expenses, onOpen, grouped = false, byDay }: ExpenseListProps) {
-  if (!grouped) {
-    return (
-      <ul className="divide-y divide-line">
-        {expenses.map((e) => <Row key={e.id} expense={e} onOpen={() => onOpen(e)} />)}
-      </ul>
-    );
-  }
-
+/**
+ * Movimientos por día: la fecha una sola vez a la izquierda y el total del día solo cuando hay
+ * más de un gasto (con uno, repetiría el monto de la fila).
+ */
+export function ExpenseList({ expenses, onOpen, byDay }: ExpenseListProps) {
   const groups: { day: string; items: ExpenseDto[] }[] = [];
   for (const e of expenses) {
     const day = toBoliviaDateString(new Date(e.expenseDate));
@@ -83,17 +73,32 @@ export function ExpenseList({ expenses, onOpen, grouped = false, byDay }: Expens
 
   return (
     <div>
-      {groups.map((g) => (
-        <section key={g.day} aria-label={formatWeekdayDay(g.day)}>
-          <h3 className="flex items-baseline justify-between gap-3 border-y border-line bg-surface-2 px-4 py-2 text-label font-semibold text-main sm:px-5">
-            <span>{formatWeekdayDay(g.day)}</span>
-            <span className="tabular-nums">{bs(byDay?.[g.day] ?? g.items.reduce((n, e) => n + e.amount, 0))}</span>
-          </h3>
-          <ul className="divide-y divide-line">
-            {g.items.map((e) => <Row key={e.id} expense={e} onOpen={() => onOpen(e)} />)}
-          </ul>
-        </section>
-      ))}
+      {groups.map((g) => {
+        const weekday = formatWeekdayDay(g.day).split(' ')[0];
+        const total = byDay?.[g.day] ?? g.items.reduce((n, e) => n + e.amount, 0);
+        return (
+          <section
+            key={g.day}
+            aria-label={formatWeekdayDay(g.day)}
+            className="grid gap-1 border-t border-line px-4 py-3 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-4 sm:px-5"
+          >
+            <h3 className="flex items-baseline gap-2 sm:block">
+              <span className="font-display text-title font-extrabold uppercase leading-none text-main sm:block">{dayMonth(g.day)}</span>
+              <span className="text-caption text-soft">{weekday}</span>
+            </h3>
+            <div>
+              <ul>
+                {g.items.map((e) => <Row key={e.id} expense={e} onOpen={() => onOpen(e)} />)}
+              </ul>
+              {(g.items.length > 1 || (byDay?.[g.day] !== undefined && byDay[g.day] !== g.items[0].amount)) && (
+                <p className="mt-1 flex justify-end gap-2 border-t border-dashed border-line pt-1.5 text-caption text-soft">
+                  Total del día <span className="font-semibold text-main tabular-nums">{bs(total)}</span>
+                </p>
+              )}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

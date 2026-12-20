@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import toast from 'react-hot-toast';
-import type { ExpenseConceptDto } from '@pos/shared';
+import type { ExpenseConceptDto, ExpenseDto } from '@pos/shared';
 import { bs } from '../../utils/money';
 import { expensesApi } from '../../api/expenses.api';
 import { useAuth } from '../../context/auth.context';
@@ -11,20 +11,27 @@ import { Input } from '../ui/Input';
 import { handleApiError } from '../../utils/api-error';
 import { formatDayRange, today } from '../../utils/date';
 
-/** Registro de un gasto de la lista: el monto (o cantidad y precio) y, si hace falta, la fecha. */
+/**
+ * Registro de un gasto de la lista: el monto (o cantidad y precio) y, si hace falta, la fecha.
+ * Viene con lo de la última vez (o el precio habitual), listo para confirmar o corregir.
+ */
 export function QuickExpenseDialog({
   concept, onClose, onSaved,
 }: {
   concept: ExpenseConceptDto;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (expense: ExpenseDto) => void;
 }) {
   const formId = useId();
   const { currentBranchId } = useAuth();
   const tracksQuantity = !!concept.unit;
 
-  const [quantity, setQuantity] = useState('1');
-  const [price, setPrice]       = useState(concept.defaultUnitPrice ? String(concept.defaultUnitPrice) : '');
+  // Sin unidad, la cantidad es 1 y el precio es el monto: la última vez es cantidad x precio.
+  const lastAmount = concept.lastUnitPrice === null ? null
+    : tracksQuantity ? concept.lastUnitPrice : concept.lastUnitPrice * (concept.lastQuantity ?? 1);
+  const initialPrice = lastAmount ?? concept.defaultUnitPrice;
+  const [quantity, setQuantity] = useState(tracksQuantity && concept.lastQuantity ? String(concept.lastQuantity) : '1');
+  const [price, setPrice]       = useState(initialPrice ? String(initialPrice) : '');
   const [expenseDate, setDate]  = useState(today());
   const [showDate, setShowDate] = useState(false);
   const [saving, setSaving]     = useState(false);
@@ -44,7 +51,7 @@ export function QuickExpenseDialog({
     }
     setSaving(true);
     try {
-      await expensesApi.create({
+      const saved = await expensesApi.create({
         items: [{
           conceptId:  concept.id,
           categoryId: concept.categoryId,
@@ -57,7 +64,7 @@ export function QuickExpenseDialog({
         branchId: currentBranchId,
       });
       toast.success(`${concept.name}: ${bs(total)}`);
-      onSaved();
+      onSaved(saved);
     } catch (err) {
       handleApiError(err, 'Error al registrar el gasto');
     } finally {
@@ -86,6 +93,7 @@ export function QuickExpenseDialog({
             <Input
               label={`Cantidad (${concept.unit})`}
               autoFocus
+              onFocus={(e) => e.target.select()}
               type="number" inputMode="decimal" min="0.001" step="0.001"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
@@ -105,6 +113,7 @@ export function QuickExpenseDialog({
           <Input
             label="Monto"
             autoFocus
+            onFocus={(e) => e.target.select()}
             type="number" inputMode="decimal" min="0.01" step="0.01"
             placeholder="0.00"
             leftAddon="Bs"
@@ -120,6 +129,12 @@ export function QuickExpenseDialog({
             <span className="text-body font-semibold text-main">Total</span>
             <span className="text-heading font-bold text-main tabular-nums">{bs(total)}</span>
           </div>
+        )}
+
+        {lastAmount !== null && (
+          <p className="text-label text-soft">
+            {tracksQuantity ? 'Cantidad y precio de la última vez' : 'Es el monto de la última vez'}: cámbialo si hace falta.
+          </p>
         )}
 
         {showDate ? (
