@@ -26,9 +26,11 @@ export function Header({ onMenuOpen }: HeaderProps) {
   const { user } = useAuth();
 
   return (
+    // Opaca: no es sticky, así que nada pasa por debajo, y en iOS 26 una barra translúcida bajo
+    // la barra de estado de la app instalada se veía empañada.
     <header
       data-print-hide
-      className="h-14 bg-surface-page/80 backdrop-blur-xl border-b border-line px-2 sm:px-5 flex items-center justify-between gap-3 shrink-0 relative z-10 supports-[backdrop-filter]:bg-surface-page/60"
+      className="h-14 bg-surface-page border-b border-line px-2 sm:px-5 flex items-center justify-between gap-3 shrink-0 relative z-10"
     >
       <div className="flex items-center gap-2 min-w-0">
         <button
