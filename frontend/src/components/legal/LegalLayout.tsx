@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { buttonClasses } from '../ui/Button';
-import { Select } from '../ui/Input';
 import { BrandLogo } from '../ui/BrandLogo';
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, whatsappUrl } from '../../contact';
 import { WhatsAppFab } from '../landing/WhatsAppFab';
+import { TikTokLink } from '../landing/TikTokLink';
 
 export interface LegalSectionRef {
   /** Ancla de la sección (`/terminos#pagos`). */
@@ -20,7 +20,7 @@ const link = 'font-semibold text-primary-700 underline-offset-2 hover:underline 
  * Sección que se está leyendo: la última cuyo título ya pasó justo debajo del encabezado fijo
  * (las secciones saltan con `scroll-mt-24`, 96 px).
  */
-function useActiveSection(ids: string[]): string {
+function useActiveSection(ids: string[]): [string, (id: string) => void] {
   const [active, setActive] = useState(ids[0] ?? '');
   useEffect(() => {
     const onScroll = () => {
@@ -41,7 +41,7 @@ function useActiveSection(ids: string[]): string {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [ids]);
-  return active;
+  return [active, setActive];
 }
 
 /**
@@ -58,7 +58,7 @@ export function LegalLayout({ title, summary, updatedAt, sections, children }: {
   children: ReactNode;
 }) {
   const ids = sections.map((s) => s.id);
-  const active = useActiveSection(ids);
+  const [active, setActive] = useActiveSection(ids);
 
   // Un enlace con ancla (/privacidad#navegador) llega antes de que la página se dibuje: el
   // navegador no encuentra la sección y se queda arriba. Se salta al montar.
@@ -72,6 +72,8 @@ export function LegalLayout({ title, summary, updatedAt, sections, children }: {
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     history.replaceState(null, '', `#${id}`);
+    // Al fondo de la página el clic no mueve nada y no hay evento de scroll: se marca aquí.
+    setActive(id);
   };
 
   return (
@@ -117,13 +119,23 @@ export function LegalLayout({ title, summary, updatedAt, sections, children }: {
           <p className="mt-3 text-body text-soft sm:text-[17px]">{summary}</p>
           <p className="mt-1.5 font-mono text-caption text-muted">Actualizado el {updatedAt}</p>
 
-          {/* Celular y tablet: saltar a una sección. */}
-          <div className="mt-6 lg:hidden">
-            <Select aria-label="Ir a la sección" value="" onChange={(e) => e.target.value && goTo(e.target.value)}>
-              <option value="">Ir a la sección</option>
-              {sections.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-            </Select>
-          </div>
+          {/* Celular y tablet: el índice al principio, como en un libro. */}
+          <nav aria-label="Secciones" className="mt-8 border-y border-line py-5 lg:hidden">
+            <p className="mb-2 text-label font-semibold text-muted">En esta página</p>
+            <ol className="space-y-0.5">
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={`#${s.id}`}
+                    onClick={(e) => { e.preventDefault(); goTo(s.id); }}
+                    className="block rounded-control py-1.5 text-body text-soft transition-colors hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60"
+                  >
+                    {s.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
 
           <div className="mt-10 space-y-10">{children}</div>
         </main>
@@ -131,7 +143,10 @@ export function LegalLayout({ title, summary, updatedAt, sections, children }: {
 
       <footer className="border-t border-line px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-3 sm:flex-row">
-          <p className="text-caption text-muted">© {new Date().getFullYear()} YankoPOS. Hecho en Bolivia.</p>
+          <div className="flex items-center gap-3">
+            <p className="text-caption text-muted">© {new Date().getFullYear()} YankoPOS. Hecho en Bolivia.</p>
+            <TikTokLink />
+          </div>
           <nav aria-label="Legal" className="flex gap-5">
             <Link to="/terminos" className="text-caption font-semibold text-muted transition-colors hover:text-main">Términos y condiciones</Link>
             <Link to="/privacidad" className="text-caption font-semibold text-muted transition-colors hover:text-main">Política de privacidad</Link>
