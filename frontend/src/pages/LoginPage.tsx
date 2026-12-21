@@ -72,19 +72,13 @@ export function LoginPage() {
 
   const clearError = () => setErrorMsg(null);
 
-  // iOS 26 ya no usa theme-color: pinta la barra de estado de la app instalada con el fondo del
-  // body (o del html) y la funde con el contenido. Con el fondo crema, sobre la franja bermellón del celular
-  // se veía una bruma. Mientras esté el login, el body toma el bermellón de la franja.
-  // Android y los iPhone anteriores siguen usando theme-color: también va en bermellón.
+  // La barra del sistema (Android) en el bermellón de la franja mientras está el login.
+  // En iOS 26 la app instalada no lo usa: esa barra lleva un vidrio desenfocado del sistema que
+  // ninguna página puede quitar (se va solo con "Reducir transparencia"); probado en dic 2026.
   useEffect(() => {
-    const brand = getComputedStyle(document.documentElement).getPropertyValue('--color-primary-500').trim();
-    document.documentElement.style.backgroundColor = brand;
-    document.body.style.backgroundColor = brand;
-    document.body.dataset.themeColor = brand;
+    document.body.dataset.themeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-primary-500').trim();
     paintThemeColor();
     return () => {
-      document.documentElement.style.backgroundColor = '';
-      document.body.style.backgroundColor = '';
       delete document.body.dataset.themeColor;
       paintThemeColor();
     };
