@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Link } from 'react-router';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '../utils/api-error';
 import { isStandalone } from '../utils/pwa-install';
 import { Wordmark } from '../components/ui/BrandLogo';
 import { Notice } from '../components/ui/Notice';
+import { paintThemeColor } from '../hooks/useTheme';
 
 
 /** Casilla accesible del kit visual: input nativo (teclado y lector) con la tilde dibujada encima. */
@@ -70,6 +71,22 @@ export function LoginPage() {
   };
 
   const clearError = () => setErrorMsg(null);
+
+  // iOS 26 ya no usa theme-color: pinta la barra de estado de la app instalada con el fondo del
+  // body y la funde con el contenido. Con el fondo crema, sobre la franja bermellón del celular
+  // se veía una bruma. Mientras esté el login, el body toma el bermellón de la franja.
+  // Android y los iPhone anteriores siguen usando theme-color: también va en bermellón.
+  useEffect(() => {
+    const brand = getComputedStyle(document.documentElement).getPropertyValue('--color-primary-500').trim();
+    document.body.style.backgroundColor = brand;
+    document.body.dataset.themeColor = brand;
+    paintThemeColor();
+    return () => {
+      document.body.style.backgroundColor = '';
+      delete document.body.dataset.themeColor;
+      paintThemeColor();
+    };
+  }, []);
 
   const backLink = 'min-h-11 items-center gap-1.5 rounded-control font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60';
 
