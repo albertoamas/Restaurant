@@ -62,10 +62,14 @@ export default defineConfig({
         // Solo el esqueleto de la app. Sin runtimeCaching: la API, /uploads y el socket
         // siempre van a la red — la app no tiene modo sin conexión.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Las páginas públicas pre-renderizadas (scripts/prerender.mjs) son para buscadores y
+        // primeras visitas; con el service worker activo la app usa su propio index.html. La
+        // imagen para compartir tampoco la necesita la app.
+        globIgnores: ['pre/**', 'og-image.png'],
         navigateFallback: '/index.html',
         // Sin esto, abrir /uploads/x.webp o /health en una pestaña devolvería el index.html
         // del SPA en vez del archivo real.
-        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/socket\.io\//, /^\/health/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/socket\.io\//, /^\/health/, /^\/(robots\.txt|sitemap\.xml)$/],
         cleanupOutdatedCaches: true,
         // El bundle principal ya pasa de 1,5 MB. Con el tope por defecto (2 MB) Workbox lo
         // dejaría fuera de la precarga sin error en cuanto crezca un poco.
