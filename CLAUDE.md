@@ -272,6 +272,12 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
   `include`d in every `location` that has its own `add_header` (nginx doesn't inherit them).
 - The CSP allows the inline theme script in `index.html` by **sha256**: editing that script
   requires updating the hash — `src/index-html.spec.ts` fails and prints the new one.
+- **SEO**: `pnpm --filter frontend build` ends with `scripts/prerender.mjs`, which renders
+  `/`, `/terminos` and `/privacidad` (`src/seo-pages.ts`) into `dist/pre/`; nginx serves them
+  so Google and link previews read the text without JS. The browser still uses `createRoot`.
+  App routes get the empty shell with `X-Robots-Tag: noindex`; anything else is a 404. A new
+  app route goes into the nginx route regex (`src/seo.spec.ts` fails otherwise). Meta, Open
+  Graph and JSON-LD live in `index.html`; `public/robots.txt`, `sitemap.xml`, `og-image.png`.
 - **Kill switch**: if a broken service worker ships, set `PWA_KILL_SWITCH = true` in
   `vite.config.ts` and deploy — every client unregisters it and reloads as a plain web app.
 
