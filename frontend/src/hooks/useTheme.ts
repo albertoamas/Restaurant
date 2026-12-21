@@ -21,13 +21,23 @@ function getStored(): Theme {
   return 'light';
 }
 
+/**
+ * Color de la barra del navegador o de la app instalada: el fondo del tema, salvo que la
+ * pantalla pida otro con `body[data-theme-color]` (el login, con su franja bermellón).
+ */
+export function paintThemeColor() {
+  const t: Theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const color = document.body.dataset.themeColor || THEME_COLORS[t];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+}
+
 function applyTheme(t: Theme) {
   if (t === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
   } else {
     document.documentElement.removeAttribute('data-theme');
   }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[t]);
+  paintThemeColor();
 }
 
 /** Avisa a las demás instancias del hook (barra superior, Mi cuenta) que el tema cambió. */
