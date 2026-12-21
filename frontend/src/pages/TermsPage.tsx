@@ -29,8 +29,8 @@ export function TermsPage() {
       <LegalSection id="proveedor" title="1. Quién ofrece el servicio">
         <LegalP>
           YankoPOS es un servicio de software (SaaS) para la gestión de restaurantes: pedidos, cocina, caja,
-          reportes, gastos, clientes y sorteos. Lo ofrece <strong className="text-main">Alberto Amas Villarroel</strong>,
-          persona natural con domicilio en Tarija, Bolivia (en adelante, "nosotros" o "el Proveedor").
+          reportes, gastos, clientes y sorteos. Su titular es Alberto Amas Villarroel, persona natural con domicilio
+          en Tarija, Bolivia (en adelante, <strong className="text-main">"YankoPOS"</strong>, "nosotros" o "el Proveedor").
         </LegalP>
         <LegalP>
           Al usar YankoPOS, la persona o negocio que contrata el servicio (en adelante, "el Cliente" o "tú") acepta
