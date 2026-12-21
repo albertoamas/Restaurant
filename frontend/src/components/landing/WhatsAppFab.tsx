@@ -42,16 +42,15 @@ export function WhatsAppFab() {
     // El contenedor mide lo que el botón: la nube flota encima (celular) o al lado, sin moverlo.
     <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 size-15 sm:right-6 sm:bottom-6">
       {bubble && (
-        <div className="absolute right-0 bottom-full mb-3 w-max max-w-[240px] animate-[slide-up_0.3s_ease-out] rounded-2xl sm:top-1/2 sm:right-full sm:bottom-auto sm:mr-3 sm:mb-0 sm:-translate-y-1/2 bg-surface-card py-3 pr-9 pl-4 text-main shadow-overlay motion-reduce:animate-none">
-          <a href={href} target="_blank" rel="noopener noreferrer" className="block text-body leading-snug">
-            <span className="block font-bold">¿Tienes dudas?</span>
-            Escríbenos, te respondemos al toque.
+        <div className="absolute right-0 bottom-full mb-3 w-max animate-[slide-up_0.3s_ease-out] rounded-full bg-surface-card py-2.5 pr-9 pl-4 text-main shadow-overlay motion-reduce:animate-none sm:top-1/2 sm:right-full sm:bottom-auto sm:mr-3 sm:mb-0 sm:-translate-y-1/2">
+          <a href={href} target="_blank" rel="noopener noreferrer" className="block text-body font-semibold whitespace-nowrap">
+            ¿Dudas? Escríbenos
           </a>
           <button
             type="button"
             onClick={close}
             aria-label="Cerrar mensaje"
-            className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60"
+            className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60"
           >
             <Icon name="x" size={14} />
           </button>

@@ -14,6 +14,7 @@ import { ContactSection } from '../components/landing/ContactSection';
 import { Pricing } from '../components/landing/Pricing';
 import { FaqSection } from '../components/landing/FaqSection';
 import { WhatsAppFab } from '../components/landing/WhatsAppFab';
+import { TikTokLink } from '../components/landing/TikTokLink';
 import '../components/landing/landing.css';
 
 const DEMO_MESSAGE = 'Hola, quiero una demo de YankoPOS para mi negocio.';
@@ -64,9 +65,6 @@ export function LandingPage() {
               </ExternalButton>
               <a href="#pricing" className={buttonClasses({ variant: 'secondary', size: 'xl' })}>Ver precios</a>
             </div>
-            <p className="mt-4 text-label text-muted">
-              En la tablet o el celular que ya tienes. Desde Bs 220 al mes, sin comisión por venta.
-            </p>
             <HeroStage />
           </div>
         </section>
@@ -99,6 +97,7 @@ export function LandingPage() {
         <div>
           <Wordmark className="text-[1.875rem]" />
           <p className="mt-3 text-label text-muted">Hecho en Bolivia. © {new Date().getFullYear()} YankoPOS.</p>
+          <TikTokLink className="mt-4" />
         </div>
         <nav aria-label="Pie de página" className="flex flex-wrap gap-x-6 gap-y-2">
           <a href="#pricing" className={footerLink}>Precios</a>
