@@ -39,9 +39,10 @@ export function WhatsAppFab() {
   const href = whatsappUrl(MESSAGE);
 
   return (
-    <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6 sm:flex-row sm:items-center">
+    // El contenedor mide lo que el botón: la nube flota encima (celular) o al lado, sin moverlo.
+    <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 size-15 sm:right-6 sm:bottom-6">
       {bubble && (
-        <div className="relative max-w-[240px] animate-[slide-up_0.3s_ease-out] rounded-2xl bg-surface-card py-3 pr-9 pl-4 text-main shadow-overlay motion-reduce:animate-none">
+        <div className="absolute right-0 bottom-full mb-3 w-max max-w-[240px] animate-[slide-up_0.3s_ease-out] rounded-2xl sm:top-1/2 sm:right-full sm:bottom-auto sm:mr-3 sm:mb-0 sm:-translate-y-1/2 bg-surface-card py-3 pr-9 pl-4 text-main shadow-overlay motion-reduce:animate-none">
           <a href={href} target="_blank" rel="noopener noreferrer" className="block text-body leading-snug">
             <span className="block font-bold">¿Tienes dudas?</span>
             Escríbenos, te respondemos al toque.
@@ -63,7 +64,7 @@ export function WhatsAppFab() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Escríbenos por WhatsApp"
-        className="grid size-15 shrink-0 place-items-center rounded-full bg-whatsapp text-white shadow-overlay transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-whatsapp/40 motion-reduce:transition-none"
+        className={`grid size-15 place-items-center rounded-full bg-whatsapp text-white shadow-overlay transition-[scale] hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-whatsapp/40 motion-reduce:animate-none motion-reduce:transition-none ${bubble ? 'animate-[wa-hop_4s_ease-in-out_infinite]' : ''}`}
       >
         <WhatsAppGlyph />
       </a>
