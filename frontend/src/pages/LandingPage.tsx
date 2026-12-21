@@ -12,6 +12,8 @@ import { KitchenRail } from '../components/landing/KitchenRail';
 import { NotebookExtras } from '../components/landing/NotebookExtras';
 import { ContactSection } from '../components/landing/ContactSection';
 import { Pricing } from '../components/landing/Pricing';
+import { FaqSection } from '../components/landing/FaqSection';
+import { WhatsAppFab } from '../components/landing/WhatsAppFab';
 import '../components/landing/landing.css';
 
 const DEMO_MESSAGE = 'Hola, quiero una demo de YankoPOS para mi negocio.';
@@ -37,6 +39,7 @@ export function LandingPage() {
           <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-2">
             <a href="#ver" className={navLink}>Así se ve</a>
             <a href="#pricing" className={navLink}>Precios</a>
+            <a href="#preguntas" className={navLink}>Preguntas</a>
             <ThemeToggle />
             <Link to="/login" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'whitespace-nowrap' })}>
               Entrar
@@ -73,6 +76,7 @@ export function LandingPage() {
         <NotebookExtras />
         <ContactSection />
         <Pricing />
+        <FaqSection />
 
         <section ref={endRef} data-reveal className="bg-primary-500 text-white">
           <div className={`${LANDING_CONTAINER} flex flex-col gap-8 py-14 sm:flex-row sm:items-center sm:justify-between sm:py-20`}>
@@ -98,6 +102,7 @@ export function LandingPage() {
         </div>
         <nav aria-label="Pie de página" className="flex flex-wrap gap-x-6 gap-y-2">
           <a href="#pricing" className={footerLink}>Precios</a>
+          <a href="#preguntas" className={footerLink}>Preguntas frecuentes</a>
           <Link to="/login" className={footerLink}>Entrar</Link>
           <Link to="/terminos" className={footerLink}>Términos</Link>
           <Link to="/privacidad" className={footerLink}>Privacidad</Link>
@@ -105,6 +110,8 @@ export function LandingPage() {
           <a href={`mailto:${CONTACT_EMAIL}`} className={footerLink}>{CONTACT_EMAIL}</a>
         </nav>
       </footer>
+
+      <WhatsAppFab />
     </div>
   );
 }

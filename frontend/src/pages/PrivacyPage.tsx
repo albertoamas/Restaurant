@@ -28,9 +28,9 @@ export function PrivacyPage() {
 
       <LegalSection id="responsable" title="1. Responsable del tratamiento">
         <LegalP>
-          Esta Política aplica al servicio YankoPOS, operado por{' '}
-          <strong className="text-main">Alberto Amas Villarroel</strong>, persona natural con
-          domicilio en Tarija, Bolivia. Para cualquier consulta sobre tus datos, puedes escribirnos a{' '}
+          Esta Política aplica al servicio <strong className="text-main">YankoPOS</strong>, cuyo titular es
+          Alberto Amas Villarroel, persona natural con domicilio en Tarija, Bolivia (en adelante, "YankoPOS" o
+          "nosotros"). Para cualquier consulta sobre tus datos, puedes escribirnos a{' '}
           <LegalContact />.
         </LegalP>
         <LegalP>

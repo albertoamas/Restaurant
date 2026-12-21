@@ -4,6 +4,7 @@ import { buttonClasses } from '../ui/Button';
 import { Select } from '../ui/Input';
 import { BrandLogo } from '../ui/BrandLogo';
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, whatsappUrl } from '../../contact';
+import { WhatsAppFab } from '../landing/WhatsAppFab';
 
 export interface LegalSectionRef {
   /** Ancla de la sección (`/terminos#pagos`). */
@@ -137,6 +138,8 @@ export function LegalLayout({ title, summary, updatedAt, sections, children }: {
           </nav>
         </div>
       </footer>
+
+      <WhatsAppFab />
     </div>
   );
 }

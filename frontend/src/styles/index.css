@@ -306,6 +306,9 @@
   --color-chat-in:          #ffffff;
   --color-chat-out:         #d9f3c9;
   --color-chat-meta:        #6b655b;
+  /* Botón flotante de WhatsApp en las páginas públicas: el verde de la marca de WhatsApp, que
+     se reconoce al instante. No es un color de estado ni de la app. */
+  --color-whatsapp:         #25d366;
 
   /*
    * Gray scale: light mode values (dark text on light bg).
