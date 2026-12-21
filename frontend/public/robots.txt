@@ -1,0 +1,7 @@
+# Las páginas de la app (login, punto de venta, reportes) no se bloquean aquí: nginx las
+# sirve con "X-Robots-Tag: noindex", que Google solo puede leer si tiene permiso de rastrearlas.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://yankopos.com/sitemap.xml
