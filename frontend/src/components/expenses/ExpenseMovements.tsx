@@ -6,6 +6,8 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
+import { Paged } from '../ui/Paged';
+import { pageCount } from '../../hooks/usePagedQuery';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Skeleton } from '../ui/Skeleton';
 import { share } from '../report';
@@ -98,7 +100,7 @@ export function ExpenseMovements({ branchId, onOpen }: { branchId?: string; onOp
   // Un día elegido en el calendario acota la lista a ese día.
   const listFrom = selectedDay ? getBoliviaDayBounds(selectedDay).start : utcFrom;
   const listTo   = selectedDay ? getBoliviaDayBounds(selectedDay).end   : utcTo;
-  const { expenses, total, loading, loadingMore, hasMore, loadMore } =
+  const { expenses, loading, pager } =
     useExpenseMovements({ from: listFrom, to: listTo, branchId, category, q });
 
   const categories = useMemo(
@@ -203,19 +205,15 @@ export function ExpenseMovements({ branchId, onOpen }: { branchId?: string; onOp
             />
           </div>
         ) : (
-          <>
-            <ExpenseList expenses={expenses} onOpen={onOpen} byDay={category || q ? undefined : summary.byDay} />
-            {(hasMore || expenses.length > 30) && (
-              <div className="flex flex-col items-center gap-2 border-t border-line px-4 py-4">
-                <p className="text-label text-soft">Mostrando {expenses.length} de {total}</p>
-                {hasMore && (
-                  <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
-                    Cargar más ({total - expenses.length} restantes)
-                  </Button>
-                )}
-              </div>
-            )}
-          </>
+          <Paged pager={pager} footerClass="border-t border-line px-4 py-3 sm:px-5">
+            <ExpenseList
+              expenses={expenses}
+              onOpen={onOpen}
+              byDay={category || q ? undefined : summary.byDay}
+              cutStart={pager.page > 1}
+              cutEnd={pager.page < pageCount(pager.total, pager.pageSize)}
+            />
+          </Paged>
         )}
       </section>
     </div>

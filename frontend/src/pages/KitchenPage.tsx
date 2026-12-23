@@ -14,6 +14,7 @@ import { BrandMark } from '../components/ui/BrandMark';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Skeleton } from '../components/ui/Skeleton';
 import { KitchenCard } from '../components/kitchen/KitchenCard';
+import { StatusBarFill } from '../components/pwa/StatusBarFill';
 import { PickBranch } from '../components/branch/PickBranch';
 
 /** Los tiempos se muestran en minutos: basta con recalcular cada 15 s. */
@@ -88,6 +89,7 @@ export function KitchenPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface-page md:h-dvh">
+      <StatusBarFill className="bg-night" />
       {/* Franja noche: la misma en los dos temas, como la barra de una pantalla de cocina. */}
       <header className="flex shrink-0 items-center gap-3 bg-night px-4 py-3 text-on-night sm:gap-4 sm:px-6">
         <BrandMark size={34} />

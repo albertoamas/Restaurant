@@ -12,6 +12,7 @@ import { Icon } from '../components/ui/Icon';
 import { Input, Select } from '../components/ui/Input';
 import { PageHeader } from '../components/ui/PageHeader';
 import { PageShell } from '../components/ui/PageShell';
+import { Paged } from '../components/ui/Paged';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { Skeleton } from '../components/ui/Skeleton';
 import { CustomerSheet } from '../components/customers/CustomerSheet';
@@ -62,7 +63,7 @@ export function CustomersPage() {
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 350);
 
-  const { customers, loading, setQ, reload, total, page, totalPages, setPage, sortBy, sortDir, setSort, setSortTo } = useCustomers(
+  const { customers, loading, setQ, reload, pager, sortBy, sortDir, setSort, setSortTo } = useCustomers(
     '',
     filters.period === 'all' ? undefined : filters.utcFrom,
     filters.period === 'all' ? undefined : filters.utcTo,
@@ -147,6 +148,7 @@ export function CustomersPage() {
         />
       ) : (
         <section className="overflow-hidden rounded-card border border-line bg-surface-card shadow-raised">
+          <Paged pager={pager} unit={['cliente', 'clientes']} footerClass="border-t border-line px-4 py-3">
           {/* Celular: una fila por cliente, se toca para ver su ficha. */}
           <ul className="md:hidden divide-y divide-line">
             {customers.map((c) => (
@@ -195,24 +197,7 @@ export function CustomersPage() {
               ))}
             </tbody>
           </table>
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-line px-4 py-3">
-            <p className="text-label text-soft">
-              {totalPages > 1 ? `Página ${page} de ${totalPages}. ` : ''}{total === 1 ? '1 cliente' : `${total} clientes`}
-            </p>
-            {totalPages > 1 && (
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" onClick={() => setPage(page - 1)} disabled={page <= 1}>
-                  <Icon name="chevron-left" size={16} />
-                  Anterior
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>
-                  Siguiente
-                  <Icon name="chevron-right" size={16} />
-                </Button>
-              </div>
-            )}
-          </div>
+          </Paged>
         </section>
       )}
 

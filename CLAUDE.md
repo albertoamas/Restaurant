@@ -209,7 +209,9 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
 - **auth** — `PATCH /auth/me/password` (Mi cuenta) needs only the JWT and the current password; throttled to 5/min.
   Token lifetime is decided in one place, `signSessionToken()` (`auth/application/services/session-token.ts`).
   The login screen links to `/admin`: the installed PWA has no address bar.
-- **catalog** — pagination via `X-Total-Count` header.
+- **catalog** — pagination via `X-Total-Count` header. Products and orders return at most 200 rows
+  per request without an error: a screen that needs the whole list uses `fetchAll`
+  (`frontend/src/lib/fetch-all.ts`).
 
 ## Frontend
 
@@ -230,6 +232,11 @@ plan: `docs/migracion-marca.md` (local).
 - `QueryClient` (`lib/query-client.ts`): `staleTime` 30 s, `refetchOnWindowFocus: false`,
   `retry: 1`. The socket is the freshness mechanism; real-time views poll only while it is
   disconnected and invalidate on reconnect. Query keys only from `lib/query-keys.ts`.
+- Long lists go by numbered pages, never "cargar más": `usePagedQuery` (server) or `useLocalPages`
+  (in memory) + `<Paged>` (`components/ui/Paged.tsx`). A changed filter goes back to page 1 through
+  `listKey`; the server order must end in `id` so rows do not repeat between pages.
+  Pedidos, Operación asks for two lists (`GET /orders?state=open|closed`): open orders always
+  complete, only the closed ones paged, so an old unpaid order is never hidden.
 - The socket reconnects indefinitely (1 s → 5 s backoff).
 - JWT in `localStorage['pos_token']` with "Recordar sesión" (30-day token), otherwise in
   `sessionStorage` (`JWT_EXPIRATION`, gone when the app closes). The lifetime is the token's own
@@ -244,8 +251,12 @@ plan: `docs/migracion-marca.md` (local).
   inside `AppLayout` the POS/orders/cash screens (CASHIER + OWNER) and the owner-only ones
   (`OwnerRoute`). `/orders`, `/cash`, `/kitchen`, `/team`, `/branches`, `/raffles` are also behind the
   inline `ModuleRoute` in `App.tsx`: a disabled module redirects to `/pos`. Unknown routes → `/`.
+  `/pos` is the default landing. `useSellsHere()` (local setting "Vendo en este dispositivo", owner
+  only, on by default) turns it into `/home` (Inicio) and hides Vender and Cocina (`SellRoute`).
   No public sign-up. Menu entries come from one list, `components/layout/nav.ts`, shared by the
-  desktop Sidebar and the mobile drawer (`NavParts.tsx`).
+  desktop Sidebar and the full menu (`NavParts.tsx`). Phones get a fixed bottom bar and tablets a
+  narrow rail (`QuickNav.tsx`, items from `useQuickNav`); "Más" opens the full menu. Anything fixed
+  to the bottom of the screen offsets by `var(--bottom-nav)`.
 
 ### PWA (installable, no offline mode)
 
@@ -259,6 +270,8 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
 - `usePwaUpdate` is the only importer of `virtual:pwa-register/react` (a no-op stub in `pnpm dev`);
   tests mock that hook, never the virtual module. `beforeinstallprompt` is captured in
   `utils/pwa-install.ts` before the first render (`initPwaInstall()` in `main.tsx`).
+- On iOS 26+ the installed app blurs what is under the clock unless a fixed, opaque, full-width
+  element sits at the top: `StatusBarFill`, one per top-level screen, with its top color.
 - Icons are generated from `public/favicon.svg`: `pnpm --filter frontend pwa:assets`.
 - All printing goes through `printDocument()` in `utils/print.ts` (hidden iframe). Never
   `window.open` (breaks in the installed app) nor a `<script>` inside the printed document
@@ -296,8 +309,9 @@ cash-session totals aggregate from `order_payments`, never from `orders.payment_
 
 ### Order numbers
 
-`Tenant.orderNumberResetPeriod` (DAILY | MONTHLY) resets `order_number`; sequences are allocated
-atomically in `BranchOrderSequence`.
+`Tenant.orderNumberResetPeriod` (DAILY | WEEKLY | BIWEEKLY | MONTHLY | NEVER) resets `order_number`;
+sequences are allocated atomically in `BranchOrderSequence`, keyed by `orderSequencePeriod()`
+(`orders/domain`). Never change an existing key format: it restarts every tenant's numbering.
 
 ### Planes y módulos
 

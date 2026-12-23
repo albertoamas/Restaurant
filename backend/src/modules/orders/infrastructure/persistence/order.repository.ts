@@ -22,6 +22,7 @@ import {
   OrderFilters,
   OrderRepositoryPort,
 } from '../../domain/ports/order-repository.port';
+import { orderSequencePeriod } from '../../domain/order-sequence-period';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -286,6 +287,16 @@ export class OrderRepository implements OrderRepositoryPort {
     if (branchId)            where.branchId   = branchId;
     if (status)              where.status      = status;
     if (filters.customerId)  where.customerId  = filters.customerId;
+    if (filters.state) {
+      const closed: Prisma.OrderWhereInput = {
+        OR: [
+          { status: OrderStatus.CANCELLED },
+          { status: OrderStatus.DELIVERED, payments: { some: {} } },
+        ],
+      };
+      // En AND: la búsqueda de abajo usa `where.OR`.
+      where.AND = filters.state === 'closed' ? closed : { NOT: closed };
+    }
     if (filters.from && filters.to) {
       where.createdAt = { gte: new Date(filters.from), lte: new Date(filters.to) };
     } else if (date) {
@@ -307,7 +318,8 @@ export class OrderRepository implements OrderRepositoryPort {
       this.prisma.order.findMany({
         where,
         include: INCLUDE_ALL,
-        orderBy: { createdAt: 'desc' },
+        // El id desempata: sin él, dos pedidos del mismo instante podrían repetirse entre páginas.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take: limit,
       }),
@@ -318,15 +330,9 @@ export class OrderRepository implements OrderRepositoryPort {
   }
 
   async getNextOrderNumber(tenantId: string, branchId: string, boliviaDateStr: string, resetPeriod = 'DAILY'): Promise<number> {
-    // Normalizar el periodo según el modo de reset:
-    //   DAILY   → 'YYYY-MM-DD'  (boliviaDateStr ya viene en este formato)
-    //   MONTHLY → 'YYYY-MM'     (truncar los últimos 3 caracteres)
-    const period =
-      resetPeriod === 'MONTHLY'
-        ? boliviaDateStr.slice(0, 7)  // 'YYYY-MM'
-        : boliviaDateStr;             // 'YYYY-MM-DD'
+    const period = orderSequencePeriod(boliviaDateStr, resetPeriod);
 
-    // INSERT atómico: si el periodo no existe → last_number = 1 (primer pedido del día/mes)
+    // INSERT atómico: si el periodo no existe → last_number = 1 (primer pedido del periodo)
     //                  si ya existe           → incrementa last_number en 1
     // El RETURNING devuelve el valor DESPUÉS del update, en un único round-trip.
     // Esto es seguro bajo concurrencia total: PostgreSQL serializa el UPDATE dentro

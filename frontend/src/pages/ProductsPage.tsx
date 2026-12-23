@@ -12,6 +12,7 @@ import { Icon } from '../components/ui/Icon';
 import { Input, Select } from '../components/ui/Input';
 import { PageHeader } from '../components/ui/PageHeader';
 import { PageShell } from '../components/ui/PageShell';
+import { Paged } from '../components/ui/Paged';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Toggle } from '../components/ui/Toggle';
 import { useProducts } from '../hooks/useProducts';
@@ -33,9 +34,9 @@ import { bs } from '../utils/money';
 export function ProductsPage() {
   const {
     products, loading, reload: reloadProducts,
-    total, page, totalPages, setPage,
+    pager,
     q, setQ, categoryId, setCategoryId,
-  } = useProducts(true, 50);
+  } = useProducts();
   const { categories, loading: catsLoading, reload: reloadCategories } = useCategories();
   const [tab, setTab] = useState<'products' | 'categories'>('products');
   const [newCategory, setNewCategory] = useState(false);
@@ -174,6 +175,7 @@ export function ProductsPage() {
         />
       ) : (
         <section className="overflow-hidden rounded-card border border-line bg-surface-card shadow-raised">
+          <Paged pager={pager} unit={['producto', 'productos']} footerClass="border-t border-line px-4 py-3">
           <ul className="divide-y divide-line">
             {products.map((p) => {
               const cat = categoryName(p.categoryId);
@@ -206,23 +208,7 @@ export function ProductsPage() {
               );
             })}
           </ul>
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-line px-4 py-3 sm:flex-row">
-            <p className="text-label text-soft">
-              {totalPages > 1 ? `Página ${page} de ${totalPages}. ` : ''}{total === 1 ? '1 producto' : `${total} productos`}
-            </p>
-            {totalPages > 1 && (
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" onClick={() => setPage(page - 1)} disabled={page <= 1}>
-                  <Icon name="chevron-left" size={16} />
-                  Anterior
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>
-                  Siguiente
-                  <Icon name="chevron-right" size={16} />
-                </Button>
-              </div>
-            )}
-          </div>
+          </Paged>
         </section>
       )}
 

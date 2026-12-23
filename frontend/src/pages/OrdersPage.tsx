@@ -12,15 +12,16 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { Skeleton } from '../components/ui/Skeleton';
 import { PageShell } from '../components/ui/PageShell';
+import { Paged } from '../components/ui/Paged';
 import { useOrders } from '../hooks/useOrders';
 import { useOrderHistory } from '../hooks/useOrderHistory';
 import { useOrderCounts } from '../hooks/useOrderCounts';
+import { useSellsHere } from '../hooks/useSellsHere';
 import { today } from '../utils/date';
 import { toBoliviaDateString } from '../utils/timezone';
 import toast from 'react-hot-toast';
 import { handleApiError } from '../utils/api-error';
 import { OrderCard, OrderClosedCard } from '../components/orders/OrderCard';
-import { splitOperationOrders } from '../components/orders/order-status';
 import { OrderHistoryTable } from '../components/orders/OrderHistoryTable';
 import { PayOrderModal } from '../components/orders/PayOrderModal';
 import { OrderSuccessModal } from '../components/pos/OrderSuccessModal';
@@ -73,12 +74,14 @@ export function OrdersPage() {
   const [date,         setDate]         = useState(today());
   const [statusChoice, setStatusChoice] = useState<string>(ALL);
   const statusFilter = counter ? '' : toFilter(statusChoice);
-  const { orders, setOrders, total, loading, loadingMore, hasMore, fetchOrders, loadMore } =
+  const { open, closed, closedTotal, closedPager, isWholeDay, loading, applyOrder, fetchOrders } =
     useOrders(date, statusFilter, currentBranchId);
+  const dayOrders = useMemo(() => [...open, ...closed], [open, closed]);
   const { counts, refreshCounts } = useOrderCounts({
-    date, branchId: currentBranchId, loaded: orders, loadedIsWholeDay: statusFilter === '' && !hasMore,
+    date, branchId: currentBranchId, loaded: dayOrders, loadedIsWholeDay: isWholeDay,
   });
   const navigate = useNavigate();
+  const sellsHere = useSellsHere();
 
   // ── History tab state ─────────────────────────────────────────────────────
   const [historyFrom,    setHistoryFrom]    = useState(sevenDaysAgo);
@@ -94,8 +97,7 @@ export function OrdersPage() {
   }, [searchInput]);
 
   const {
-    orders: historyOrders, total: historyTotal, loading: historyLoading,
-    loadingMore: historyLoadingMore, hasMore: historyHasMore, loadMore: historyLoadMore,
+    orders: historyOrders, loading: historyLoading, pager: historyPager,
   } = useOrderHistory({
     fromDate: historyFrom,
     toDate:   historyTo,
@@ -111,11 +113,8 @@ export function OrdersPage() {
   };
 
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev
-        .map((o) => o.id === orderId ? { ...o, status: newStatus } : o)
-        .filter((o) => !statusFilter || o.status === statusFilter),
-    );
+    const order = [...dayOrders, ...historyOrders].find((o) => o.id === orderId);
+    if (order) applyOrder({ ...order, status: newStatus });
     try {
       await ordersApi.updateStatus(orderId, newStatus);
       toast.success(newStatus === OrderStatus.CANCELLED ? 'Pedido cancelado' : 'Estado actualizado');
@@ -129,23 +128,19 @@ export function OrdersPage() {
   const handlePaid = (order: OrderDto) => {
     setPayingOrder(null);
     setPaidOrder(order);
-    setOrders((prev) =>
-      prev
-        .map((o) => o.id === order.id ? order : o)
-        .filter((o) => !statusFilter || o.status === statusFilter),
-    );
+    applyOrder(order);
     invalidateHistory();
   };
 
   const handleEditSaved = (updated: OrderDto) => {
     setEditingOrder(null);
-    setOrders((prev) => prev.map((o) => o.id === updated.id ? updated : o));
+    applyOrder(updated);
     invalidateHistory();
   };
 
   const handleItemsAdded = (updated: OrderDto) => {
     setAddingItemsOrder(null);
-    setOrders((prev) => prev.map((o) => o.id === updated.id ? updated : o));
+    applyOrder(updated);
     invalidateHistory();
   };
 
@@ -157,20 +152,11 @@ export function OrdersPage() {
   ];
 
   const isToday = date === today();
-  const operation = useMemo(() => splitOperationOrders(orders), [orders]);
 
   const loadingList = (
     <div className={ORDER_GRID} aria-busy="true">
       <Skeleton variant="card" />
       <Skeleton variant="card" />
-    </div>
-  );
-
-  const loadMoreButton = (onClick: () => void, busy: boolean, remaining: number) => (
-    <div className="flex justify-center pt-4">
-      <Button variant="secondary" onClick={onClick} loading={busy}>
-        {busy ? 'Cargando' : `Cargar más (${remaining} restantes)`}
-      </Button>
     </div>
   );
 
@@ -230,22 +216,22 @@ export function OrdersPage() {
 
       {activeTab === 'operation' && (
         loading ? loadingList
-          : orders.length === 0 ? (
+          : dayOrders.length === 0 ? (
             <EmptyState
               icon="orders"
               title="Sin pedidos"
               description={statusFilter ? 'No hay pedidos con este estado en la fecha elegida.' : isToday ? 'Los pedidos cobrados en el punto de venta aparecen aquí al instante.' : 'No hubo pedidos en la fecha elegida.'}
-              action={isToday && !statusFilter ? <Button onClick={() => navigate('/pos')}>Ir al punto de venta</Button> : undefined}
+              action={sellsHere && isToday && !statusFilter ? <Button onClick={() => navigate('/pos')}>Ir al punto de venta</Button> : undefined}
             />
           ) : counter ? (
             <>
-              {operation.open.length > 0 && (
+              {open.length > 0 && (
                 <section aria-label="Por cobrar" className="mb-6">
                   <h2 className="mb-2 flex items-baseline gap-2 text-caption font-semibold uppercase tracking-wide text-muted">
-                    Por cobrar <span className="tabular-nums text-soft">{operation.open.length}</span>
+                    Por cobrar <span className="tabular-nums text-soft">{open.length}</span>
                   </h2>
                   <div className={ORDER_GRID}>
-                    {operation.open.map((order) => (
+                    {open.map((order) => (
                       <OrderCard
                         key={order.id}
                         counter
@@ -259,21 +245,22 @@ export function OrdersPage() {
                   </div>
                 </section>
               )}
-              {operation.closed.length > 0 && (
+              {closed.length > 0 && (
                 <section aria-label={isToday ? 'Ventas de hoy' : 'Ventas del día'}>
                   <h2 className="mb-2 flex items-baseline gap-2 text-caption font-semibold uppercase tracking-wide text-muted">
-                    {isToday ? 'Ventas de hoy' : 'Ventas del día'} <span className="tabular-nums text-soft">{operation.closed.length}</span>
+                    {isToday ? 'Ventas de hoy' : 'Ventas del día'} <span className="tabular-nums text-soft">{closedTotal}</span>
                   </h2>
-                  <CounterSalesList orders={operation.closed} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
+                  <Paged pager={closedPager}>
+                    <CounterSalesList orders={closed} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
+                  </Paged>
                 </section>
               )}
-              {hasMore && loadMoreButton(loadMore, loadingMore, total - orders.length)}
             </>
           ) : (
             <>
-              {operation.open.length > 0 && (
+              {open.length > 0 && (
                 <div className={ORDER_GRID}>
-                  {operation.open.map((order) => (
+                  {open.map((order) => (
                     <OrderCard
                       key={order.id}
                       order={order}
@@ -285,18 +272,19 @@ export function OrdersPage() {
                   ))}
                 </div>
               )}
-              {operation.closed.length > 0 && (
-                <section className={operation.open.length > 0 ? 'mt-6' : ''} aria-label="Pedidos terminados">
+              {closed.length > 0 && (
+                <section className={open.length > 0 ? 'mt-6' : ''} aria-label="Pedidos terminados">
                   <h2 className="mb-2 text-caption font-semibold uppercase tracking-wide text-muted">Terminados</h2>
                   {/* Misma grilla que los abiertos: mismas columnas y mismo ancho. */}
-                  <div className={ORDER_GRID}>
-                    {operation.closed.map((order) => (
-                      <OrderClosedCard key={order.id} order={order} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
-                    ))}
-                  </div>
+                  <Paged pager={closedPager}>
+                    <div className={ORDER_GRID}>
+                      {closed.map((order) => (
+                        <OrderClosedCard key={order.id} order={order} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
+                      ))}
+                    </div>
+                  </Paged>
                 </section>
               )}
-              {hasMore && loadMoreButton(loadMore, loadingMore, total - orders.length)}
             </>
           )
       )}
@@ -310,19 +298,14 @@ export function OrdersPage() {
               description={debouncedQ ? `No hay pedidos que coincidan con "${debouncedQ}".` : 'Prueba con otro rango de fechas o de estado.'}
             />
           ) : (
-            <>
-              <p className="mb-3 text-label text-soft">
-                {historyTotal === 1 ? '1 pedido' : `${historyTotal} pedidos`}
-                {historyTotal > historyOrders.length ? `, mostrando ${historyOrders.length}` : ''}
-              </p>
+            <Paged pager={historyPager} unit={['pedido', 'pedidos']}>
               <OrderHistoryTable
                 orders={historyOrders}
                 onPayOrder={setPayingOrder}
                 onEdit={setEditingOrder}
                 onStatusChange={handleStatusChange}
               />
-              {historyHasMore && loadMoreButton(historyLoadMore, historyLoadingMore, historyTotal - historyOrders.length)}
-            </>
+            </Paged>
           )
       )}
 

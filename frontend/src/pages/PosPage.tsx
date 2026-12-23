@@ -20,7 +20,7 @@ import { PaymentModal } from '../components/pos/PaymentModal';
 import { OrderSuccessModal } from '../components/pos/OrderSuccessModal';
 import { printKitchenTicket } from '../utils/print';
 import { useSettingsStore } from '../store/settings.store';
-import { useProducts } from '../hooks/useProducts';
+import { useActiveProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
 import { Notice } from '../components/ui/Notice';
 import { bs } from '../utils/money';
@@ -29,7 +29,7 @@ import { queryKeys } from '../lib/query-keys';
 export function PosPage() {
   const queryClient = useQueryClient();
   const { categories } = useCategories();
-  const { products } = useProducts();
+  const { products } = useActiveProducts();
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -101,14 +101,17 @@ export function PosPage() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] overflow-hidden">
+    // Celular y tablet vertical: se desplaza la página, con el buscador fijo arriba. Una zona con su
+    // propio desplazamiento dentro de la página hacía dos a la vez y en iPhone se trababa. En
+    // escritorio sí hay dos paneles independientes: productos y pedido.
+    <div data-page-scroll className="flex lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
       {/* Catálogo */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Barra: buscador y categorías. Sin título ni tarjeta: el espacio es para productos. */}
-        <div className="shrink-0 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 space-y-3 border-b border-line">
+        <div className="sticky top-0 z-20 bg-surface-page lg:static shrink-0 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 space-y-3 border-b border-line">
           {user?.role === 'OWNER' && !currentBranchId && (
             <Notice role="alert">
-              Estás viendo <strong>todas las sucursales</strong>. Elige una en el menú para poder cobrar.
+              Estás viendo <strong>todas las sucursales</strong>. Elige una en <span className="lg:hidden">Más</span><span className="hidden lg:inline">el menú</span> para poder cobrar.
             </Notice>
           )}
           <Input
@@ -131,12 +134,12 @@ export function PosPage() {
           <CategoryTabs
             categories={categories}
             selected={selectedCategory}
-            onSelect={(cat) => { setSelectedCategory(cat); setSearch(''); }}
+            onSelect={(cat) => { setSelectedCategory(cat); setSearch(''); window.scrollTo(0, 0); }}
           />
         </div>
 
         {/* Con la barra inferior del celular visible, espacio abajo para que no tape productos. */}
-        <div className={`flex-1 overflow-y-auto px-3 sm:px-5 pt-4 ${itemCount > 0 ? 'pb-28 lg:pb-5' : 'pb-5'}`}>
+        <div className={`flex-1 lg:overflow-y-auto lg:overscroll-contain px-3 sm:px-5 pt-4 ${itemCount > 0 ? 'pb-28 lg:pb-5' : 'pb-5'}`}>
           <ProductGrid
             products={filteredProducts}
             onSelect={handleProductSelect}
@@ -152,9 +155,9 @@ export function PosPage() {
         <OrderPanel onCharge={handleCharge} />
       </aside>
 
-      {/* Celular y tablet vertical: barra fija con el resumen del pedido */}
+      {/* Celular y tablet vertical: barra fija con el resumen del pedido, encima de la navegación */}
       {itemCount > 0 && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-surface-card shadow-overlay px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="lg:hidden fixed bottom-[var(--bottom-nav)] inset-x-0 md:left-20 z-30 border-t border-line bg-surface-card shadow-overlay px-4 pt-3 pb-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-caption text-soft">{itemsLabel(itemCount)}</p>

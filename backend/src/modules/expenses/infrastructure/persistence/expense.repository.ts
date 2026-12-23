@@ -203,7 +203,7 @@ export class ExpenseRepository implements ExpenseRepositoryPort {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.expense.findMany({
         where,
-        orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         include: ITEMS_INCLUDE,
         skip: (filters.page - 1) * filters.limit,
         take: filters.limit,

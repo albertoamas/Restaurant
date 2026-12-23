@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { OrderStatus, type CustomerDto, type CustomerStatsDto, type OrderDto } from '@pos/shared';
 import { ordersApi } from '../../api/orders.api';
 import { customersApi } from '../../api/customers.api';
 import { Modal } from '../ui/Modal';
+import { Paged } from '../ui/Paged';
 import { TabBar } from '../ui/TabBar';
 import { Button, buttonClasses } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -15,6 +16,7 @@ import { internationalPhone } from '../../utils/phone';
 import { whatsappUrl } from '../../utils/billing-messages';
 import { orderStamp, profileDate } from '../../utils/customer-profile';
 import { queryKeys } from '../../lib/query-keys';
+import { usePagedQuery } from '../../hooks/usePagedQuery';
 import { handleApiError } from '../../utils/api-error';
 import { CustomerFields, useCustomerDraft } from './CustomerForm';
 
@@ -25,17 +27,12 @@ type Tab = 'data' | 'history';
 
 /** Pedidos del cliente, de a páginas. Se piden al abrir la ficha: dan el total de la pestaña. */
 function useCustomerOrders(customerId: string) {
-  const query = useInfiniteQuery({
-    queryKey: queryKeys.customerOrders(customerId),
-    queryFn:  ({ pageParam }) => ordersApi.getAll({ customerId, page: pageParam, limit: HISTORY_PAGE }),
-    initialPageParam: 1,
-    getNextPageParam: (last, all) => {
-      const loaded = all.reduce((n, p) => n + p.data.length, 0);
-      return loaded < last.total ? all.length + 1 : undefined;
-    },
+  const { items, total, loading, pager } = usePagedQuery<OrderDto>({
+    listKey:   queryKeys.customerOrders(customerId),
+    pageSize:  HISTORY_PAGE,
+    fetchPage: (page) => ordersApi.getAll({ customerId, page, limit: HISTORY_PAGE }),
   });
-  const orders = useMemo(() => query.data?.pages.flatMap((p) => p.data) ?? [], [query.data]);
-  return { ...query, orders, total: query.data?.pages[0]?.total };
+  return { orders: items, total: loading ? undefined : total, loading, pager };
 }
 
 type CustomerOrders = ReturnType<typeof useCustomerOrders>;
@@ -140,30 +137,21 @@ function OrderTicket({ order }: { order: OrderDto }) {
 }
 
 function HistoryTab({ history }: { history: CustomerOrders }) {
-  const { orders, total = 0, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = history;
+  const { orders, loading, pager } = history;
 
-  if (isPending) {
+  if (loading) {
     return <div className="space-y-4 py-4">{[0, 1, 2].map((i) => <Skeleton key={i} variant="rect" h="72px" />)}</div>;
   }
   if (orders.length === 0) {
     return <p className="py-10 text-center text-body text-muted">Todavía no tiene pedidos.</p>;
   }
 
-  const more = Math.min(total - orders.length, HISTORY_PAGE);
-
   return (
-    <div className="-my-5">
+    <Paged pager={pager} className="-my-5" footerClass="border-t border-line py-3">
       <ul className="divide-y divide-line">
         {orders.map((o) => <OrderTicket key={o.id} order={o} />)}
       </ul>
-      {hasNextPage && (
-        <div className="flex justify-center border-t border-line py-4">
-          <Button variant="secondary" size="sm" onClick={() => { void fetchNextPage(); }} loading={isFetchingNextPage}>
-            Ver {more} {more === 1 ? 'pedido' : 'pedidos'} más
-          </Button>
-        </div>
-      )}
-    </div>
+    </Paged>
   );
 }
 /**

@@ -37,7 +37,7 @@ export function PwaUpdatePrompt() {
       data-print-hide
       role="status"
       aria-live="polite"
-      className="fixed z-[60] bottom-4 left-4 right-4 sm:left-auto sm:w-96 rounded-card border border-line bg-surface-card shadow-floating p-4 animate-slide"
+      className="fixed z-[60] bottom-[calc(1rem+var(--bottom-nav))] left-4 right-4 sm:left-auto sm:w-96 rounded-card border border-line bg-surface-card shadow-floating p-4 animate-slide"
     >
       <div className="flex gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface-2 text-main">
