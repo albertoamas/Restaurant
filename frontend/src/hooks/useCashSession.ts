@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CashSessionDto } from '@pos/shared';
 import { SOCKET_EVENTS } from '@pos/shared';
 import { cashSessionApi } from '../api/cash-session.api';
 import { useSocket, useSocketEvent } from '../context/socket.context';
 import { queryKeys } from '../lib/query-keys';
+import { usePagedQuery } from './usePagedQuery';
 
 const FALLBACK_POLL_MS = 30_000;
 /** Espera tras el último pedido antes de recalcular las ventas en efectivo: agrupa ráfagas. */
@@ -58,30 +59,19 @@ export function useCashSession(branchId: string | null) {
 }
 
 /** Cierres por página: los primeros se ven en la página y el resto en "Ver todos". */
-export const CLOSINGS_PAGE = 20;
+const CLOSINGS_PAGE = 20;
 
 /**
  * Cierres de caja de la sucursal, del más reciente al más antiguo. Solo el dueño (el servidor
  * responde 403 al cajero). Se refresca con `useCashSession`, que invalida todo `cashSession`.
  */
 export function useCashClosings(branchId: string | null, enabled: boolean) {
-  const query = useInfiniteQuery({
-    queryKey: branchId ? queryKeys.cashClosings(branchId) : ['cashSession', null, 'closings'],
-    queryFn:  ({ pageParam }) => cashSessionApi.getClosings(branchId!, CLOSINGS_PAGE, pageParam),
-    initialPageParam: 0,
-    getNextPageParam: (last, pages) => {
-      const loaded = pages.reduce((n, p) => n + p.items.length, 0);
-      return loaded < last.total ? loaded : undefined;
-    },
+  const { items, total, loading, pager } = usePagedQuery<CashSessionDto>({
+    listKey:   branchId ? queryKeys.cashClosings(branchId) : ['cashSession', null, 'closings'],
+    pageSize:  CLOSINGS_PAGE,
+    fetchPage: (page) => cashSessionApi.getClosings(branchId!, CLOSINGS_PAGE, (page - 1) * CLOSINGS_PAGE)
+      .then((r) => ({ data: r.items, total: r.total })),
     enabled: enabled && !!branchId,
   });
-  const closings: CashSessionDto[] = query.data?.pages.flatMap((p) => p.items) ?? [];
-  return {
-    closings,
-    total:       query.data?.pages[0]?.total ?? 0,
-    loading:     query.isPending && enabled && !!branchId,
-    hasMore:     query.hasNextPage,
-    loadingMore: query.isFetchingNextPage,
-    loadMore:    () => { void query.fetchNextPage(); },
-  };
+  return { closings: items, total, loading, pager };
 }

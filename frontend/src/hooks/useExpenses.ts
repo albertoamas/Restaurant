@@ -1,10 +1,11 @@
-import { useCallback, useMemo } from 'react';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ExpenseDto, ExpenseSummaryDto, ExpenseCategoryDto, ExpenseConceptDto } from '@pos/shared';
 import { SOCKET_EVENTS } from '@pos/shared';
 import { expensesApi } from '../api/expenses.api';
 import { useSocketEvent } from '../context/socket.context';
 import { queryKeys } from '../lib/query-keys';
+import { usePagedQuery } from './usePagedQuery';
 
 const EMPTY_SUMMARY: ExpenseSummaryDto = { total: 0, byCategory: {}, byDay: {}, transactionCount: 0 };
 
@@ -55,32 +56,20 @@ export function useExpenseSummary(from: string, to: string, branchId?: string) {
   return { summary: data ?? EMPTY_SUMMARY, loading: isPending, invalidate };
 }
 
-const MOVEMENTS_PAGE_SIZE = 30;
+const MOVEMENTS_PAGE_SIZE = 25;
 
 /**
- * Movimientos de a 30, con los filtros aplicados en el servidor: con un rango largo no se
+ * Movimientos por páginas, con los filtros aplicados en el servidor: con un rango largo no se
  * descarga todo el período para mostrar las primeras filas.
  */
 export function useExpenseMovements(params: { from: string; to: string; branchId?: string; category: string; q: string }) {
   useExpenseEventsSync();
-  const { data, isPending, isFetchingNextPage, hasNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: queryKeys.expenseMovements(params),
-    queryFn:  ({ pageParam }) => expensesApi.getPage({ ...params, page: pageParam, limit: MOVEMENTS_PAGE_SIZE }),
-    initialPageParam: 1,
-    getNextPageParam: (last, all) => {
-      const loaded = all.reduce((n, p) => n + p.data.length, 0);
-      return loaded < last.total ? all.length + 1 : undefined;
-    },
+  const { items, loading, pager } = usePagedQuery<ExpenseDto>({
+    listKey:   queryKeys.expenseMovements(params),
+    pageSize:  MOVEMENTS_PAGE_SIZE,
+    fetchPage: (page) => expensesApi.getPage({ ...params, page, limit: MOVEMENTS_PAGE_SIZE }),
   });
-  const expenses = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
-  return {
-    expenses,
-    total:       data?.pages[0]?.total ?? 0,
-    loading:     isPending,
-    loadingMore: isFetchingNextPage,
-    hasMore:     hasNextPage,
-    loadMore:    () => { void fetchNextPage(); },
-  };
+  return { expenses: items, loading, pager };
 }
 
 /**

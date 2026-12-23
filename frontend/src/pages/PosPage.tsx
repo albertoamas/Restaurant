@@ -20,7 +20,7 @@ import { PaymentModal } from '../components/pos/PaymentModal';
 import { OrderSuccessModal } from '../components/pos/OrderSuccessModal';
 import { printKitchenTicket } from '../utils/print';
 import { useSettingsStore } from '../store/settings.store';
-import { useProducts } from '../hooks/useProducts';
+import { useActiveProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
 import { Notice } from '../components/ui/Notice';
 import { bs } from '../utils/money';
@@ -29,7 +29,7 @@ import { queryKeys } from '../lib/query-keys';
 export function PosPage() {
   const queryClient = useQueryClient();
   const { categories } = useCategories();
-  const { products } = useProducts();
+  const { products } = useActiveProducts();
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');

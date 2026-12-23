@@ -13,7 +13,15 @@ import {
 } from '@pos/shared';
 import { Order } from '../entities/order.entity';
 
+/**
+ * `closed`: ya no pide nada (cancelado, o entregado y cobrado). `open`: todo lo demás. Es la misma
+ * regla que `isClosedOrder` del frontend: la vista Operación muestra los abiertos completos y
+ * pagina los terminados.
+ */
+export type OrderState = 'open' | 'closed';
+
 export interface OrderFilters {
+  state?: OrderState;
   date?: string;
   from?: string;
   to?: string;

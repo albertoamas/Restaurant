@@ -17,15 +17,18 @@ export const queryKeys = {
   productsAll: ['products'] as const,
   productsActiveCount: ['products', 'activeCount'] as const,
   productsCountByCategory: (categoryIds: string[]) => ['products', 'countByCategory', categoryIds] as const,
-  products: (p: { q: string; categoryId?: string; page: number; includeInactive: boolean; pageSize: number }) =>
-    ['products', p] as const,
+  /** Todos los productos activos (Vender y agregar a un pedido). */
+  productsActive: ['products', 'active'] as const,
+  /** Administración, por páginas. */
+  productsList: (p: { q: string; categoryId?: string }) =>
+    ['products', 'list', p] as const,
 
   /** Prefijo de las listas de clientes. */
   customersAll: ['customers'] as const,
   /** Últimos clientes que compraron: los que se eligen sin escribir al cobrar. */
   customersRecent: ['customers', 'recent'] as const,
-  customers: (p: { q: string; page: number; sortBy: string; sortDir: string }) =>
-    ['customers', p] as const,
+  customers: (p: { q: string; sortBy: string; sortDir: string; dateFrom?: string; dateTo?: string }) =>
+    ['customers', 'list', p] as const,
   /** Pedidos de un cliente (su ficha). */
   customerOrders: (customerId: string) => ['customerOrders', customerId] as const,
   customerSummary: (customerId: string) => ['customerSummary', customerId] as const,
@@ -46,8 +49,13 @@ export const queryKeys = {
     ['orderHistory', p] as const,
 
   ordersAll: ['orders'] as const,
-  orders: (p: { date: string; statusFilter: string; branchId: string | null }) =>
-    ['orders', p] as const,
+  /** Pedidos abiertos del día, completos. */
+  ordersOpen: (p: { date: string; branchId: string | null }) =>
+    ['orders', 'open', p] as const,
+  /** Pedidos terminados del día: `usePagedQuery` le agrega el número de página. */
+  ordersClosedAll: ['orders', 'closed'] as const,
+  ordersClosed: (p: { date: string; statusFilter: string; branchId: string | null }) =>
+    ['orders', 'closed', p] as const,
 
   /** Cantidad de pedidos del día por estado (contadores de los filtros de Operación). */
   orderCountsAll: ['orderCounts'] as const,

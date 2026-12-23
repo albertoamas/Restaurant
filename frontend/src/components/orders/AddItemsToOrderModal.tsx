@@ -12,7 +12,7 @@ import { PAYMENT_METHODS } from '../pos/PaymentMethodSection';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { ordersApi } from '../../api/orders.api';
 import { handleApiError } from '../../utils/api-error';
-import { useProducts } from '../../hooks/useProducts';
+import { useActiveProducts } from '../../hooks/useProducts';
 import { useCategories } from '../../hooks/useCategories';
 import { useAuth } from '../../context/auth.context';
 import { useSettingsStore } from '../../store/settings.store';
@@ -44,7 +44,7 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
   const { showProductImages } = useSettingsStore();
 
   const { categories } = useCategories();
-  const { products }   = useProducts();
+  const { products }   = useActiveProducts();
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [search, setSearch]                     = useState('');
