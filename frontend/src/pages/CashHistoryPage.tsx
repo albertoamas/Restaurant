@@ -2,12 +2,12 @@ import { useState } from 'react';
 import type { CashSessionDto } from '@pos/shared';
 import { useAuth } from '../context/auth.context';
 import { useBranchNames } from '../hooks/useBranches';
-import { CLOSINGS_PAGE, useCashClosings } from '../hooks/useCashSession';
-import { Button } from '../components/ui/Button';
+import { useCashClosings } from '../hooks/useCashSession';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { PageShell } from '../components/ui/PageShell';
+import { Paged } from '../components/ui/Paged';
 import { Skeleton } from '../components/ui/Skeleton';
 import { PickBranch } from '../components/branch/PickBranch';
 import { CashSessionRow, RESULT_TEXT } from '../components/cash/CashSessionRow';
@@ -75,7 +75,7 @@ export function CashHistoryPage() {
   const { currentBranchId } = useAuth();
   const { branchName } = useBranchNames();
   const branchLabel = branchName(currentBranchId);
-  const { closings, total, loading, hasMore, loadingMore, loadMore } = useCashClosings(currentBranchId, true);
+  const { closings, loading, pager } = useCashClosings(currentBranchId, true);
   const [selected, setSelected] = useState<CashSessionDto | null>(null);
 
   const header = (
@@ -87,7 +87,6 @@ export function CashHistoryPage() {
   }
 
   const months = groupByMonth(closings);
-  const remaining = Math.min(total - closings.length, CLOSINGS_PAGE);
 
   return (
     <PageShell>
@@ -99,6 +98,7 @@ export function CashHistoryPage() {
         ) : closings.length === 0 ? (
           <EmptyState compact icon="cash" title="Todavía no hay cierres" />
         ) : (
+          <Paged pager={pager} unit={['cierre', 'cierres']} footerClass="mt-4 border-t border-line pt-3">
           <div className="space-y-6">
             {months.map((m) => (
               <section key={m.key} aria-label={m.label}>
@@ -111,13 +111,8 @@ export function CashHistoryPage() {
                 </ul>
               </section>
             ))}
-            {loadingMore && <Skeleton variant="rect" h="96px" />}
-            {hasMore && !loadingMore && remaining > 0 && (
-              <div className="flex justify-center">
-                <Button variant="secondary" onClick={loadMore}>Ver {remaining} más</Button>
-              </div>
-            )}
           </div>
+          </Paged>
         )}
       </Card>
 

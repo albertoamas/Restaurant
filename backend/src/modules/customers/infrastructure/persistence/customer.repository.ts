@@ -88,7 +88,7 @@ export class CustomerRepository implements CustomerRepositoryPort {
         WHERE c.tenant_id = ${tenantId}
         ${searchFilter}
         GROUP BY c.id
-        ${orderBy}
+        ${orderBy}, c.name ASC, c.id ASC
         LIMIT ${limit} OFFSET ${offset}
       `),
       this.prisma.$queryRaw<[{ count: bigint }]>(Prisma.sql`

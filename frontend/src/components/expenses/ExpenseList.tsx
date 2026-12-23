@@ -13,10 +13,16 @@ interface ExpenseListProps {
   onOpen: (expense: ExpenseDto) => void;
   /**
    * Total de cada día del período completo (del resumen): el total del día vale aunque la lista
-   * no haya cargado todos sus movimientos. Con filtros no sirve (mezcla categorías): sin él, el
-   * total del día es la suma de lo cargado.
+   * tenga solo una parte de sus movimientos. Con filtros no sirve (mezcla categorías): sin él, el
+   * total del día es la suma de lo que está en la página.
    */
   byDay?: Record<string, number>;
+  /**
+   * Hay páginas antes o después: el primer o el último día puede estar partido entre dos. Sin
+   * `byDay` su suma sería parcial, así que no se muestra.
+   */
+  cutStart?: boolean;
+  cutEnd?: boolean;
 }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -62,7 +68,7 @@ function Row({ expense, onOpen }: { expense: ExpenseDto; onOpen: () => void }) {
  * Movimientos por día: la fecha una sola vez a la izquierda y el total del día solo cuando hay
  * más de un gasto (con uno, repetiría el monto de la fila).
  */
-export function ExpenseList({ expenses, onOpen, byDay }: ExpenseListProps) {
+export function ExpenseList({ expenses, onOpen, byDay, cutStart = false, cutEnd = false }: ExpenseListProps) {
   const groups: { day: string; items: ExpenseDto[] }[] = [];
   for (const e of expenses) {
     const day = toBoliviaDateString(new Date(e.expenseDate));
@@ -73,8 +79,9 @@ export function ExpenseList({ expenses, onOpen, byDay }: ExpenseListProps) {
 
   return (
     <div>
-      {groups.map((g) => {
+      {groups.map((g, i) => {
         const weekday = formatWeekdayDay(g.day).split(' ')[0];
+        const partial = !byDay && ((cutStart && i === 0) || (cutEnd && i === groups.length - 1));
         const total = byDay?.[g.day] ?? g.items.reduce((n, e) => n + e.amount, 0);
         return (
           <section
@@ -90,7 +97,7 @@ export function ExpenseList({ expenses, onOpen, byDay }: ExpenseListProps) {
               <ul>
                 {g.items.map((e) => <Row key={e.id} expense={e} onOpen={() => onOpen(e)} />)}
               </ul>
-              {(g.items.length > 1 || (byDay?.[g.day] !== undefined && byDay[g.day] !== g.items[0].amount)) && (
+              {!partial && (g.items.length > 1 || (byDay?.[g.day] !== undefined && byDay[g.day] !== g.items[0].amount)) && (
                 <p className="mt-1 flex justify-end gap-2 border-t border-dashed border-line pt-1.5 text-caption text-soft">
                   Total del día <span className="font-semibold text-main tabular-nums">{bs(total)}</span>
                 </p>

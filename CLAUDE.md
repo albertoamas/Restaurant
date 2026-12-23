@@ -209,7 +209,9 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
 - **auth** — `PATCH /auth/me/password` (Mi cuenta) needs only the JWT and the current password; throttled to 5/min.
   Token lifetime is decided in one place, `signSessionToken()` (`auth/application/services/session-token.ts`).
   The login screen links to `/admin`: the installed PWA has no address bar.
-- **catalog** — pagination via `X-Total-Count` header.
+- **catalog** — pagination via `X-Total-Count` header. Products and orders return at most 200 rows
+  per request without an error: a screen that needs the whole list uses `fetchAll`
+  (`frontend/src/lib/fetch-all.ts`).
 
 ## Frontend
 
@@ -230,6 +232,11 @@ plan: `docs/migracion-marca.md` (local).
 - `QueryClient` (`lib/query-client.ts`): `staleTime` 30 s, `refetchOnWindowFocus: false`,
   `retry: 1`. The socket is the freshness mechanism; real-time views poll only while it is
   disconnected and invalidate on reconnect. Query keys only from `lib/query-keys.ts`.
+- Long lists go by numbered pages, never "cargar más": `usePagedQuery` (server) or `useLocalPages`
+  (in memory) + `<Paged>` (`components/ui/Paged.tsx`). A changed filter goes back to page 1 through
+  `listKey`; the server order must end in `id` so rows do not repeat between pages.
+  Pedidos, Operación asks for two lists (`GET /orders?state=open|closed`): open orders always
+  complete, only the closed ones paged, so an old unpaid order is never hidden.
 - The socket reconnects indefinitely (1 s → 5 s backoff).
 - JWT in `localStorage['pos_token']` with "Recordar sesión" (30-day token), otherwise in
   `sessionStorage` (`JWT_EXPIRATION`, gone when the app closes). The lifetime is the token's own

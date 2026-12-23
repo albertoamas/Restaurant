@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseEnumPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -24,6 +25,7 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../../../common/decorators/tenant.decorator';
+import { OrderState } from '../../domain/ports/order-repository.port';
 import { CreateOrderDto } from '../../application/dto/create-order.dto';
 import { UpdateOrderStatusDto } from '../../application/dto/update-order-status.dto';
 import { RegisterOrderPaymentDto } from '../../application/dto/register-order-payment.dto';
@@ -37,6 +39,8 @@ import { EditOrderDto } from '../../application/dto/edit-order.dto';
 import { ResetOrderSequenceUseCase } from '../../application/use-cases/reset-order-sequence.use-case';
 import { AddOrderItemsUseCase } from '../../application/use-cases/add-order-items.use-case';
 import { AddOrderItemsDto } from '../../application/dto/add-order-items.dto';
+
+const ORDER_STATES: Record<OrderState, OrderState> = { open: 'open', closed: 'closed' };
 
 @Controller('orders')
 @UseGuards(JwtAuthGuard, ModuleGuard)
@@ -77,11 +81,12 @@ export class OrderController {
     @Query('q') q?: string,
     @Query('page') pageStr?: string,
     @Query('limit') limitStr?: string,
+    @Query('state', new ParseEnumPipe(ORDER_STATES, { optional: true })) state?: OrderState,
   ) {
     const effectiveBranchId = scopedBranchId(user, branchId);
     const page  = pageStr  ? Number(pageStr)  : undefined;
     const limit = limitStr ? Number(limitStr) : undefined;
-    return this.listOrdersUseCase.execute(tenantId, { date, from, to, status, branchId: effectiveBranchId, customerId, q, page, limit });
+    return this.listOrdersUseCase.execute(tenantId, { date, from, to, status, state, branchId: effectiveBranchId, customerId, q, page, limit });
   }
 
   @Get(':id')

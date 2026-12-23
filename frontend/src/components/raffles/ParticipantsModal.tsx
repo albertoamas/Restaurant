@@ -5,6 +5,8 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
+import { Paged } from '../ui/Paged';
+import { useLocalPages } from '../../hooks/usePagedQuery';
 import type { DetailRaffle } from './types';
 import { positionLabel } from '../../utils/raffle-utils';
 import { rafflesApi } from '../../api/raffles.api';
@@ -12,7 +14,7 @@ import { handleApiError } from '../../utils/api-error';
 import { printRaffleSummary, printRaffleTickets, type RaffleTicketPrintSettings } from '../../utils/print';
 
 /** Clientes por página: con cientos de tickets, la lista sigue siendo recorrible. */
-const PAGE = 30;
+const PAGE = 25;
 
 interface Ticket { id: string; number: number; printed: boolean; winnerPosition?: number }
 
@@ -193,7 +195,6 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
   onPrintChanged: () => void;
 }) {
   const [search, setSearch] = useState('');
-  const [shown, setShown] = useState(PAGE);
   const isSpending = raffle.ticketMode === 'SPENDING_THRESHOLD';
   // "Para el próximo" solo tiene sentido mientras el sorteo sigue juntando tickets.
   const threshold = isSpending && raffle.status === 'ACTIVE' ? (raffle.spendingThreshold ?? 1) : null;
@@ -223,7 +224,7 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
 
   const q = search.trim().toLowerCase();
   const filtered = q ? participants.filter((p) => p.name.toLowerCase().includes(q) || (p.phone ?? '').includes(q)) : participants;
-  const visible = filtered.slice(0, shown);
+  const { visible, pager } = useLocalPages(filtered, PAGE, q);
 
   const handleSetPrinted: SetPrinted = async (ids, printed) => {
     try {
@@ -242,7 +243,7 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
           aria-label="Buscar participante"
           placeholder="Buscar por nombre o teléfono"
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setShown(PAGE); }}
+          onChange={(e) => setSearch(e.target.value)}
           leftAddon={<Icon name="search" size={18} />}
         />
       </div>
@@ -259,7 +260,7 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
       ) : filtered.length === 0 ? (
         <EmptyState compact icon="search" title={`Nadie con "${search.trim()}"`} />
       ) : (
-        <>
+        <Paged pager={pager} unit={['cliente', 'clientes']} footerClass="border-t border-line px-4 py-3 sm:px-5">
           <ul className="divide-y divide-line border-t border-line">
             {visible.map((p) => (
               <ParticipantRow
@@ -272,17 +273,7 @@ export function ParticipantsList({ raffle, printSettings = { businessName: '' },
               />
             ))}
           </ul>
-          <div className="flex flex-col items-center gap-2 border-t border-line px-4 py-3">
-            <p className="text-label text-soft">
-              {filtered.length > visible.length
-                ? `Mostrando ${visible.length} de ${filtered.length} clientes`
-                : filtered.length === 1 ? '1 cliente' : `${filtered.length} clientes`}
-            </p>
-            {filtered.length > visible.length && (
-              <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + PAGE)}>Ver más</Button>
-            )}
-          </div>
-        </>
+        </Paged>
       )}
     </div>
   );

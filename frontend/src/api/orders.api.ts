@@ -14,6 +14,8 @@ export interface OrdersParams {
   from?: string;
   to?: string;
   status?: OrderStatus;
+  /** `closed`: cancelado, o entregado y cobrado. `open`: el resto. */
+  state?: 'open' | 'closed';
   branchId?: string;
   customerId?: string;
   q?: string;

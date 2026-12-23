@@ -287,6 +287,16 @@ export class OrderRepository implements OrderRepositoryPort {
     if (branchId)            where.branchId   = branchId;
     if (status)              where.status      = status;
     if (filters.customerId)  where.customerId  = filters.customerId;
+    if (filters.state) {
+      const closed: Prisma.OrderWhereInput = {
+        OR: [
+          { status: OrderStatus.CANCELLED },
+          { status: OrderStatus.DELIVERED, payments: { some: {} } },
+        ],
+      };
+      // En AND: la búsqueda de abajo usa `where.OR`.
+      where.AND = filters.state === 'closed' ? closed : { NOT: closed };
+    }
     if (filters.from && filters.to) {
       where.createdAt = { gte: new Date(filters.from), lte: new Date(filters.to) };
     } else if (date) {
@@ -308,7 +318,8 @@ export class OrderRepository implements OrderRepositoryPort {
       this.prisma.order.findMany({
         where,
         include: INCLUDE_ALL,
-        orderBy: { createdAt: 'desc' },
+        // El id desempata: sin él, dos pedidos del mismo instante podrían repetirse entre páginas.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take: limit,
       }),
