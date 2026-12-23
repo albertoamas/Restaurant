@@ -434,6 +434,13 @@
   17%           { transform: translateY(-4px); }
 }
 
+/* Alto de la barra de navegación del celular (QuickNav): 0 en tablet, escritorio y las pantallas
+   sin ella. Lo que se fija abajo se apoya en esta variable para no quedar tapado. */
+:root { --bottom-nav: 0px; }
+@media (width < 48rem) {
+  :root[data-bottom-nav] { --bottom-nav: calc(3.75rem + env(safe-area-inset-bottom)); }
+}
+
 /* Barras de la semana en Inicio: suben una vez al entrar. */
 @keyframes bar-rise {
   from { transform: scaleY(0); }

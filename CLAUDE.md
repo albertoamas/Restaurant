@@ -254,7 +254,9 @@ plan: `docs/migracion-marca.md` (local).
   `/pos` is the default landing. `useSellsHere()` (local setting "Vendo en este dispositivo", owner
   only, on by default) turns it into `/home` (Inicio) and hides Vender and Cocina (`SellRoute`).
   No public sign-up. Menu entries come from one list, `components/layout/nav.ts`, shared by the
-  desktop Sidebar and the mobile drawer (`NavParts.tsx`).
+  desktop Sidebar and the full menu (`NavParts.tsx`). Phones get a fixed bottom bar and tablets a
+  narrow rail (`QuickNav.tsx`, items from `useQuickNav`); "Más" opens the full menu. Anything fixed
+  to the bottom of the screen offsets by `var(--bottom-nav)`.
 
 ### PWA (installable, no offline mode)
 

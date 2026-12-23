@@ -59,7 +59,7 @@ export function HomePage() {
           >
             <div>
               <h2 className="text-body font-semibold">Vendido hoy</h2>
-              <p className="mt-1 font-display text-[3.25rem] font-extrabold leading-none tabular-nums whitespace-nowrap sm:text-[4.5rem]">{bs(now.totalSales)}</p>
+              <p className="mt-1 font-display text-[clamp(2.25rem,13vw,3.25rem)] font-extrabold leading-none tabular-nums whitespace-nowrap sm:text-[4.5rem]">{bs(now.totalSales)}</p>
               <p className="mt-3 text-body font-medium">
                 {now.orderCount === 1 ? '1 pedido' : `${now.orderCount} pedidos`}. Ayer: {bs(yesterday.totalSales)} en todo el día.
               </p>
@@ -70,7 +70,7 @@ export function HomePage() {
             <WeekBars days={days} />
           </section>
 
-          <div className={`grid grid-cols-2 gap-3 ${cashEnabled ? 'sm:grid-cols-3' : ''}`}>
+          <div className={`grid grid-cols-2 max-[359px]:grid-cols-1 gap-3 ${cashEnabled ? 'sm:grid-cols-3' : ''}`}>
             <HomeStat icon="receipt" tone="danger" label="Gastos de hoy" value={expenses === null ? '-' : bs(expenses)} />
             <HomeStat
               icon={net !== null && net < 0 ? 'trending-down' : 'trending-up'}
@@ -79,7 +79,7 @@ export function HomePage() {
               value={net === null ? '-' : `${net < 0 ? '-' : ''}${bs(Math.abs(net))}`}
               valueClass={net === null || net === 0 ? 'text-main' : net < 0 ? 'text-danger-text' : 'text-success-text'}
             />
-            {cashEnabled && <HomeStat className="max-sm:col-span-2 max-sm:flex-row max-sm:items-center" icon="cash" tone="neutral" label="Caja" value={cashValue} />}
+            {cashEnabled && <HomeStat className="max-sm:col-span-full max-sm:flex-row max-sm:items-center" icon="cash" tone="neutral" label="Caja" value={cashValue} />}
           </div>
 
           {cashEnabled && cash.length > 0 && (
