@@ -244,6 +244,8 @@ plan: `docs/migracion-marca.md` (local).
   inside `AppLayout` the POS/orders/cash screens (CASHIER + OWNER) and the owner-only ones
   (`OwnerRoute`). `/orders`, `/cash`, `/kitchen`, `/team`, `/branches`, `/raffles` are also behind the
   inline `ModuleRoute` in `App.tsx`: a disabled module redirects to `/pos`. Unknown routes → `/`.
+  `/pos` is the default landing. `useSellsHere()` (local setting "Vendo en este dispositivo", owner
+  only, on by default) turns it into `/home` (Inicio) and hides Vender and Cocina (`SellRoute`).
   No public sign-up. Menu entries come from one list, `components/layout/nav.ts`, shared by the
   desktop Sidebar and the mobile drawer (`NavParts.tsx`).
 

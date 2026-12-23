@@ -293,6 +293,9 @@
 
   /* Objetos de papel de las ilustraciones (cuaderno, ticket, chat): son objetos físicos, no
      cambian con el tema. Solo los usa la página de inicio. */
+  /* Bermellón profundo, igual en los dos temas: bloque de color con texto blanco (5.8:1). El
+     primary-600 no sirve ahí, en oscuro se aclara; y el blanco sobre primary-500 da 3.7:1. */
+  --color-brand-deep:       #b9360c;
   --color-paper-ticket:     #ffffff;
   --color-paper-ink:        #151311;
   --color-paper-rule:       #b5ad9f;
@@ -429,6 +432,12 @@
   6%            { transform: translateY(-10px); }
   12%           { transform: none; }
   17%           { transform: translateY(-4px); }
+}
+
+/* Barras de la semana en Inicio: suben una vez al entrar. */
+@keyframes bar-rise {
+  from { transform: scaleY(0); }
+  to   { transform: none; }
 }
 
 @keyframes slide-up {

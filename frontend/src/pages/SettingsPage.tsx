@@ -43,7 +43,7 @@ function SettingRow({ icon, label, description, checked, onChange }: {
 
 export function SettingsPage() {
   const { user } = useAuth();
-  const { autoPrintKitchen, setAutoPrintKitchen, showProductImages, setShowProductImages, orderFlow } = useSettingsStore();
+  const { autoPrintKitchen, setAutoPrintKitchen, showProductImages, setShowProductImages, sellsHere, setSellsHere, orderFlow } = useSettingsStore();
   // Sin candado: la ruta ya es solo del dueño (OwnerRoute) y el backend exige su JWT con rol OWNER.
   // Antes pedía ADMIN_SECRET, la clave del panel /admin, que un cliente nunca tiene.
 
@@ -60,6 +60,13 @@ export function SettingsPage() {
 
         <SettingsGroup title="Este dispositivo" description="Vale solo en esta computadora o celular. Cada caja elige lo suyo.">
           <Card padding="none" className="divide-y divide-line">
+            <SettingRow
+              icon="cart"
+              label="Vendo en este dispositivo"
+              description="Apágalo si aquí solo quieres ver cómo va el negocio: entras directo a Inicio, sin Vender ni Cocina. A los cajeros no les cambia."
+              checked={sellsHere}
+              onChange={setSellsHere}
+            />
             <SettingRow
               icon="photo"
               label="Fotos de los productos"

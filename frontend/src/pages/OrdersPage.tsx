@@ -15,6 +15,7 @@ import { PageShell } from '../components/ui/PageShell';
 import { useOrders } from '../hooks/useOrders';
 import { useOrderHistory } from '../hooks/useOrderHistory';
 import { useOrderCounts } from '../hooks/useOrderCounts';
+import { useSellsHere } from '../hooks/useSellsHere';
 import { today } from '../utils/date';
 import { toBoliviaDateString } from '../utils/timezone';
 import toast from 'react-hot-toast';
@@ -79,6 +80,7 @@ export function OrdersPage() {
     date, branchId: currentBranchId, loaded: orders, loadedIsWholeDay: statusFilter === '' && !hasMore,
   });
   const navigate = useNavigate();
+  const sellsHere = useSellsHere();
 
   // ── History tab state ─────────────────────────────────────────────────────
   const [historyFrom,    setHistoryFrom]    = useState(sevenDaysAgo);
@@ -235,7 +237,7 @@ export function OrdersPage() {
               icon="orders"
               title="Sin pedidos"
               description={statusFilter ? 'No hay pedidos con este estado en la fecha elegida.' : isToday ? 'Los pedidos cobrados en el punto de venta aparecen aquí al instante.' : 'No hubo pedidos en la fecha elegida.'}
-              action={isToday && !statusFilter ? <Button onClick={() => navigate('/pos')}>Ir al punto de venta</Button> : undefined}
+              action={sellsHere && isToday && !statusFilter ? <Button onClick={() => navigate('/pos')}>Ir al punto de venta</Button> : undefined}
             />
           ) : counter ? (
             <>
