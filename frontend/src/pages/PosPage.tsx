@@ -101,11 +101,14 @@ export function PosPage() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem-var(--bottom-nav))] overflow-hidden">
+    // Celular y tablet vertical: se desplaza la página, con el buscador fijo arriba. Una zona con su
+    // propio desplazamiento dentro de la página hacía dos a la vez y en iPhone se trababa. En
+    // escritorio sí hay dos paneles independientes: productos y pedido.
+    <div data-page-scroll className="flex lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
       {/* Catálogo */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Barra: buscador y categorías. Sin título ni tarjeta: el espacio es para productos. */}
-        <div className="shrink-0 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 space-y-3 border-b border-line">
+        <div className="sticky top-0 z-20 bg-surface-page lg:static shrink-0 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 space-y-3 border-b border-line">
           {user?.role === 'OWNER' && !currentBranchId && (
             <Notice role="alert">
               Estás viendo <strong>todas las sucursales</strong>. Elige una en <span className="lg:hidden">Más</span><span className="hidden lg:inline">el menú</span> para poder cobrar.
@@ -131,12 +134,12 @@ export function PosPage() {
           <CategoryTabs
             categories={categories}
             selected={selectedCategory}
-            onSelect={(cat) => { setSelectedCategory(cat); setSearch(''); }}
+            onSelect={(cat) => { setSelectedCategory(cat); setSearch(''); window.scrollTo(0, 0); }}
           />
         </div>
 
         {/* Con la barra inferior del celular visible, espacio abajo para que no tape productos. */}
-        <div className={`flex-1 overflow-y-auto px-3 sm:px-5 pt-4 ${itemCount > 0 ? 'pb-28 lg:pb-5' : 'pb-5'}`}>
+        <div className={`flex-1 lg:overflow-y-auto lg:overscroll-contain px-3 sm:px-5 pt-4 ${itemCount > 0 ? 'pb-28 lg:pb-5' : 'pb-5'}`}>
           <ProductGrid
             products={filteredProducts}
             onSelect={handleProductSelect}
