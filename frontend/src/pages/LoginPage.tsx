@@ -9,6 +9,7 @@ import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { getApiErrorMessage } from '../utils/api-error';
+import { StatusBarFill } from '../components/pwa/StatusBarFill';
 import { isStandalone } from '../utils/pwa-install';
 import { Wordmark } from '../components/ui/BrandLogo';
 import { Notice } from '../components/ui/Notice';
@@ -73,8 +74,7 @@ export function LoginPage() {
   const clearError = () => setErrorMsg(null);
 
   // La barra del sistema (Android) en el bermellón de la franja mientras está el login.
-  // En iOS 26 la app instalada no lo usa: esa barra lleva un vidrio desenfocado del sistema que
-  // ninguna página puede quitar (se va solo con "Reducir transparencia"); probado en dic 2026.
+  // En iOS 26 la app instalada no lo usa: ahí el color lo da `StatusBarFill`.
   useEffect(() => {
     document.body.dataset.themeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-primary-500').trim();
     paintThemeColor();
@@ -88,6 +88,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface-page lg:grid lg:grid-cols-2">
+      <StatusBarFill className="bg-primary-500" />
       {/* Celular y tablet: una franja bermellón con el logotipo. */}
       <header className="flex items-center justify-between gap-3 bg-primary-500 px-4 py-3.5 sm:px-6 lg:hidden">
         <Wordmark tone="on-brand" className="text-[1.75rem]" />

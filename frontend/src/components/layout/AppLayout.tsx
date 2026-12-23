@@ -3,6 +3,7 @@ import { Outlet } from 'react-router';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { BottomNav, NavRail } from './QuickNav';
+import { StatusBarFill } from '../pwa/StatusBarFill';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { StatusScreen } from '../ui/StatusScreen';
@@ -102,6 +103,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen flex">
+      <StatusBarFill className="bg-surface-page" />
       <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
 
       <NavRail menuOpen={drawerOpen} onMore={() => setDrawerOpen(true)} />
