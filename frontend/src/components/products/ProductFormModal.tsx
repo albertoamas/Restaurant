@@ -38,7 +38,8 @@ export function ProductFormModal({ isOpen, onClose, onSaved, onDelete, product, 
       setForm({ name: product.name, price: String(product.price), categoryId: stillExists ? product.categoryId : '', imageUrl: product.imageUrl ?? '' });
       setImagePreview(product.imageUrl ?? '');
     } else {
-      setForm({ ...EMPTY_FORM, categoryId: categories[0]?.id || '' });
+      // Sin categoría elegida: con una preseleccionada, el producto quedaba en ella por descuido.
+      setForm({ ...EMPTY_FORM, categoryId: categories.length === 1 ? categories[0].id : '' });
       setImagePreview('');
     }
     setImageFile(null);
