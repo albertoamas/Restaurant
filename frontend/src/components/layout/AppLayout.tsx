@@ -102,7 +102,8 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    // dvh y no vh: en iPhone 100vh es más alto que lo visible y toda la página se movía unos píxeles.
+    <div className="min-h-screen supports-[height:100dvh]:min-h-dvh flex">
       <StatusBarFill className="bg-surface-page" />
       <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
 
@@ -146,9 +147,11 @@ export function AppLayout() {
         <UserMenu onNavigate={closeDrawer} />
       </div>
 
-      <div data-print-main className={`${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-60'} md:max-lg:ml-20 pb-[var(--bottom-nav)] flex flex-col flex-1 min-w-0 min-h-screen transition-[margin] duration-200`}>
+      <div data-print-main className={`${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-60'} md:max-lg:ml-20 pb-[var(--bottom-nav)] flex flex-col flex-1 min-w-0 min-h-screen supports-[height:100dvh]:min-h-dvh transition-[margin] duration-200`}>
         <Header />
-        <main className="flex-1 overflow-auto bg-surface-page">
+        {/* Una pantalla con `data-page-scroll` se desplaza con la página: sin contenedor propio, su
+            barra `sticky` se fija a la ventana. */}
+        <main className="flex-1 overflow-auto max-lg:has-[[data-page-scroll]]:overflow-visible bg-surface-page">
           <Outlet />
         </main>
       </div>
