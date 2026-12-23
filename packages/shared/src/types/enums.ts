@@ -29,8 +29,13 @@ export enum CashSessionStatus {
 }
 
 export enum OrderNumberResetPeriod {
-  DAILY   = 'DAILY',
-  MONTHLY = 'MONTHLY',
+  DAILY    = 'DAILY',
+  /** De lunes a domingo. */
+  WEEKLY   = 'WEEKLY',
+  /** Quincena de calendario: reinicia el 1 y el 16. */
+  BIWEEKLY = 'BIWEEKLY',
+  MONTHLY  = 'MONTHLY',
+  NEVER    = 'NEVER',
 }
 
 /**
