@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet } from 'react-router';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { BottomNav, NavRail } from './QuickNav';
+import { StatusBarFill } from '../pwa/StatusBarFill';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { StatusScreen } from '../ui/StatusScreen';
@@ -101,9 +103,14 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen flex">
+      <StatusBarFill className="bg-surface-page" />
       <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
 
-      {/* Menú móvil: mismas piezas que el Sidebar (NavParts) para que muestren lo mismo. */}
+      <NavRail menuOpen={drawerOpen} onMore={() => setDrawerOpen(true)} />
+      <BottomNav menuOpen={drawerOpen} onMore={() => setDrawerOpen(true)} />
+
+      {/* Menú completo ('Más'): mismas piezas que el Sidebar (NavParts) para que muestren lo mismo.
+          Entra por el lado del botón que lo abre: derecha en celular, izquierda en tablet. */}
       {drawerOpen && (
         <div
           data-print-hide
@@ -120,8 +127,8 @@ export function AppLayout() {
         // Cerrado queda fuera de pantalla: `inert` evita que sus enlaces reciban foco con Tab.
         inert={!drawerOpen}
         ref={drawerRef}
-        className={`lg:hidden fixed top-0 left-0 h-full w-72 max-w-[85vw] z-50 flex flex-col bg-surface-sidebar border-r border-line shadow-overlay transition-transform duration-300 ease-out ${
-          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`lg:hidden fixed top-0 right-0 md:right-auto md:left-0 h-full w-72 max-w-[85vw] z-50 flex flex-col bg-surface-sidebar border-l md:border-l-0 md:border-r border-line shadow-overlay duration-300 ease-out ${
+          drawerOpen ? 'translate-x-0 transition-transform' : 'invisible transition-[transform,visibility] translate-x-full md:-translate-x-full'
         }`}
       >
         <NavBrand
@@ -139,8 +146,8 @@ export function AppLayout() {
         <UserMenu onNavigate={closeDrawer} />
       </div>
 
-      <div data-print-main className={`${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-60'} flex flex-col flex-1 min-w-0 min-h-screen transition-[margin] duration-200`}>
-        <Header onMenuOpen={() => setDrawerOpen(true)} />
+      <div data-print-main className={`${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-60'} md:max-lg:ml-20 pb-[var(--bottom-nav)] flex flex-col flex-1 min-w-0 min-h-screen transition-[margin] duration-200`}>
+        <Header />
         <main className="flex-1 overflow-auto bg-surface-page">
           <Outlet />
         </main>

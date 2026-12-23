@@ -254,7 +254,9 @@ plan: `docs/migracion-marca.md` (local).
   `/pos` is the default landing. `useSellsHere()` (local setting "Vendo en este dispositivo", owner
   only, on by default) turns it into `/home` (Inicio) and hides Vender and Cocina (`SellRoute`).
   No public sign-up. Menu entries come from one list, `components/layout/nav.ts`, shared by the
-  desktop Sidebar and the mobile drawer (`NavParts.tsx`).
+  desktop Sidebar and the full menu (`NavParts.tsx`). Phones get a fixed bottom bar and tablets a
+  narrow rail (`QuickNav.tsx`, items from `useQuickNav`); "Más" opens the full menu. Anything fixed
+  to the bottom of the screen offsets by `var(--bottom-nav)`.
 
 ### PWA (installable, no offline mode)
 
@@ -268,6 +270,8 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
 - `usePwaUpdate` is the only importer of `virtual:pwa-register/react` (a no-op stub in `pnpm dev`);
   tests mock that hook, never the virtual module. `beforeinstallprompt` is captured in
   `utils/pwa-install.ts` before the first render (`initPwaInstall()` in `main.tsx`).
+- On iOS 26+ the installed app blurs what is under the clock unless a fixed, opaque, full-width
+  element sits at the top: `StatusBarFill`, one per top-level screen, with its top color.
 - Icons are generated from `public/favicon.svg`: `pnpm --filter frontend pwa:assets`.
 - All printing goes through `printDocument()` in `utils/print.ts` (hidden iframe). Never
   `window.open` (breaks in the installed app) nor a `<script>` inside the printed document

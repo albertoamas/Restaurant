@@ -1,6 +1,5 @@
 import { useAuth } from '../../context/auth.context';
 import { ConnectionStatus } from './ConnectionStatus';
-import { Icon } from '../ui/Icon';
 import { BrandMark } from '../ui/BrandMark';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
@@ -14,15 +13,12 @@ function formatDate(): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-interface HeaderProps {
-  onMenuOpen: () => void;
-}
-
 /**
  * Barra superior. No repite el título de la pantalla (cada pantalla tiene el suyo) ni el
- * usuario (está en el menú lateral). En celular muestra el negocio, porque no hay Sidebar.
+ * usuario (está en el menú lateral). En celular y tablet muestra el negocio, porque no hay
+ * Sidebar; el menú se abre desde "Más" (QuickNav).
  */
-export function Header({ onMenuOpen }: HeaderProps) {
+export function Header() {
   const { user } = useAuth();
 
   return (
@@ -30,18 +26,11 @@ export function Header({ onMenuOpen }: HeaderProps) {
     // la barra de estado de la app instalada se veía empañada.
     <header
       data-print-hide
-      className="h-14 bg-surface-page border-b border-line px-2 sm:px-5 flex items-center justify-between gap-3 shrink-0 relative z-10"
+      className="h-14 bg-surface-page border-b border-line px-4 sm:px-5 flex items-center justify-between gap-3 shrink-0 relative z-10"
     >
       <div className="flex items-center gap-2 min-w-0">
-        <button
-          onClick={onMenuOpen}
-          className="lg:hidden w-10 h-10 shrink-0 flex items-center justify-center rounded-full text-soft hover:text-main hover:bg-surface-2 transition-colors"
-          aria-label="Abrir menú"
-        >
-          <Icon name="menu" size={20} />
-        </button>
         <div className="lg:hidden flex items-center gap-2 min-w-0">
-          <BrandMark size={28} />
+          <BrandMark size={28} className="md:hidden" />
           <span className="text-body font-semibold text-main font-heading truncate">{user?.tenantName || 'Mi negocio'}</span>
         </div>
         <span className="hidden lg:block text-label text-soft">{formatDate()}</span>

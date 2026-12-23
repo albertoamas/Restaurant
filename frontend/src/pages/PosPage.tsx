@@ -101,14 +101,14 @@ export function PosPage() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] overflow-hidden">
+    <div className="flex h-[calc(100dvh-3.5rem-var(--bottom-nav))] overflow-hidden">
       {/* Catálogo */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Barra: buscador y categorías. Sin título ni tarjeta: el espacio es para productos. */}
         <div className="shrink-0 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 space-y-3 border-b border-line">
           {user?.role === 'OWNER' && !currentBranchId && (
             <Notice role="alert">
-              Estás viendo <strong>todas las sucursales</strong>. Elige una en el menú para poder cobrar.
+              Estás viendo <strong>todas las sucursales</strong>. Elige una en <span className="lg:hidden">Más</span><span className="hidden lg:inline">el menú</span> para poder cobrar.
             </Notice>
           )}
           <Input
@@ -152,9 +152,9 @@ export function PosPage() {
         <OrderPanel onCharge={handleCharge} />
       </aside>
 
-      {/* Celular y tablet vertical: barra fija con el resumen del pedido */}
+      {/* Celular y tablet vertical: barra fija con el resumen del pedido, encima de la navegación */}
       {itemCount > 0 && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-surface-card shadow-overlay px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="lg:hidden fixed bottom-[var(--bottom-nav)] inset-x-0 md:left-20 z-30 border-t border-line bg-surface-card shadow-overlay px-4 pt-3 pb-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-caption text-soft">{itemsLabel(itemCount)}</p>

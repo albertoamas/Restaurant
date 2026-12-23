@@ -54,3 +54,20 @@ export function useNavGroups(): NavItem[][] {
     ],
   ];
 }
+
+/** Lo que va a un toque según quién usa el equipo; el resto queda en "Más". */
+const QUICK = {
+  sells:   { bar: ['/pos', '/orders', '/cash'],     rail: ['/pos', '/kitchen', '/orders', '/cash'] },
+  manages: { bar: ['/home', '/report', '/orders'],  rail: ['/home', '/report', '/expenses', '/orders', '/cash'] },
+};
+
+/**
+ * Accesos rápidos: `bar` es la barra de abajo del celular (tres, más "Más") y `rail` la columna de
+ * la tablet. Salen de `useNavGroups`, así que un módulo apagado tampoco aparece aquí.
+ */
+export function useQuickNav(): { bar: NavItem[]; rail: NavItem[] } {
+  const items = useNavGroups().flat();
+  const quick = useSellsHere() ? QUICK.sells : QUICK.manages;
+  const pick = (routes: string[]) => routes.flatMap((to) => items.filter((i) => i.to === to));
+  return { bar: pick(quick.bar), rail: pick(quick.rail) };
+}

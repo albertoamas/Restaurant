@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useNavGroups } from './nav';
+import { useNavGroups, useQuickNav } from './nav';
 
 const state = vi.hoisted(() => ({
   role: 'OWNER' as 'OWNER' | 'CASHIER',
@@ -57,5 +57,33 @@ describe('useNavGroups', () => {
     expect(r).not.toContain('/raffles');
     expect(r).not.toContain('/team');
     expect(r).toContain('/settings');
+  });
+});
+
+describe('useQuickNav', () => {
+  const quick = () => {
+    const { bar, rail } = renderHook(() => useQuickNav()).result.current;
+    return { bar: bar.map((i) => i.label), rail: rail.map((i) => i.label) };
+  };
+  beforeEach(() => {
+    state.role = 'OWNER';
+    Object.keys(state.modules).forEach((k) => { state.modules[k as keyof typeof state.modules] = true; });
+  });
+
+  it('quien vende tiene la operación a un toque', () => {
+    const expected = { bar: ['Vender', 'Pedidos', 'Caja'], rail: ['Vender', 'Cocina', 'Pedidos', 'Caja'] };
+    expect(quick()).toEqual(expected);
+    state.role = 'CASHIER';
+    expect(quick()).toEqual(expected);
+  });
+
+  it('el dueño que no vende aquí tiene la gestión', () => {
+    state.modules.sellsHere = false;
+    expect(quick()).toEqual({ bar: ['Inicio', 'Reportes', 'Pedidos'], rail: ['Inicio', 'Reportes', 'Gastos', 'Pedidos', 'Caja'] });
+  });
+
+  it('un módulo apagado no deja un acceso que no lleva a nada', () => {
+    state.modules.kitchenEnabled = false;
+    expect(quick().rail).toEqual(['Vender', 'Pedidos', 'Caja']);
   });
 });
