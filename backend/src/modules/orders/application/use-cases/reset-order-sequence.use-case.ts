@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { OrderRepositoryPort } from '../../domain/ports/order-repository.port';
+import { currentSequencePeriods } from '../../domain/order-sequence-period';
 import { toBoliviaDateString } from '../../../../common/utils/timezone.util';
 
 @Injectable()
@@ -10,9 +11,8 @@ export class ResetOrderSequenceUseCase {
   ) {}
 
   async execute(tenantId: string): Promise<{ reset: boolean }> {
-    const today   = toBoliviaDateString(new Date()); // 'YYYY-MM-DD'
-    const monthly = today.slice(0, 7);               // 'YYYY-MM'
-    await this.orderRepository.resetOrderSequences(tenantId, [today, monthly]);
+    const periods = currentSequencePeriods(toBoliviaDateString(new Date()));
+    await this.orderRepository.resetOrderSequences(tenantId, periods);
     return { reset: true };
   }
 }

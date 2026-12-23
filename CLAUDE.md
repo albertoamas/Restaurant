@@ -296,8 +296,9 @@ cash-session totals aggregate from `order_payments`, never from `orders.payment_
 
 ### Order numbers
 
-`Tenant.orderNumberResetPeriod` (DAILY | MONTHLY) resets `order_number`; sequences are allocated
-atomically in `BranchOrderSequence`.
+`Tenant.orderNumberResetPeriod` (DAILY | WEEKLY | BIWEEKLY | MONTHLY | NEVER) resets `order_number`;
+sequences are allocated atomically in `BranchOrderSequence`, keyed by `orderSequencePeriod()`
+(`orders/domain`). Never change an existing key format: it restarts every tenant's numbering.
 
 ### Planes y módulos
 
