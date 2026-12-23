@@ -4,10 +4,12 @@ import { useTheme } from './hooks/useTheme';
 import { AuthProvider } from './context/auth.context';
 import { SocketProvider } from './context/socket.context';
 import { PrivateRoute } from './routes/PrivateRoute';
+import { useSellsHere } from './hooks/useSellsHere';
 import { useSettingsStore } from './store/settings.store';
 import { LoginPage } from './pages/LoginPage';
 import { PosPage } from './pages/PosPage';
 import { OrdersPage } from './pages/OrdersPage';
+import { HomePage } from './pages/HomePage';
 import { ReportPage } from './pages/ReportPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -42,6 +44,14 @@ function ModuleRoute({ enabled, element }: { enabled: boolean; element: React.Re
   return enabled ? element : <Navigate to="/pos" replace />;
 }
 
+/**
+ * Pantallas de vender. Si el dueño no vende en este dispositivo, llevan a Inicio: así entrar,
+ * abrir la app instalada (`start_url` es /pos) y toda redirección a /pos caen en el mismo lugar.
+ */
+function SellRoute({ element }: { element: React.ReactElement }) {
+  return useSellsHere() ? element : <Navigate to="/home" replace />;
+}
+
 function AppRoutes() {
   const { ordersEnabled, cashEnabled, teamEnabled, branchesEnabled, kitchenEnabled, rafflesEnabled } =
     useSettingsStore();
@@ -59,11 +69,11 @@ function AppRoutes() {
         {/* Kitchen: fullscreen, no sidebar */}
         <Route
           path="/kitchen"
-          element={<ModuleRoute enabled={kitchenEnabled} element={<KitchenPage />} />}
+          element={<SellRoute element={<ModuleRoute enabled={kitchenEnabled} element={<KitchenPage />} />} />}
         />
 
         <Route element={<AppLayout />}>
-          <Route path="/pos" element={<PosPage />} />
+          <Route path="/pos" element={<SellRoute element={<PosPage />} />} />
 
           <Route
             path="/orders"
@@ -77,6 +87,7 @@ function AppRoutes() {
           <Route path="/mi-reporte" element={<CashierReportPage />} />
 
           <Route element={<OwnerRoute />}>
+            <Route path="/home"      element={<HomePage />} />
             <Route path="/report"    element={<ReportPage />} />
             <Route
               path="/cash/history"

@@ -66,6 +66,9 @@ export const queryKeys = {
   /** Solo la caja abierta (ficha de sucursal); cuelga de `cashSession` y se invalida con ella. */
   cashSessionCurrent: (branchId: string) =>
     ['cashSession', branchId, 'current'] as const,
+  /** Caja abierta o último cierre (Inicio); cuelga de `cashSession` y se invalida con ella. */
+  cashSessionHome: (branchId: string) =>
+    ['cashSession', branchId, 'home'] as const,
   /** Cierres por páginas; cuelga de `cashSession` y se invalida con ella. */
   cashClosings: (branchId: string) =>
     ['cashSession', branchId, 'closings'] as const,

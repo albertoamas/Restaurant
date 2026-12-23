@@ -30,6 +30,10 @@ interface SettingsState {
   showProductImages: boolean;
   setShowProductImages: (value: boolean) => void;
 
+  // El dueño vende en este dispositivo (preferencia local). Leer con `useSellsHere`, que la ignora en cajeros.
+  sellsHere: boolean;
+  setSellsHere: (value: boolean) => void;
+
   // Panel de cocina (server-controlled — set by auth context on login/getMe)
   kitchenEnabled: boolean;
   setKitchenEnabled: (value: boolean) => void;
@@ -83,6 +87,9 @@ export const useSettingsStore = create<SettingsState>()(
 
       showProductImages: true,
       setShowProductImages: (value) => set({ showProductImages: value }),
+
+      sellsHere: true,
+      setSellsHere: (value) => set({ sellsHere: value }),
 
       kitchenEnabled: false,
       setKitchenEnabled: (value) => set({ kitchenEnabled: value }),
@@ -141,6 +148,7 @@ export const useSettingsStore = create<SettingsState>()(
       partialize: (state) => ({
         autoPrintKitchen:  state.autoPrintKitchen,
         showProductImages: state.showProductImages,
+        sellsHere:         state.sellsHere,
       }),
     },
   ),
