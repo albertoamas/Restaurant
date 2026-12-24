@@ -47,7 +47,18 @@ export class CreateOrderUseCase {
 
   private readonly logger = new Logger(CreateOrderUseCase.name);
 
-  async execute(tenantId: string, branchId: string, userId: string, role: UserRole, dto: CreateOrderDto): Promise<Order> {
+  /** `requestKey`: identifica el intento de venta. Reenviarlo devuelve el pedido ya creado. */
+  async execute(
+    tenantId: string,
+    branchId: string,
+    userId: string,
+    role: UserRole,
+    dto: CreateOrderDto,
+    requestKey?: string,
+  ): Promise<Order> {
+    const previous = requestKey ? await this.orderRepository.findByRequestKey(tenantId, requestKey) : null;
+    if (previous) return previous;
+
     // 1. La sucursal existe, es del tenant y está activa.
     await this.branchAccess.assertUsable(branchId, tenantId);
 
@@ -61,7 +72,9 @@ export class CreateOrderUseCase {
       const foundIds = new Set(products.map((p) => p.id));
       const missingIds = productIds.filter((id) => !foundIds.has(id));
       throw new BadRequestException(
-        `The following products were not found or do not belong to this tenant: ${missingIds.join(', ')}`,
+        missingIds.length === 1
+          ? 'Un producto del pedido ya no existe. Quítalo y vuelve a agregarlo.'
+          : `${missingIds.length} productos del pedido ya no existen. Quítalos y vuelve a agregarlos.`,
       );
     }
 
@@ -188,7 +201,8 @@ export class CreateOrderUseCase {
     });
 
     // 12. Persist and return
-    const saved = await this.orderRepository.save(order);
+    const { order: saved, created } = await this.orderRepository.create(order, requestKey);
+    if (!created) return saved;
     this.eventsService?.emitToBranch(tenantId, saved.branchId, SOCKET_EVENTS.ORDER_CREATED, saved);
     this.metricsService?.recordOrderCreated(dominant?.method ?? null, order.total);
 

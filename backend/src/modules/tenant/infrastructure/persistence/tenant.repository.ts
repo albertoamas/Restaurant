@@ -175,7 +175,7 @@ export class TenantRepository implements TenantRepositoryPort {
 
   async toggleActive(id: string): Promise<Tenant> {
     const current = await this.prisma.tenant.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException(`Tenant ${id} not found`);
+    if (!current) throw new NotFoundException('Negocio no encontrado');
 
     const row = await this.prisma.tenant.update({
       where: { id },
@@ -191,7 +191,7 @@ export class TenantRepository implements TenantRepositoryPort {
     plan?: SaasPlan,
   ): Promise<Tenant> {
     const current = await this.prisma.tenant.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException(`Tenant ${id} not found`);
+    if (!current) throw new NotFoundException('Negocio no encontrado');
 
     const row = await this.prisma.tenant.update({
       where: { id },
@@ -221,7 +221,7 @@ export class TenantRepository implements TenantRepositoryPort {
 
   async updateSettings(id: string, settings: Partial<TenantSettings>): Promise<Tenant> {
     const current = await this.prisma.tenant.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException(`Tenant ${id} not found`);
+    if (!current) throw new NotFoundException('Negocio no encontrado');
 
     const row = await this.prisma.tenant.update({
       where: { id },

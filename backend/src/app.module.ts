@@ -22,7 +22,8 @@ import { PlansModule } from './modules/plans/plans.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ThrottlerModule.forRoot([{ name: 'global', ttl: 60000, limit: 100 }]),
+    // Por IP de cliente. Un local entero (varios equipos) sale por una sola IP. Igual que nginx.conf.
+    ThrottlerModule.forRoot([{ name: 'global', ttl: 60000, limit: 300 }]),
     MetricsModule,
     PrismaModule,
     AuthModule,

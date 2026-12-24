@@ -20,7 +20,6 @@ set -euo pipefail
 # ── Configuration ─────────────────────────────────────────────────────────────
 BACKUP_DIR="${BACKUP_DIR:-/opt/pos/backups}"
 KEEP_DAYS="${KEEP_DAYS:-7}"
-COMPOSE_FILE="/opt/pos/docker-compose.prod.yml"
 ENV_FILE="/opt/pos/.env"
 
 # Load .env so we have POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
@@ -59,7 +58,7 @@ echo "[$(date -Iseconds)] Uploads archive size: $(du -sh "${DAY_DIR}/uploads.tar
 
 # ── 3. Prune old backups ──────────────────────────────────────────────────────
 echo "[$(date -Iseconds)] Pruning backups older than ${KEEP_DAYS} days..."
-find "$BACKUP_DIR" -maxdepth 1 -type d -mtime "+${KEEP_DAYS}" -exec rm -rf {} +
+find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -mtime "+${KEEP_DAYS}" -exec rm -rf {} +
 
 # ── Done ──────────────────────────────────────────────────────────────────────
 TOTAL_SIZE="$(du -sh "$BACKUP_DIR" | cut -f1)"

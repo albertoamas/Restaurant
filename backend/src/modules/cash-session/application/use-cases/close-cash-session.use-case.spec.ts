@@ -27,7 +27,7 @@ describe('CloseCashSessionUseCase', () => {
     eventsService = mock<EventsService>();
     branchAccess  = mock<BranchAccessService>();
     useCase       = new CloseCashSessionUseCase(repo, branchAccess, eventsService);
-    repo.save.mockImplementation(async (s) => s);
+    repo.close.mockImplementation(async (s) => s);
   });
 
   it('calcula difference = closingAmount - (openingAmount + cashSales)', async () => {
@@ -76,7 +76,7 @@ describe('CloseCashSessionUseCase', () => {
       .rejects.toThrow(BadRequestException);
 
     expect(repo.findOpenByBranch).not.toHaveBeenCalled();
-    expect(repo.save).not.toHaveBeenCalled();
+    expect(repo.close).not.toHaveBeenCalled();
   });
 
   it('usa assertBelongsToTenant, no assertUsable: cerrar no debe exigir sucursal activa', async () => {

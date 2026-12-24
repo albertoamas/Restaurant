@@ -13,7 +13,7 @@ export class GetOrderUseCase {
     const order = await this.orderRepository.findById(id, tenantId);
 
     if (!order) {
-      throw new NotFoundException(`Order with id '${id}' not found`);
+      throw new NotFoundException('Pedido no encontrado');
     }
 
     return order;

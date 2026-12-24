@@ -27,7 +27,7 @@ export class EditOrderUseCase {
     const order = await this.orderRepository.findById(id, tenantId);
 
     if (!order) {
-      throw new NotFoundException(`Order with id '${id}' not found`);
+      throw new NotFoundException('Pedido no encontrado');
     }
 
     // Resolve customer if provided

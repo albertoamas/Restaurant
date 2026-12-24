@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "rootDir": "..", "noEmit": true, "incremental": false, "paths": { "@pos/shared": ["../../packages/shared/dist"] } },
+  "include": ["."],
+  "exclude": []
+}

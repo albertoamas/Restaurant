@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -65,11 +66,13 @@ export class ProductController {
   }
 
   @Get(':id')
-  findOne(
+  async findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentTenant() tenantId: string,
   ) {
-    return this.productRepository.findById(id, tenantId);
+    const product = await this.productRepository.findById(id, tenantId);
+    if (!product) throw new NotFoundException('Producto no encontrado');
+    return product;
   }
 
   @Post()

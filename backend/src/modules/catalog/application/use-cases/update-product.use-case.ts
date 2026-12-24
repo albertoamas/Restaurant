@@ -21,13 +21,13 @@ export class UpdateProductUseCase {
   async execute(id: string, tenantId: string, dto: UpdateProductDto): Promise<Product> {
     const product = await this.productRepository.findById(id, tenantId);
     if (!product) {
-      throw new NotFoundException(`Product ${id} not found`);
+      throw new NotFoundException('Producto no encontrado');
     }
 
     if (dto.categoryId !== undefined) {
       const category = await this.categoryRepository.findById(dto.categoryId, tenantId);
       if (!category) {
-        throw new NotFoundException(`Category ${dto.categoryId} not found`);
+        throw new NotFoundException('Categoría no encontrada');
       }
     }
 

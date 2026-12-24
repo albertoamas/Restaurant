@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { mock, MockProxy } from 'jest-mock-extended';
 import { OrderStatus, OrderType, PaymentMethod } from '@pos/shared';
 import { UpdateOrderStatusUseCase } from './update-order-status.use-case';
@@ -35,7 +35,8 @@ describe('UpdateOrderStatusUseCase', () => {
     eventsService    = mock<EventsService>();
     raffleAutoTicket = mock<RaffleAutoTicketService>();
     useCase          = new UpdateOrderStatusUseCase(orderRepo, eventsService, raffleAutoTicket);
-    orderRepo.save.mockImplementation(async (o) => o);
+    // La entidad ya cambió de estado en memoria: se devuelve la misma.
+    orderRepo.updateStatus.mockImplementation(async (id, tenantId) => orderRepo.findById(id, tenantId));
     raffleAutoTicket.syncOrder.mockResolvedValue();
   });
 
@@ -86,6 +87,34 @@ describe('UpdateOrderStatusUseCase', () => {
     await useCase.execute(order.id, 'tenant-1', OrderStatus.CANCELLED);
 
     expect(raffleAutoTicket.syncOrder).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ orderId: order.id, awardsTickets: false }));
+  });
+
+  it('al anular guarda quién fue y el motivo sin espacios de más', async () => {
+    const order = makeOrder(OrderStatus.PENDING);
+    orderRepo.findById.mockResolvedValue(order);
+
+    await useCase.execute(order.id, 'tenant-1', OrderStatus.CANCELLED, { by: 'user-9', reason: '  Se fue el cliente ' });
+
+    expect(orderRepo.updateStatus).toHaveBeenCalledWith(
+      order.id, 'tenant-1', OrderStatus.PENDING, OrderStatus.CANCELLED, { by: 'user-9', reason: 'Se fue el cliente' },
+    );
+  });
+
+  it('otro cambio de estado no guarda datos de anulación', async () => {
+    const order = makeOrder(OrderStatus.PENDING);
+    orderRepo.findById.mockResolvedValue(order);
+
+    await useCase.execute(order.id, 'tenant-1', OrderStatus.PREPARING, { by: 'user-9' });
+
+    expect(orderRepo.updateStatus).toHaveBeenCalledWith(order.id, 'tenant-1', OrderStatus.PENDING, OrderStatus.PREPARING, undefined);
+  });
+
+  it('si otro equipo cambió el estado antes, avisa y no emite nada', async () => {
+    orderRepo.findById.mockResolvedValue(makeOrder(OrderStatus.PENDING));
+    orderRepo.updateStatus.mockResolvedValue(null);
+
+    await expect(useCase.execute('o1', 'tenant-1', OrderStatus.CANCELLED)).rejects.toThrow(ConflictException);
+    expect(eventsService.emitToBranch).not.toHaveBeenCalled();
   });
 
   it('no concilia tickets si el nuevo estado no es CANCELLED', async () => {

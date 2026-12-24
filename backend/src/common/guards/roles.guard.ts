@@ -20,7 +20,7 @@ export class RolesGuard implements CanActivate {
     const { user } = ctx.switchToHttp().getRequest();
 
     if (!user || !requiredRoles.includes(user.role)) {
-      throw new ForbiddenException('Insufficient permissions');
+      throw new ForbiddenException('No tienes permiso para hacer esto');
     }
 
     return true;

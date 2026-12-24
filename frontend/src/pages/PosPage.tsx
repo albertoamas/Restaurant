@@ -97,6 +97,7 @@ export function PosPage() {
       if (autoPrintKitchen) printKitchenTicket(order);
     } catch (err) {
       handleApiError(err, 'Error al crear pedido');
+      throw err; // la ventana de cobro conserva lo elegido para reintentar
     }
   };
 
@@ -210,6 +211,7 @@ export function PosPage() {
             if (autoPrintKitchen) printKitchenTicket(order);
           } catch (err) {
             handleApiError(err, 'Error al crear pedido');
+            throw err;
           }
         }}
       />

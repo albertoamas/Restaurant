@@ -21,9 +21,11 @@ import { GetCashSessionsReportUseCase } from '../../application/use-cases/get-ca
 import { GetByDayHourUseCase } from '../../application/use-cases/get-by-day-hour.use-case';
 import { scopedBranchId } from '../../../../common/utils/branch-scope';
 
-function validateISODate(val: string | undefined, name: string): void {
+const DATE_LABEL = { date: 'La fecha', from: 'La fecha inicial', to: 'La fecha final' };
+
+function validateISODate(val: string | undefined, name: keyof typeof DATE_LABEL): void {
   if (val === undefined) return;
-  if (isNaN(new Date(val).getTime())) throw new BadRequestException(`Invalid date for '${name}': ${val}`);
+  if (isNaN(new Date(val).getTime())) throw new BadRequestException(`${DATE_LABEL[name]} no es válida`);
 }
 
 @Controller('reports')

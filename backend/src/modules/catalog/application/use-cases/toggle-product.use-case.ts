@@ -20,7 +20,7 @@ export class ToggleProductUseCase {
   async execute(id: string, tenantId: string): Promise<Product> {
     const product = await this.productRepository.findById(id, tenantId);
     if (!product) {
-      throw new NotFoundException(`Product ${id} not found`);
+      throw new NotFoundException('Producto no encontrado');
     }
 
     // Nota: no se verifica si el producto está en uso en un sorteo ACTIVE/DRAWING

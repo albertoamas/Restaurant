@@ -66,7 +66,7 @@ function PlanFormModal({ plan, onClose, onSaved }: { plan: PlanDto; onClose: () 
     e.preventDefault();
     setSaving(true);
     try {
-      const { id: _id, ...updates } = form;
+      const { id: _, ...updates } = form;
       const updated = await adminApi.updatePlan(plan.id as SaasPlan, updates);
       onSaved(updated);
       toast.success(`Plan ${updated.displayName} actualizado`);

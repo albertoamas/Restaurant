@@ -52,6 +52,23 @@ export class CashSessionRepository implements CashSessionRepositoryPort {
     return toDomain(row);
   }
 
+  async close(session: CashSession): Promise<CashSession | null> {
+    // La condición va en el UPDATE: si dos personas cierran a la vez, solo una gana y su conteo queda.
+    const { count } = await this.prisma.cashSession.updateMany({
+      where: { id: session.id, tenantId: session.tenantId, status: CashSessionStatus.OPEN },
+      data: {
+        closedBy: session.closedBy,
+        closingAmount: session.closingAmount,
+        expectedAmount: session.expectedAmount,
+        difference: session.difference,
+        status: session.status,
+        closedAt: session.closedAt,
+        notes: session.notes,
+      },
+    });
+    return count === 1 ? session : null;
+  }
+
   async findOpenByBranch(tenantId: string, branchId: string): Promise<CashSession | null> {
     const row = await this.prisma.cashSession.findFirst({
       where: { tenantId, branchId, status: CashSessionStatus.OPEN },
@@ -108,7 +125,7 @@ export class CashSessionRepository implements CashSessionRepositoryPort {
         AND o.branch_id = ${branchId}
         AND op.method = ${PaymentMethod.CASH}
         AND o.status != 'CANCELLED'
-        AND o.created_at >= ${from}`;
+        AND op.created_at >= ${from}`;
 
     return Number(result[0]?.cash_total ?? 0);
   }

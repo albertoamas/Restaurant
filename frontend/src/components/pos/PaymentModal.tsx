@@ -114,7 +114,14 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
     if (!typeDone) return;
     setOrderType(selectedType);
     setLoading(true);
-    try { await onDeferPayment(customerValue, selectedType); resetState(); } finally { setLoading(false); }
+    try {
+      await onDeferPayment(customerValue, selectedType);
+      resetState();
+    } catch {
+      // onDeferPayment ya mostró el error; se conserva lo elegido para reintentar
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
