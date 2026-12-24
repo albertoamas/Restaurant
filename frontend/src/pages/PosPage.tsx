@@ -157,7 +157,7 @@ export function PosPage() {
 
       {/* Celular y tablet vertical: barra fija con el resumen del pedido, encima de la navegación */}
       {itemCount > 0 && (
-        <div className="lg:hidden fixed bottom-[var(--bottom-nav)] inset-x-0 md:left-20 z-30 border-t border-line bg-surface-card shadow-overlay px-4 pt-3 pb-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="lg:hidden fixed bottom-[var(--bottom-nav)] inset-x-0 md:left-20 z-30 border-t border-line bg-surface-card shadow-overlay px-4 pt-3 pb-3 md:pb-[calc(0.75rem+var(--home-indicator))]">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-caption text-soft">{itemsLabel(itemCount)}</p>

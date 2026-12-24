@@ -204,8 +204,12 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
  * pero como un ticket ya cerrado. Papel sin sombra, borde punteado, un sello en vez de la línea de
  * tiempo y sin acciones: solo el menú, para editar o reimprimir.
  */
-export function OrderClosedCard({ order, onEdit, onStatusChange }: Pick<OrderCardProps, 'order' | 'onEdit' | 'onStatusChange'>) {
+export function OrderClosedCard({ order, onEdit, onStatusChange, counter = false }: Pick<OrderCardProps, 'order' | 'onEdit' | 'onStatusChange' | 'counter'>) {
+  const { currentBranchId } = useAuth();
+  const { branchName } = useBranchNames();
   const isCancelled = order.status === OrderStatus.CANCELLED;
+  // Solo en la vista consolidada: con una sucursal fija la etiqueta es ruido.
+  const branchLabel = currentBranchId === null ? branchName(order.branchId) : null;
   return (
     <article
       aria-label={`Pedido #${order.orderNumber}`}
@@ -216,8 +220,10 @@ export function OrderClosedCard({ order, onEdit, onStatusChange }: Pick<OrderCar
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-soft"><OrderNumber value={order.orderNumber} /></h3>
             <Badge>{orderTypeLabels[order.type]}</Badge>
+            {branchLabel && <Badge>{branchLabel}</Badge>}
           </div>
-          <p className="mt-1 text-label text-muted">{orderMoment(order)}</p>
+          {/* "Al momento" no hay entrega que medir: solo la hora de la venta. */}
+          <p className="mt-1 text-label text-muted">{counter ? formatBoliviaTime(order.createdAt) : orderMoment(order)}</p>
         </div>
         <Stamp tone={isCancelled ? 'danger' : 'success'}>{isCancelled ? 'Cancelado' : 'Cobrado'}</Stamp>
       </div>

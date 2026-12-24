@@ -256,7 +256,8 @@ plan: `docs/migracion-marca.md` (local).
   No public sign-up. Menu entries come from one list, `components/layout/nav.ts`, shared by the
   desktop Sidebar and the full menu (`NavParts.tsx`). Phones get a fixed bottom bar and tablets a
   narrow rail (`QuickNav.tsx`, items from `useQuickNav`); "Más" opens the full menu. Anything fixed
-  to the bottom of the screen offsets by `var(--bottom-nav)`.
+  to the bottom of the screen offsets by `var(--bottom-nav)`, and leaves `var(--home-indicator)`
+  free for the iPhone home bar (`env(safe-area-inset-bottom)` is 0 in our installed app).
 
 ### PWA (installable, no offline mode)
 

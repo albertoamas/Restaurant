@@ -29,7 +29,6 @@ import { EditOrderModal } from '../components/orders/EditOrderModal';
 import { useAuth } from '../context/auth.context';
 import { AddItemsToOrderModal } from '../components/orders/AddItemsToOrderModal';
 import { queryKeys } from '../lib/query-keys';
-import { CounterSalesList } from '../components/orders/CounterSalesList';
 import { useSettingsStore } from '../store/settings.store';
 
 /** Columnas de al menos 18rem: en una pantalla ancha entran cuatro tarjetas, en celular una. */
@@ -251,7 +250,11 @@ export function OrdersPage() {
                     {isToday ? 'Ventas de hoy' : 'Ventas del día'} <span className="tabular-nums text-soft">{closedTotal}</span>
                   </h2>
                   <Paged pager={closedPager}>
-                    <CounterSalesList orders={closed} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
+                    <div className={ORDER_GRID}>
+                      {closed.map((order) => (
+                        <OrderClosedCard key={order.id} counter order={order} onEdit={setEditingOrder} onStatusChange={handleStatusChange} />
+                      ))}
+                    </div>
                   </Paged>
                 </section>
               )}
