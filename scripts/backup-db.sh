@@ -20,7 +20,6 @@ set -euo pipefail
 # ── Configuration ─────────────────────────────────────────────────────────────
 BACKUP_DIR="${BACKUP_DIR:-/opt/pos/backups}"
 KEEP_DAYS="${KEEP_DAYS:-7}"
-COMPOSE_FILE="/opt/pos/docker-compose.prod.yml"
 ENV_FILE="/opt/pos/.env"
 
 # Load .env so we have POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
