@@ -20,6 +20,8 @@ APP_DIR="${APP_DIR:-/opt/pos}"
 BACKUP_DIR="${BACKUP_DIR:-$APP_DIR/backups-deploy}"   # aparte de los diarios: backup-db.sh limpia los suyos
 KEEP_BACKUPS="${KEEP_BACKUPS:-5}"
 MIN_FREE_KB="${MIN_FREE_KB:-512000}"
+MIN_FREE_MEM_KB="${MIN_FREE_MEM_KB:-256000}"
+MEMINFO="${MEMINFO:-/proc/meminfo}"
 HEALTH_ATTEMPTS="${HEALTH_ATTEMPTS:-12}"
 HEALTH_WAIT="${HEALTH_WAIT:-5}"
 
@@ -99,6 +101,15 @@ log "Versión actual: ${PREVIOUS_TAG:-ninguna}. Nueva: $NEW_TAG"
 FREE_KB="$(df -Pk "$APP_DIR" | awk 'NR==2 {print $4}')"
 if [ "$FREE_KB" -lt "$MIN_FREE_KB" ]; then
   log "ERROR: quedan $((FREE_KB / 1024)) MB libres en el disco. No se despliega."
+  exit 1
+fi
+
+# La migración corre en un contenedor aparte mientras la versión anterior sigue atendiendo: por unos
+# segundos hace falta memoria para los dos.
+FREE_MEM_KB="$(awk '/^(MemAvailable|SwapFree):/ {sum += $2} END {print sum + 0}' "$MEMINFO")"
+log "Libre: $((FREE_KB / 1024)) MB de disco, $((FREE_MEM_KB / 1024)) MB de memoria."
+if [ "$FREE_MEM_KB" -lt "$MIN_FREE_MEM_KB" ]; then
+  log "ERROR: queda poca memoria libre. No se despliega."
   exit 1
 fi
 

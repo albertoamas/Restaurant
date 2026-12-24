@@ -27,7 +27,8 @@ chmod +x "$ROOT/bin/docker"
 run() { # run <qué falla>
   APP="$ROOT/$1"; mkdir -p "$APP"; export CALLS="$APP/calls" FAIL="$1"; : > "$CALLS"
   printf 'POSTGRES_USER=u\nIMAGE_TAG=anterior\nFRONTEND_URL=https://a?b=c\n' > "$APP/.env"
-  PATH="$ROOT/bin:$PATH" APP_DIR="$APP" MIN_FREE_KB=1 HEALTH_ATTEMPTS=2 HEALTH_WAIT=0 bash "$SCRIPT" nueva > "$APP/out" 2>&1
+  printf 'MemAvailable: %s kB\nSwapFree: 0 kB\n' "$([ "$1" = memoria ] && echo 100000 || echo 900000)" > "$APP/meminfo"
+  MEMINFO="$APP/meminfo" PATH="$ROOT/bin:$PATH" APP_DIR="$APP" MIN_FREE_KB=1 HEALTH_ATTEMPTS=2 HEALTH_WAIT=0 bash "$SCRIPT" nueva > "$APP/out" 2>&1
   STATUS=$?
 }
 check() { # check <descripción> <comando...>
@@ -49,7 +50,7 @@ check "borra las viejas" called "rmi ghcr.io/x/pos-backend:vieja"
 check "conserva la anterior" no_called "rmi ghcr.io/x/pos-backend:anterior"
 check "conserva el resto de .env" grep -qx "FRONTEND_URL=https://a?b=c" "$APP/.env"
 
-for caso in backup backup-cortado; do
+for caso in memoria backup backup-cortado; do
   run $caso
   check "avisa con error" status 1
   check "no migra" no_called "migrate deploy"
