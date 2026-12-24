@@ -23,7 +23,7 @@ describe('useNavGroups', () => {
   it('el dueño ve operación, gestión y administración, en ese orden', () => {
     expect(routes()).toEqual([
       '/pos', '/kitchen', '/orders', '/cash',
-      '/home', '/report', '/expenses', '/customers', '/raffles', '/products',
+      '/report', '/expenses', '/customers', '/raffles', '/products',
       '/team', '/branches', '/settings',
     ]);
   });
@@ -33,11 +33,11 @@ describe('useNavGroups', () => {
     expect(routes()).toEqual(['/pos', '/kitchen', '/orders', '/cash', '/mi-reporte']);
   });
 
-  it('el dueño que no vende en este dispositivo ve la gestión primero, sin Vender ni Cocina', () => {
+  it('el dueño que no vende en este dispositivo ve Inicio en lugar de Vender y Cocina, con el resto en el mismo orden', () => {
     state.modules.sellsHere = false;
     expect(routes()).toEqual([
-      '/home', '/report', '/expenses', '/customers', '/raffles', '/products',
-      '/orders', '/cash',
+      '/home', '/orders', '/cash',
+      '/report', '/expenses', '/customers', '/raffles', '/products',
       '/team', '/branches', '/settings',
     ]);
   });
@@ -79,7 +79,7 @@ describe('useQuickNav', () => {
 
   it('el dueño que no vende aquí tiene la gestión', () => {
     state.modules.sellsHere = false;
-    expect(quick()).toEqual({ bar: ['Inicio', 'Reportes', 'Pedidos'], rail: ['Inicio', 'Reportes', 'Gastos', 'Pedidos', 'Caja'] });
+    expect(quick()).toEqual({ bar: ['Inicio', 'Reportes', 'Pedidos'], rail: ['Inicio', 'Pedidos', 'Caja', 'Reportes', 'Gastos'] });
   });
 
   it('un módulo apagado no deja un acceso que no lleva a nada', () => {

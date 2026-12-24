@@ -10,9 +10,12 @@
     "dev": "pnpm --filter @pos/shared build && concurrently -n backend,frontend -c cyan,magenta \"pnpm run dev:backend\" \"pnpm run dev:frontend\"",
     "build:backend": "pnpm --filter backend build",
     "build:frontend": "pnpm --filter frontend build",
-    "build": "pnpm run build:backend && pnpm run build:frontend",
+    "build": "pnpm --filter @pos/shared build && pnpm run build:backend && pnpm run build:frontend",
     "test:backend": "pnpm --filter backend test",
     "test:frontend": "pnpm --filter frontend test:run",
+    "test:integration": "pnpm --filter backend test:integration",
+    "test:db:up": "docker compose --profile test up -d --wait postgres-test",
+    "test:db:down": "docker compose --profile test rm -sf postgres-test",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

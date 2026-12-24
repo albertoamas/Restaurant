@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseEnumPipe,
@@ -62,10 +63,12 @@ export class OrderController {
     @CurrentTenant() tenantId: string,
     @CurrentUser() user: JwtPayload,
     @Body() dto: CreateOrderDto,
+    @Headers('idempotency-key') requestKey?: string,
   ) {
+    if (requestKey && requestKey.length > 100) throw new BadRequestException('La clave del pedido no es válida');
     const branchId = scopedBranchId(user, dto.branchId);
     if (!branchId) throw new BadRequestException('Selecciona una sucursal primero');
-    return this.createOrderUseCase.execute(tenantId, branchId, user.sub, user.role, dto);
+    return this.createOrderUseCase.execute(tenantId, branchId, user.sub, user.role, dto, requestKey || undefined);
   }
 
   @Get()
@@ -166,7 +169,7 @@ export class OrderController {
         throw new ForbiddenException('Los cajeros no pueden cancelar pedidos ya entregados');
       }
 
-      return this.updateOrderStatusUseCase.execute(id, tenantId, dto.status);
+      return this.updateOrderStatusUseCase.execute(id, tenantId, dto.status, { by: user.sub, reason: dto.reason });
     });
   }
 

@@ -32,7 +32,7 @@ export class GetProfileUseCase {
 
   async execute(userId: string, tenantId: string) {
     const user = await this.userRepository.findById(userId, tenantId);
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException('Usuario no encontrado');
 
     const tenant = await this.tenantRepository.findById(user.tenantId);
     const planId = tenant?.plan ?? SaasPlan.BASICO;

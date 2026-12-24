@@ -14,7 +14,7 @@ export class DeleteCategoryUseCase {
   async execute(id: string, tenantId: string): Promise<void> {
     const category = await this.categoryRepository.findById(id, tenantId);
     if (!category) {
-      throw new NotFoundException(`Category ${id} not found`);
+      throw new NotFoundException('Categoría no encontrada');
     }
     if (await this.categoryRepository.isUsedByRaffle(id, tenantId)) {
       throw new ConflictException(

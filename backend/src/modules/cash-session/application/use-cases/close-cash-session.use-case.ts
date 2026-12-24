@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { SOCKET_EVENTS } from '@pos/shared';
 import { CashSession } from '../../domain/entities/cash-session.entity';
 import { CashSessionRepositoryPort } from '../../domain/ports/cash-session-repository.port';
@@ -31,7 +31,8 @@ export class CloseCashSessionUseCase {
     const cashSales = await this.repo.getCashSalesDuringSession(tenantId, branchId, session.openedAt);
     session.close(userId, dto.closingAmount, cashSales, dto.notes);
 
-    const saved = await this.repo.save(session);
+    const saved = await this.repo.close(session);
+    if (!saved) throw new ConflictException('Otra persona acaba de cerrar esta caja');
     this.eventsService?.emitToBranch(tenantId, saved.branchId, SOCKET_EVENTS.CASH_CLOSED, saved);
     this.metricsService?.recordCashSessionClosed();
     return saved;

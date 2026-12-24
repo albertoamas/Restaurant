@@ -27,17 +27,19 @@ pnpm dev:backend | pnpm dev:frontend
 pnpm --filter @pos/shared build     # MUST run first after editing shared types (backend reads dist/)
 pnpm --filter backend typecheck
 pnpm --filter frontend typecheck
-pnpm --filter backend lint          # backend only; zero-warning policy
+pnpm --filter backend lint          # zero-warning policy; same for `--filter frontend lint`
 
 pnpm test:backend                   # Jest
 pnpm test:frontend                  # Vitest
-pnpm test:e2e                       # Playwright (starts/reuses the dev stack)
+pnpm test:db:up                     # throwaway Postgres on :5434, needed by the next two
+pnpm test:integration               # whole API against real Postgres (backend/test/)
+pnpm test:e2e                       # Playwright, own ports and DB (3100 / 5273)
 pnpm --filter backend test --testPathPatterns="create-order"   # Jest 30: plural flag
 pnpm --filter frontend test:run -- src/store/cart.store.spec.ts
 pnpm test:e2e -- e2e/order-flow.spec.ts
 
 pnpm --filter backend prisma:migrate:status | prisma:migrate:deploy | prisma:studio
-pnpm build                          # does NOT build shared: on a clean checkout run the shared build first
+pnpm build                          # shared, backend and frontend
 ```
 
 Demo login (after seed): `owner@demo.com` / `cajero@demo.com`, password `demo123` — tenant "Restaurante Demo" (PRO).
@@ -52,6 +54,8 @@ Vite proxies `/api`, `/uploads`, `/socket.io` to `:3000`.
 - User-visible text (UI, toasts, error messages, prints, Excel) never uses em/en dashes, arrows
   (→ ← ↑ ↓) or middle dots (·) as separators: use a period, colon, comma or "de"; "-" for no data.
 - The automated suite is not comprehensive: typecheck + manual test of affected screens.
+- Anything that depends on SQL, guards, tenant isolation or two requests at once is tested in
+  `backend/test/*.int-spec.ts` (each test creates its own shop with `api.createShop()`), never with mocks.
 - After `pnpm add`, check `onlyBuiltDependencies` in `pnpm-workspace.yaml` (Prisma, esbuild and
   Sharp need their build scripts).
 - Prisma on Windows (migrate lock timeout, generate EPERM, `TEXT` ids in hand-written SQL, the
@@ -66,7 +70,10 @@ Details and test patterns: `nest-module` skill. Reference module: `raffles`.
 
 Global config: prefix `/api/v1` (`GET /health` outside it); `ValidationPipe` with
 `whitelist + forbidNonWhitelisted + transform` (an unknown field is a 400); errors normalized to
-`{ statusCode, message, error, timestamp }`; `ThrottlerModule` 100 req/min, stricter on login;
+`{ statusCode, message, error, timestamp }` (an unexpected error is a generic 500 and goes to the log);
+both live in `src/app.setup.ts`, shared with the integration tests. class-validator messages are translated in
+`common/validation/validation-messages.ts`: a new DTO field that users fill in gets its label there; `ThrottlerModule` 300 req/min per client IP, stricter on login
+(nginx resolves that IP from `CF-Connecting-IP`, trusted only from Cloudflare's ranges);
 CORS open in dev, `FRONTEND_URL` required in prod.
 
 ### Multi-tenancy
@@ -139,6 +146,15 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
   `COUNTER` ("al momento", counters) creates orders `DELIVERED`, lets an unpaid delivered order take
   items, turns Cocina off in the frontend even if the plan has it, and switching to it delivers
   today's open orders. Switching back touches nothing.
+  `POST /orders` accepts the header `Idempotency-Key` (`orders.request_key`, unique per tenant): the
+  same key returns the order already created. The frontend builds it in `utils/sale-key.ts`; it is a
+  header, not a body field, so a client and server of different versions still understand each other.
+  Every write to an existing order is conditional on what was read (`updateStatus`, `addItems`,
+  `registerPayments` return null when another device changed it): never add a blind `update`.
+  Cancelling stores who, when and why; `reason` is optional on the server only because an installed
+  app that has not updated yet does not send it.
+- **cash** — a session adds the cash **collected** during it (`order_payments.created_at`), not the
+  orders created during it: a deferred order paid in the next shift belongs to that shift.
 - **reports** — raw SQL, OWNER only, whole controller behind `ReportHistoryGuard`. Six endpoints
   (`top-products`, `top-customers`, `by-cashier`, `top-categories`, `by-hour`, `cash-sessions`)
   require `advancedReportsEnabled`; the ones behind Resumen, Ventas and the branch comparison stay
@@ -253,10 +269,13 @@ plan: `docs/migracion-marca.md` (local).
   inline `ModuleRoute` in `App.tsx`: a disabled module redirects to `/pos`. Unknown routes → `/`.
   `/pos` is the default landing. `useSellsHere()` (local setting "Vendo en este dispositivo", owner
   only, on by default) turns it into `/home` (Inicio) and hides Vender and Cocina (`SellRoute`).
+  Inicio takes Vender's place in the menu only then (an owner who sells never sees it); the rest of
+  the menu order never changes.
   No public sign-up. Menu entries come from one list, `components/layout/nav.ts`, shared by the
   desktop Sidebar and the full menu (`NavParts.tsx`). Phones get a fixed bottom bar and tablets a
   narrow rail (`QuickNav.tsx`, items from `useQuickNav`); "Más" opens the full menu. Anything fixed
-  to the bottom of the screen offsets by `var(--bottom-nav)`.
+  to the bottom of the screen offsets by `var(--bottom-nav)`, and leaves `var(--home-indicator)`
+  free for the iPhone home bar (`env(safe-area-inset-bottom)` is 0 in our installed app).
 
 ### PWA (installable, no offline mode)
 
@@ -369,7 +388,14 @@ DB model.
 - Templates: `backend/.env.example` (dev) and `.env.production.example` (VPS). Required in prod:
   `JWT_SECRET`, `ADMIN_SECRET`, `FRONTEND_URL`, `DATABASE_URL`. `TZ=America/La_Paz` is set on the
   containers.
-- CI (`ci.yml`, PRs and non-main branches): shared build → typecheck + lint.
+- `validate.yml` is the single list of checks (lint, types, unit, build, dependency audit, migrations on
+  an empty database, schema drift, integration, E2E); CI (`ci.yml`, PRs and non-main branches) and
+  CD both call it. Audit exceptions live in `pnpm-workspace.yaml` (`auditConfig`), each with its reason.
+- `scripts/deploy.sh` (tested by `scripts/deploy.test.sh`) backs up the database, migrates with the new
+  image while the old version keeps serving, switches, and goes back to the previous version if the new
+  one does not answer. Going back does not undo migrations, so **every migration must work with the
+  previous version** (add first, drop in a later deploy).
+- `prisma:drift` fails when `schema.prisma` and the migrations disagree.
 - CD (`cd.yml`, push to `main`): validate → build images to `ghcr.io/albertoamas/restaurant` →
   SSH deploy to the VPS with `docker-compose.prod.yml`. Migrations run on backend container start
   (`prisma migrate deploy`), so every migration must be safe to run unattended.

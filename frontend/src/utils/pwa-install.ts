@@ -43,6 +43,19 @@ export function isIos(nav: PwaWindow['navigator']): boolean {
     || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1);
 }
 
+/**
+ * App instalada en un iPhone o iPad con la rayita de inicio (sin botón físico), que queda encima de
+ * la app. Ahí `env(safe-area-inset-bottom)` vale 0 porque no usamos `viewport-fit=cover`, así que el
+ * espacio se reserva a mano (`--home-indicator` en styles/index.css). Los iPhone con botón son 16:9.
+ * En Android no hace falta: cuando Chrome dibuja bajo su barra, `env()` trae el alto real.
+ */
+export function hasHomeIndicator(win: PwaWindow & { screen: Pick<Screen, 'width' | 'height'> }): boolean {
+  const { width, height } = win.screen;
+  const ratio = Math.max(width, height) / Math.min(width, height);
+  const homeButton = ratio > 1.7 && ratio < 1.8;
+  return isStandalone(win) && isIos(win.navigator) && !homeButton;
+}
+
 export function createPwaInstallStore(win: PwaWindow) {
   let deferred: BeforeInstallPromptEvent | null = null;
   let installed = isStandalone(win);

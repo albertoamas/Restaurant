@@ -96,7 +96,8 @@ describe('CreateOrderUseCase', () => {
     cashSessionRepo.findByBranch.mockResolvedValue([]);
     tenantRepo.findById.mockResolvedValue(makeTenant());
     orderRepo.getNextOrderNumber.mockResolvedValue(1);
-    orderRepo.save.mockImplementation(async (o) => o);
+    orderRepo.create.mockImplementation(async (order) => ({ order, created: true }));
+    orderRepo.findByRequestKey.mockResolvedValue(null);
   });
 
   it('crea una orden exitosamente con pago único', async () => {

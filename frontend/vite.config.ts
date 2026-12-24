@@ -11,11 +11,12 @@ import { BRAND_COLOR, THEME_COLORS } from './src/theme-colors';
 const PWA_KILL_SWITCH = false;
 
 // El mismo proxy para `vite` y `vite preview`: sin él, el build con service worker no puede
-// probarse en local contra la API.
+// probarse en local contra la API. `API_PROXY_TARGET` la cambian las pruebas E2E.
+const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:3000';
 const backendProxy: Record<string, ProxyOptions> = {
-  '/api':       { target: 'http://localhost:3000', changeOrigin: true },
-  '/uploads':   { target: 'http://localhost:3000', changeOrigin: true },
-  '/socket.io': { target: 'http://localhost:3000', changeOrigin: true, ws: true },
+  '/api':       { target: apiTarget, changeOrigin: true },
+  '/uploads':   { target: apiTarget, changeOrigin: true },
+  '/socket.io': { target: apiTarget, changeOrigin: true, ws: true },
 };
 
 export default defineConfig({

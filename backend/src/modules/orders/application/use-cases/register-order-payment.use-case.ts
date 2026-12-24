@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { PaymentMethod, UserRole, SOCKET_EVENTS } from '@pos/shared';
 import { Order } from '../../domain/entities/order.entity';
@@ -86,9 +86,17 @@ export class RegisterOrderPaymentUseCase {
       tenantId,
       payments,
       dominant.method as PaymentMethod,
+      order.total,
     );
 
     if (!saved) {
+      const current = await this.orderRepository.findById(orderId, tenantId);
+      if (current?.status === OrderStatus.CANCELLED) {
+        throw new BadRequestException('No se puede cobrar un pedido cancelado');
+      }
+      if (current && !current.isPaid && current.total !== order.total) {
+        throw new ConflictException(`El pedido cambió mientras lo cobrabas. El total ahora es Bs ${current.total.toFixed(2)}`);
+      }
       throw new BadRequestException('Este pedido ya fue cobrado por otra solicitud');
     }
 

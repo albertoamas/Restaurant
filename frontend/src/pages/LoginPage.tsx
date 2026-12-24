@@ -45,6 +45,17 @@ export function LoginPage() {
   // En la app instalada no hay landing a la que volver: es la herramienta de trabajo.
   const [installed] = useState(() => isStandalone(window));
 
+  // La barra del sistema (Android) en el bermellón de la franja mientras está el login.
+  // En iOS 26 la app instalada no lo usa: ahí el color lo da `StatusBarFill`.
+  useEffect(() => {
+    document.body.dataset.themeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-primary-500').trim();
+    paintThemeColor();
+    return () => {
+      delete document.body.dataset.themeColor;
+      paintThemeColor();
+    };
+  }, []);
+
   if (isAuthenticated) return <Navigate to="/pos" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,7 +69,7 @@ export function LoginPage() {
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;
         // 400 = credenciales con un formato que el servidor ni intenta (contraseña de menos de 6
-        // caracteres): su mensaje viene de class-validator, en inglés. Para quien inicia sesión
+        // caracteres). Para quien inicia sesión
         // es lo mismo que una contraseña incorrecta.
         if (status === 401 || status === 400) setErrorMsg('Correo o contraseña incorrectos.');
         else if (status === 429) setErrorMsg('Demasiados intentos fallidos. Espera un momento e intenta de nuevo.');
@@ -72,17 +83,6 @@ export function LoginPage() {
   };
 
   const clearError = () => setErrorMsg(null);
-
-  // La barra del sistema (Android) en el bermellón de la franja mientras está el login.
-  // En iOS 26 la app instalada no lo usa: ahí el color lo da `StatusBarFill`.
-  useEffect(() => {
-    document.body.dataset.themeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-primary-500').trim();
-    paintThemeColor();
-    return () => {
-      delete document.body.dataset.themeColor;
-      paintThemeColor();
-    };
-  }, []);
 
   const backLink = 'min-h-11 items-center gap-1.5 rounded-control font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60';
 

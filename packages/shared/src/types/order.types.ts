@@ -63,10 +63,14 @@ export interface OrderDto {
   updatedAt: string;
   customerId?: string | null;
   customer?: { id: string; name: string; phone: string | null } | null;
+  /** Quién anuló, cuándo y por qué. `null` si no está anulado o se anuló antes de registrarlo. */
+  cancellation?: { byName: string | null; at: string; reason: string | null } | null;
 }
 
 export interface UpdateOrderStatusRequest {
   status: OrderStatus;
+  /** Solo al anular. */
+  reason?: string;
 }
 
 export interface DailyReportDto {

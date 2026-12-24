@@ -18,13 +18,34 @@ ignoredBuiltDependencies:
 # agotamiento de memoria/conexiones en un gateway que esta expuesto publicamente.
 # Los rangos que socket.io declara ya admiten estas versiones parcheadas.
 overrides:
-  engine.io: ^6.6.10
+  engine.io: ^6.6.13
   socket.io-parser: ^4.2.7
   # 2.5.8 ya declara ws ~8.21.0, que es la version parcheada.
   socket.io-adapter: ^2.5.8
   # @nestjs/platform-express pinea multer exacto y se queda atras de los avisos.
-  multer: ^2.4.0
+  multer: ^2.5.0
   # engine.io-client (browser) arrastra un ws viejo aunque el navegador no lo use.
-  ws: ^8.21.3
+  ws: ^8.23.0
   # Solo lo usa `pnpm dev` en local, pero el parche no cuesta nada.
-  shell-quote: ^1.10.0
+  shell-quote: ^1.11.0
+  # De Express, en cada petición. proxy-addr es el que decide la IP real de quien llama.
+  proxy-addr: ^2.0.8
+  body-parser: ^2.4.0
+  qs: ^6.16.1
+
+# `pnpm audit --audit-level=high` corta el CI. Aquí solo van avisos revisados que no nos alcanzan;
+# cada uno con su motivo. Revisarlos al actualizar el paquete que los trae.
+auditConfig:
+  ignoreGhsas:
+    # xlsx: fallas al LEER archivos ajenos. Solo lo usamos para escribir (utils/excel.ts), y la
+    # versión corregida no se publica en npm.
+    - GHSA-4r6h-8v6p-xvw6
+    - GHSA-5pgg-2g8v-p4x9
+    # effect y deepmerge-ts: los fija Prisma 6 para leer su propia configuración. No reciben datos
+    # de usuarios. Se van al pasar a Prisma 7.
+    - GHSA-38f7-945m-qr2g
+    - GHSA-7589-6fvf-x4pw
+    - GHSA-ggr8-5vv4-36mx
+    # tinypool: solo corre las pruebas (vitest 3). Se va al pasar a vitest 4.
+    - GHSA-5gmw-xhrv-c9v3
+    - GHSA-85c8-ppgw-ccpr

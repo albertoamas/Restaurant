@@ -52,6 +52,11 @@ function SellRoute({ element }: { element: React.ReactElement }) {
   return useSellsHere() ? element : <Navigate to="/home" replace />;
 }
 
+/** Inicio reemplaza a Vender solo para el dueño que no vende aquí; al que vende lo lleva a Vender. */
+function HomeRoute() {
+  return useSellsHere() ? <Navigate to="/pos" replace /> : <HomePage />;
+}
+
 function AppRoutes() {
   const { ordersEnabled, cashEnabled, teamEnabled, branchesEnabled, kitchenEnabled, rafflesEnabled } =
     useSettingsStore();
@@ -87,7 +92,7 @@ function AppRoutes() {
           <Route path="/mi-reporte" element={<CashierReportPage />} />
 
           <Route element={<OwnerRoute />}>
-            <Route path="/home"      element={<HomePage />} />
+            <Route path="/home"      element={<HomeRoute />} />
             <Route path="/report"    element={<ReportPage />} />
             <Route
               path="/cash/history"

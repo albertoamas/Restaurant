@@ -10,6 +10,7 @@ coverage/
 .nyc_output/
 *.tsbuildinfo
 test-results/
+playwright-report/
 
 # Scripts de seed personales — seed.ts permanece (requerido para dev setup)
 backend/src/seed-*.ts

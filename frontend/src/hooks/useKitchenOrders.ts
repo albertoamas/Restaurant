@@ -69,7 +69,7 @@ export function useKitchenOrders(branchId: string | null, onNewPending?: (order:
     queryClient.setQueryData<OrderDto[]>(qk, (old = []) =>
       old.some((o) => o.id === order.id) ? old : [...old, order]);
     onNewPendingRef.current?.(order);
-  }, [branchId, queryClient, qk]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [branchId, queryClient, qk]);
 
   const handleOrderUpdated = useCallback((order: OrderDto) => {
     if (order.branchId !== branchId) return;
@@ -79,7 +79,7 @@ export function useKitchenOrders(branchId: string | null, onNewPending?: (order:
       }
       return old.map((o) => o.id === order.id ? order : o);
     });
-  }, [branchId, queryClient, qk]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [branchId, queryClient, qk]);
 
   useSocketEvent<OrderDto>(SOCKET_EVENTS.ORDER_CREATED, handleOrderCreated);
   useSocketEvent<OrderDto>(SOCKET_EVENTS.ORDER_UPDATED, handleOrderUpdated);

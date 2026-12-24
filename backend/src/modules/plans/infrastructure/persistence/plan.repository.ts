@@ -36,7 +36,7 @@ export class PlanRepository implements PlanRepositoryPort {
 
   async update(id: SaasPlan, updates: Partial<Omit<PlanDto, 'id'>>): Promise<Plan> {
     const existing = await this.prisma.plan.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`Plan ${id} not found`);
+    if (!existing) throw new NotFoundException('Plan no encontrado');
 
     const row = await this.prisma.plan.update({
       where: { id },

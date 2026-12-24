@@ -9,6 +9,14 @@ export interface OrderCustomer {
   phone: string | null;
 }
 
+/** Quién anuló el pedido, cuándo y por qué. */
+export interface OrderCancellation {
+  by: string;
+  byName: string | null;
+  at: Date;
+  reason: string | null;
+}
+
 export interface OrderProps {
   id: string;
   tenantId: string;
@@ -25,6 +33,7 @@ export interface OrderProps {
   createdBy: string;
   customerId: string | null;
   customer?: OrderCustomer | null;
+  cancellation?: OrderCancellation | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,6 +61,13 @@ const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.CANCELLED]: [],
 };
 
+const STATUS_LABEL: Record<OrderStatus, string> = {
+  [OrderStatus.PENDING]:   'pendiente',
+  [OrderStatus.PREPARING]: 'en preparación',
+  [OrderStatus.DELIVERED]: 'entregado',
+  [OrderStatus.CANCELLED]: 'cancelado',
+};
+
 export class Order {
   readonly id: string;
   readonly tenantId: string;
@@ -69,6 +85,7 @@ export class Order {
   readonly createdBy: string;
   customerId: string | null;
   readonly customer: OrderCustomer | null;
+  readonly cancellation: OrderCancellation | null;
   readonly createdAt: Date;
   updatedAt: Date;
 
@@ -89,6 +106,7 @@ export class Order {
     this.createdBy     = props.createdBy;
     this.customerId    = props.customerId ?? null;
     this.customer      = props.customer ?? null;
+    this.cancellation  = props.cancellation ?? null;
     this.createdAt     = props.createdAt;
     this.updatedAt     = props.updatedAt;
   }
@@ -137,8 +155,7 @@ export class Order {
 
     if (!allowed || !allowed.includes(newStatus)) {
       throw new Error(
-        `Invalid status transition: cannot move from '${this.status}' to '${newStatus}'. ` +
-          `Allowed transitions: [${allowed?.join(', ') ?? 'none'}]`,
+        `El pedido está ${STATUS_LABEL[this.status]} y no puede pasar a ${STATUS_LABEL[newStatus]}`,
       );
     }
 

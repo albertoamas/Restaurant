@@ -14,6 +14,7 @@ pnpm --filter @pos/shared build
 pnpm --filter backend typecheck
 pnpm --filter frontend typecheck
 pnpm --filter backend lint          # zero-warning policy; `any` is an error
+pnpm --filter frontend lint
 pnpm test:backend                   # jest
 pnpm test:frontend                  # vitest
 ```
@@ -28,11 +29,15 @@ pnpm --filter backend test --testPathPatterns="create-order"
 pnpm --filter frontend test:run -- src/store/cart.store.spec.ts
 ```
 
-E2E needs the app running (`pnpm dev`, backend :3000 / frontend :5173, `docker-compose up -d`
-first) and is not part of the default chain:
+Changes to SQL, guards, migrations, money or concurrency also need the real database, and changes to
+a user flow need E2E. Both use a throwaway Postgres on :5434, never the dev one:
 
 ```bash
+pnpm test:db:up
+pnpm test:integration
+pnpm --filter backend prisma:drift    # with DATABASE_URL pointing at pos_test
 pnpm test:e2e
+pnpm test:db:down
 ```
 
 ## Reporting

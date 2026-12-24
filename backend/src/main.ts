@@ -1,12 +1,11 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { join } from 'path';
 import helmet from 'helmet';
 import { register } from 'prom-client';
 import { AppModule } from './app.module';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { configureApp } from './app.setup';
 import { MetricsService } from './common/metrics/metrics.service';
 import { HttpMetricsInterceptor } from './common/metrics/http-metrics.interceptor';
 import { PrismaService } from './modules/prisma/prisma.service';
@@ -14,10 +13,7 @@ import { PrismaService } from './modules/prisma/prisma.service';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // nginx is the only proxy hop in front of the API. Trusting exactly one hop
-  // makes req.ip (and therefore Nest throttling) resolve to the forwarded client
-  // address instead of grouping every user under the nginx container address.
-  app.set('trust proxy', 1);
+  configureApp(app);
 
   // Security headers
   app.use(helmet());
@@ -25,19 +21,6 @@ async function bootstrap() {
   // Serve uploaded images as static files. Recursivo: las subidas nuevas viven
   // en uploads/<tenantId>/<archivo> y las viejas, planas, siguen sirviéndose.
   app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
-
-  app.setGlobalPrefix('api/v1');
-
-  // Global exception filter — consistent error shape, no stack trace leaks
-  app.useGlobalFilters(new HttpExceptionFilter());
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
 
   const frontendUrl = process.env.FRONTEND_URL;
   if (process.env.NODE_ENV === 'production') {

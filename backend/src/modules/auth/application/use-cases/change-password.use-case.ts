@@ -12,7 +12,7 @@ export class ChangePasswordUseCase {
 
   async execute(userId: string, tenantId: string, dto: ChangePasswordDto): Promise<void> {
     const user = await this.userRepository.findById(userId, tenantId);
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException('Usuario no encontrado');
 
     const currentValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!currentValid) throw new BadRequestException('La contraseña actual es incorrecta');

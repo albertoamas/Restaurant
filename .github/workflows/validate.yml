@@ -1,0 +1,90 @@
+name: Validate
+
+# Todo lo que una versión debe pasar. Lo usan CI (ramas y PR) y CD (antes de publicar): una sola lista.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Lint, tipos, unitarias y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @pos/shared build
+      - run: pnpm --filter backend prisma:generate
+      - run: pnpm --filter backend lint
+      - run: pnpm --filter frontend lint
+      - run: pnpm --filter backend typecheck
+      - run: pnpm --filter backend test:ci
+      - run: pnpm --filter frontend test:run
+      # Incluye el typecheck del frontend.
+      - run: pnpm build
+      - name: Script de despliegue
+        run: |
+          shellcheck -S warning -e SC1090 scripts/*.sh
+          bash scripts/deploy.test.sh
+
+  audit:
+    name: Dependencias con fallas conocidas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      # Las excepciones revisadas están en pnpm-workspace.yaml (auditConfig).
+      - run: pnpm audit --prod --audit-level=high
+
+  database:
+    name: Migraciones, integración y E2E
+    # Fijo: Playwright 1.59 no admite el Ubuntu 26.04 de ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_USER: pos_user
+          POSTGRES_PASSWORD: pos_password
+          POSTGRES_DB: pos_test
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U pos_user -d pos_test"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @pos/shared build
+      - run: pnpm --filter backend prisma:generate
+      # Aplica todas las migraciones sobre una base vacía y prueba la API contra ella.
+      - run: pnpm test:integration
+      - name: El esquema de Prisma coincide con las migraciones
+        run: pnpm --filter backend prisma:drift
+        env:
+          DATABASE_URL: postgresql://pos_user:pos_password@127.0.0.1:5434/pos_test?schema=public
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
