@@ -253,6 +253,8 @@ plan: `docs/migracion-marca.md` (local).
   inline `ModuleRoute` in `App.tsx`: a disabled module redirects to `/pos`. Unknown routes → `/`.
   `/pos` is the default landing. `useSellsHere()` (local setting "Vendo en este dispositivo", owner
   only, on by default) turns it into `/home` (Inicio) and hides Vender and Cocina (`SellRoute`).
+  Inicio takes Vender's place in the menu only then (an owner who sells never sees it); the rest of
+  the menu order never changes.
   No public sign-up. Menu entries come from one list, `components/layout/nav.ts`, shared by the
   desktop Sidebar and the full menu (`NavParts.tsx`). Phones get a fixed bottom bar and tablets a
   narrow rail (`QuickNav.tsx`, items from `useQuickNav`); "Más" opens the full menu. Anything fixed

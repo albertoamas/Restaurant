@@ -25,7 +25,9 @@ export function useNavGroups(): NavItem[][] {
   const sellsHere = useSellsHere();
 
   const operation: NavItem[] = [
-    ...(sellsHere ? [{ to: '/pos', label: 'Vender', icon: 'cart' as const }] : []),
+    // El primer lugar es donde abre la app: Vender, o Inicio para el dueño que no vende aquí.
+    // El resto del orden es el mismo para todos.
+    sellsHere ? { to: '/pos', label: 'Vender', icon: 'cart' } : { to: '/home', label: 'Inicio', icon: 'home' },
     ...(kitchenEnabled && sellsHere ? [{ to: '/kitchen', label: 'Cocina', icon: 'flame' as const }] : []),
     ...(ordersEnabled ? [{ to: '/orders', label: 'Pedidos', icon: 'orders' as const }] : []),
     ...(cashEnabled ? [{ to: '/cash', label: 'Caja', icon: 'cash' as const }] : []),
@@ -36,7 +38,6 @@ export function useNavGroups(): NavItem[][] {
   }
 
   const management: NavItem[] = [
-    { to: '/home', label: 'Inicio', icon: 'home' },
     { to: '/report', label: 'Reportes', icon: 'chart' },
     { to: '/expenses', label: 'Gastos', icon: 'receipt' },
     { to: '/customers', label: 'Clientes', icon: 'users' },
@@ -45,8 +46,8 @@ export function useNavGroups(): NavItem[][] {
   ];
 
   return [
-    // El dueño que no vende aquí viene a ver cómo va el negocio: la gestión primero.
-    ...(sellsHere ? [operation, management] : [management, operation]),
+    operation,
+    management,
     [
       ...(teamEnabled ? [{ to: '/team', label: 'Equipo', icon: 'team' as const }] : []),
       ...(branchesEnabled ? [{ to: '/branches', label: 'Sucursales', icon: 'building' as const }] : []),
@@ -58,7 +59,7 @@ export function useNavGroups(): NavItem[][] {
 /** Lo que va a un toque según quién usa el equipo; el resto queda en "Más". */
 const QUICK = {
   sells:   { bar: ['/pos', '/orders', '/cash'],     rail: ['/pos', '/kitchen', '/orders', '/cash'] },
-  manages: { bar: ['/home', '/report', '/orders'],  rail: ['/home', '/report', '/expenses', '/orders', '/cash'] },
+  manages: { bar: ['/home', '/report', '/orders'],  rail: ['/home', '/orders', '/cash', '/report', '/expenses'] },
 };
 
 /**
