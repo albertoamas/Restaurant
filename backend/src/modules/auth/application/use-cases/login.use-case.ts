@@ -22,12 +22,12 @@ export class LoginUseCase {
     const user = await this.userRepository.findByEmailGlobal(dto.email);
 
     if (!user || !user.isActive) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Correo o contraseña incorrectos');
     }
 
     const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Correo o contraseña incorrectos');
     }
 
     const tenant = await this.tenantRepository.findById(user.tenantId);

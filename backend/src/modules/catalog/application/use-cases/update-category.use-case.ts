@@ -16,7 +16,7 @@ export class UpdateCategoryUseCase {
   async execute(id: string, tenantId: string, dto: UpdateCategoryDto): Promise<Category> {
     const category = await this.categoryRepository.findById(id, tenantId);
     if (!category) {
-      throw new NotFoundException(`Category ${id} not found`);
+      throw new NotFoundException('Categoría no encontrada');
     }
 
     if (dto.name !== undefined) {

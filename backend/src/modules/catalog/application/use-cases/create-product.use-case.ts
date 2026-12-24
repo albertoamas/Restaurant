@@ -30,7 +30,7 @@ export class CreateProductUseCase {
     }
 
     const category = await this.categoryRepository.findById(dto.categoryId, tenantId);
-    if (!category) throw new NotFoundException(`Category ${dto.categoryId} not found`);
+    if (!category) throw new NotFoundException('Categoría no encontrada');
 
     const product = Product.create({
       tenantId,

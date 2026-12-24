@@ -11,22 +11,22 @@ datasource db {
 // ─── Plan ─────────────────────────────────────────────────────
 
 model Plan {
-  id             String   @id              // 'BASICO' | 'PRO' | 'NEGOCIO'
-  displayName    String   @map("display_name")
-  priceBs        Decimal  @map("price_bs") @db.Decimal(10, 2)
-  maxBranches    Int      @map("max_branches")   // -1 = unlimited
-  maxCashiers    Int      @map("max_cashiers")
-  maxProducts    Int      @map("max_products")
-  kitchenEnabled Boolean  @default(false)  @map("kitchen_enabled")
-  rafflesEnabled Boolean  @default(false)  @map("raffles_enabled")
-  teamEnabled    Boolean  @default(true)   @map("team_enabled")
+  id                String   @id // 'BASICO' | 'PRO' | 'NEGOCIO'
+  displayName       String   @map("display_name")
+  priceBs           Decimal  @default(0) @map("price_bs") @db.Decimal(10, 2)
+  maxBranches       Int      @default(1) @map("max_branches") // -1 = unlimited
+  maxCashiers       Int      @default(2) @map("max_cashiers")
+  maxProducts       Int      @default(80) @map("max_products")
+  kitchenEnabled    Boolean  @default(false) @map("kitchen_enabled")
+  rafflesEnabled    Boolean  @default(false) @map("raffles_enabled")
+  teamEnabled       Boolean  @default(true) @map("team_enabled")
   // Habilita las pestanas de reporte mas alla de Resumen y Ventas.
-  advancedReports Boolean @default(false)  @map("advanced_reports")
+  advancedReports   Boolean  @default(false) @map("advanced_reports")
   // -1 = sin limite, misma convencion que los max_*.
-  reportHistoryDays Int   @default(-1)     @map("report_history_days")
-  maxStorageMb      Int   @default(-1)     @map("max_storage_mb")
-  createdAt      DateTime @default(now())  @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt       @map("updated_at") @db.Timestamptz(3)
+  reportHistoryDays Int      @default(-1) @map("report_history_days")
+  maxStorageMb      Int      @default(-1) @map("max_storage_mb")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenants Tenant[]
 
@@ -43,55 +43,55 @@ model Tenant {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   // Plan — assigned by admin, references plans table
-  plan   String  @default("BASICO")
-  planRel Plan   @relation(fields: [plan], references: [id])
+  plan    String @default("BASICO")
+  planRel Plan   @relation(fields: [plan], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   // Module flags — controlled exclusively by the SaaS admin
-  ordersEnabled   Boolean @default(true)  @map("orders_enabled")
-  cashEnabled     Boolean @default(true)  @map("cash_enabled")
-  teamEnabled     Boolean @default(true)  @map("team_enabled")
-  branchesEnabled Boolean @default(true)  @map("branches_enabled")
-  kitchenEnabled  Boolean @default(false) @map("kitchen_enabled")
-  rafflesEnabled  Boolean @default(false) @map("raffles_enabled")
+  ordersEnabled          Boolean @default(true) @map("orders_enabled")
+  cashEnabled            Boolean @default(true) @map("cash_enabled")
+  teamEnabled            Boolean @default(true) @map("team_enabled")
+  branchesEnabled        Boolean @default(true) @map("branches_enabled")
+  kitchenEnabled         Boolean @default(false) @map("kitchen_enabled")
+  rafflesEnabled         Boolean @default(false) @map("raffles_enabled")
   advancedReportsEnabled Boolean @default(false) @map("advanced_reports_enabled")
 
   // Solo los flags que el admin fijo a mano, como excepcion por encima del plan.
   // Las 6 columnas de arriba siguen siendo el valor EFECTIVO (lo que leen el
   // ModuleGuard y el login); esto registra cuales de esos valores fueron una
   // decision explicita, para que sobrevivan a un cambio de plan.
-  moduleOverrides Json?   @map("module_overrides")
+  moduleOverrides Json? @map("module_overrides")
 
   // Order settings — configurable by the tenant owner
-  orderNumberResetPeriod String  @default("DAILY") @map("order_number_reset_period")
+  orderNumberResetPeriod String @default("DAILY") @map("order_number_reset_period") @db.VarChar
   // KITCHEN | COUNTER (OrderFlow). COUNTER: los pedidos nacen entregados y no hay Cocina.
-  orderFlow              String  @default("KITCHEN") @map("order_flow")
+  orderFlow              String @default("KITCHEN") @map("order_flow")
 
   // Branding & receipt — configurable by the tenant owner
   businessAddress String? @map("business_address") @db.VarChar(255)
-  businessPhone   String? @map("business_phone")   @db.VarChar(50)
-  receiptSlogan   String? @map("receipt_slogan")   @db.VarChar(255)
+  businessPhone   String? @map("business_phone") @db.VarChar(50)
+  receiptSlogan   String? @map("receipt_slogan") @db.VarChar(255)
 
-  users                User[]
-  branches             Branch[]
-  categories           Category[]
-  products             Product[]
-  orders               Order[]
-  cashSessions         CashSession[]
-  expenses             Expense[]
-  expenseCategories    ExpenseCategory[]
-  expenseConcepts      ExpenseConcept[]
-  customers            Customer[]
-  orderPayments        OrderPayment[]
-  branchOrderSequences BranchOrderSequence[]
-  raffles                 Raffle[]
-  raffleTickets           RaffleTicket[]
-  raffleWinners           RaffleWinner[]
-  customerRaffleSpending  CustomerRaffleSpending[]
-  raffleOrderSpending     RaffleOrderSpending[]
-  raffleCategories        RaffleCategory[]
-  billing                 TenantBilling?
-  payments                TenantPayment[]
-  billingMessages         TenantBillingMessage[]
+  users                  User[]
+  branches               Branch[]
+  categories             Category[]
+  products               Product[]
+  orders                 Order[]
+  cashSessions           CashSession[]
+  expenses               Expense[]
+  expenseCategories      ExpenseCategory[]
+  expenseConcepts        ExpenseConcept[]
+  customers              Customer[]
+  orderPayments          OrderPayment[]
+  branchOrderSequences   BranchOrderSequence[]
+  raffles                Raffle[]
+  raffleTickets          RaffleTicket[]
+  raffleWinners          RaffleWinner[]
+  customerRaffleSpending CustomerRaffleSpending[]
+  raffleOrderSpending    RaffleOrderSpending[]
+  raffleCategories       RaffleCategory[]
+  billing                TenantBilling?
+  payments               TenantPayment[]
+  billingMessages        TenantBillingMessage[]
 
   @@map("tenants")
 }
@@ -169,6 +169,7 @@ model User {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, email])
+  @@index([tenantId])
   @@map("users")
 }
 
@@ -185,6 +186,7 @@ model Branch {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
+  @@index([tenantId])
   @@map("branches")
 }
 
@@ -197,8 +199,8 @@ model Category {
   sortOrder Int     @default(0) @map("sort_order")
   isActive  Boolean @default(true) @map("is_active")
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  products Product[]
+  tenant           Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  products         Product[]
   raffleCategories RaffleCategory[]
 
   @@index([tenantId, sortOrder])
@@ -242,18 +244,26 @@ model Order {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customerId    String?   @map("customer_id")
+  customerId String? @map("customer_id")
 
-  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  customer      Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  items         OrderItem[]
-  payments      OrderPayment[]
-  raffleTickets RaffleTicket[]
+  cancelledBy     String?   @map("cancelled_by")
+  cancelledByName String?   @map("cancelled_by_name")
+  cancelledAt     DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String?   @map("cancel_reason")
+  /// Clave del intento de venta (cabecera Idempotency-Key): un reenvío no duplica el pedido.
+  requestKey      String?   @map("request_key")
+
+  tenant              Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer            Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items               OrderItem[]
+  payments            OrderPayment[]
+  raffleTickets       RaffleTicket[]
   raffleOrderSpending RaffleOrderSpending[]
 
+  @@unique([tenantId, requestKey])
   @@index([tenantId, orderNumber])
   @@index([tenantId, createdAt])
-  @@index([tenantId, branchId, createdAt])
+  @@index([tenantId, branchId, createdAt], map: "orders_tenant_branch_created_idx")
   @@index([tenantId, status])
   @@index([tenantId, customerId])
   @@map("orders")
@@ -279,14 +289,16 @@ model OrderItem {
 // ─── OrderPayment ─────────────────────────────────────────────
 
 model OrderPayment {
-  id       String  @id @default(uuid())
-  orderId  String  @map("order_id")
-  tenantId String  @map("tenant_id")
-  method   String
-  amount   Decimal @db.Decimal(10, 2)
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  orderId   String   @map("order_id")
+  tenantId  String   @map("tenant_id")
+  method    String
+  amount    Decimal  @db.Decimal(10, 2)
+  /// Cuándo se cobró (no cuándo se hizo el pedido): de aquí sale el efectivo de cada turno de caja.
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  order  Order  @relation(fields: [orderId],  references: [id], onDelete: Cascade)
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([orderId])
   @@map("order_payments")
@@ -325,9 +337,9 @@ model BranchOrderSequence {
   tenantId   String @map("tenant_id")
   branchId   String @map("branch_id")
   period     String
-  lastNumber Int    @map("last_number")
+  lastNumber Int    @default(0) @map("last_number")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "branch_order_sequences_tenant_fkey")
 
   @@id([tenantId, branchId, period])
   @@map("branch_order_sequences")
@@ -336,35 +348,35 @@ model BranchOrderSequence {
 // ─── Expense ──────────────────────────────────────────────────
 
 model Expense {
-  id            String   @id @default(uuid())
-  tenantId      String   @map("tenant_id")
-  branchId      String   @map("branch_id")
-  category      String
-  amount        Decimal  @db.Decimal(10, 2)
-  description   String?
-  createdBy     String   @map("created_by")
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  expenseDate   DateTime @default(now()) @map("expense_date") @db.Timestamptz(3)
-  status        String   @default("ACTIVE") @db.VarChar(20)
-  paymentMethod String?  @map("payment_method") @db.VarChar(30)
-  supplierName  String?  @map("supplier_name") @db.VarChar(150)
-  documentNumber String? @map("document_number") @db.VarChar(80)
-  voidedAt      DateTime? @map("voided_at") @db.Timestamptz(3)
-  voidedBy      String?   @map("voided_by")
-  voidReason    String?   @map("void_reason") @db.VarChar(255)
+  id             String    @id @default(uuid())
+  tenantId       String    @map("tenant_id")
+  branchId       String    @map("branch_id")
+  category       String
+  amount         Decimal   @db.Decimal(10, 2)
+  description    String?
+  createdBy      String    @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expenseDate    DateTime  @default(now()) @map("expense_date") @db.Timestamptz(3)
+  status         String    @default("ACTIVE") @db.VarChar(20)
+  paymentMethod  String?   @map("payment_method") @db.VarChar(30)
+  supplierName   String?   @map("supplier_name") @db.VarChar(150)
+  documentNumber String?   @map("document_number") @db.VarChar(80)
+  voidedAt       DateTime? @map("voided_at") @db.Timestamptz(3)
+  voidedBy       String?   @map("voided_by")
+  voidReason     String?   @map("void_reason") @db.VarChar(255)
 
   // Vínculo formal con la sesión de caja activa al momento de crear el gasto.
   // Nullable: si no hay sesión abierta el gasto se registra igual (cash_session_id = NULL).
-  cashSessionId String?     @map("cash_session_id")
+  cashSessionId String? @map("cash_session_id")
 
-  tenant      Tenant       @relation(fields: [tenantId],      references: [id], onDelete: Cascade)
-  cashSession CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cashSession CashSession?  @relation(fields: [cashSessionId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   items       ExpenseItem[]
 
   @@index([tenantId, branchId, createdAt])
   @@index([tenantId, branchId, expenseDate])
   @@index([tenantId, status, expenseDate])
-  @@index([cashSessionId], map: "expenses_cash_session_id_idx")
+  // expenses_cash_session_id_idx: índice parcial en DB (WHERE cash_session_id IS NOT NULL).
   @@map("expenses")
 }
 
@@ -375,19 +387,19 @@ model ExpenseCategory {
   tenantId      String   @map("tenant_id")
   name          String   @db.VarChar(100)
   icon          String?  @db.VarChar(10)
-  isActive      Boolean  @default(true)  @map("is_active")
+  isActive      Boolean  @default(true) @map("is_active")
   trackQuantity Boolean  @default(false) @map("track_quantity")
-  sortOrder     Int      @default(0)     @map("sort_order")
+  sortOrder     Int      @default(0) @map("sort_order")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  items  ExpenseItem[]
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items    ExpenseItem[]
   concepts ExpenseConcept[]
 
   // @@unique([tenantId, name]) — reemplazado por índice parcial en DB (WHERE is_active = true):
   // una categoría eliminada no ocupa su nombre.
   @@index([tenantId, name])
-  @@index([tenantId])
+  @@index([tenantId], map: "expense_categories_tenant_idx")
   @@map("expense_categories")
 }
 
@@ -424,12 +436,12 @@ model ExpenseItem {
   conceptId  String?  @map("concept_id")
   name       String   @db.VarChar(255)
   unit       String?  @db.VarChar(20)
-  quantity   Decimal  @db.Decimal(10, 3)
+  quantity   Decimal  @default(1) @db.Decimal(10, 3)
   unitPrice  Decimal  @map("unit_price") @db.Decimal(10, 2)
   totalPrice Decimal  @map("total_price") @db.Decimal(10, 2)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  expense  Expense          @relation(fields: [expenseId],  references: [id], onDelete: Cascade)
+  expense  Expense          @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   category ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   concept  ExpenseConcept?  @relation(fields: [conceptId], references: [id], onDelete: SetNull)
 
@@ -465,30 +477,30 @@ model Customer {
 // ─── Raffle ───────────────────────────────────────────────────
 
 model Raffle {
-  id              String   @id @default(uuid())
-  tenantId        String   @map("tenant_id")
-  name            String   @db.VarChar(255)
-  description     String?  @db.VarChar(500)
+  id                String   @id @default(uuid())
+  tenantId          String   @map("tenant_id")
+  name              String   @db.VarChar(255)
+  description       String?  @db.VarChar(500)
   // ACTIVE → CLOSED → DRAWING (primer ganador sorteado) → DRAWN (todos sorteados)
-  status          String   @default("ACTIVE")
-  numberOfWinners Int      @default(1) @map("number_of_winners")
+  status            String   @default("ACTIVE")
+  numberOfWinners   Int      @default(1) @map("number_of_winners")
   // PRODUCT_MATCH: tickets por compra de un producto específico (sorteos anteriores; ya no se crean)
   // CATEGORY_MATCH: tickets por cada unidad comprada de las categorías del sorteo (raffle_categories)
   // SPENDING_THRESHOLD: tickets por gasto acumulado (cada N Bs = 1 ticket)
-  ticketMode        String  @default("PRODUCT_MATCH") @map("ticket_mode")
-  spendingThreshold Int?    @map("spending_threshold")
-  productId         String? @map("product_id")
+  ticketMode        String   @default("PRODUCT_MATCH") @map("ticket_mode")
+  spendingThreshold Int?     @map("spending_threshold")
+  productId         String?  @map("product_id")
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant                 Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  product                Product?                 @relation(fields: [productId], references: [id], onDelete: SetNull)
-  tickets                RaffleTicket[]           @relation("RaffleTickets")
-  prizes                 RafflePrize[]
-  winners                RaffleWinner[]
-  customerSpendings      CustomerRaffleSpending[]
-  orderSpendings         RaffleOrderSpending[]
-  categories             RaffleCategory[]
+  tenant            Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product           Product?                 @relation(fields: [productId], references: [id], onDelete: SetNull)
+  tickets           RaffleTicket[]           @relation("RaffleTickets")
+  prizes            RafflePrize[]
+  winners           RaffleWinner[]
+  customerSpendings CustomerRaffleSpending[]
+  orderSpendings    RaffleOrderSpending[]
+  categories        RaffleCategory[]
 
   @@index([tenantId, status])
   @@index([tenantId, productId])
@@ -500,12 +512,12 @@ model Raffle {
 // position 1 = primer lugar (el más importante).
 
 model RafflePrize {
-  id               String @id @default(uuid())
-  raffleId         String @map("raffle_id")
+  id               String @id @default(uuid()) @db.VarChar(36)
+  raffleId         String @map("raffle_id") @db.VarChar(36)
   position         Int
   prizeDescription String @map("prize_description") @db.VarChar(500)
 
-  raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+  raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([raffleId, position])
   @@map("raffle_prizes")
@@ -516,24 +528,24 @@ model RafflePrize {
 // El sorteo avanza de la posición más alta (3°) a la más baja (1°).
 
 model RaffleWinner {
-  id               String   @id @default(uuid())
-  tenantId         String   @map("tenant_id")
-  raffleId         String   @map("raffle_id")
-  customerId       String   @map("customer_id")
-  ticketId         String   @map("ticket_id")
+  id               String    @id @default(uuid()) @db.VarChar(36)
+  tenantId         String    @map("tenant_id") @db.VarChar(36)
+  raffleId         String    @map("raffle_id") @db.VarChar(36)
+  customerId       String    @map("customer_id") @db.VarChar(36)
+  ticketId         String    @map("ticket_id") @db.VarChar(36)
   position         Int
-  prizeDescription String?  @map("prize_description") @db.VarChar(500)
-  drawnAt          DateTime @default(now()) @map("drawn_at") @db.Timestamptz(3)
-  voided           Boolean  @default(false) @map("voided")
+  prizeDescription String?   @map("prize_description") @db.VarChar(500)
+  drawnAt          DateTime  @default(now()) @map("drawn_at") @db.Timestamptz(3)
+  voided           Boolean   @default(false) @map("voided")
   // Auditoría de la anulación: quién (id de usuario), cuándo y por qué.
   voidedAt         DateTime? @map("voided_at") @db.Timestamptz(3)
   voidedBy         String?   @map("voided_by")
   voidReason       String?   @map("void_reason") @db.VarChar(500)
 
-  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  raffle   Raffle       @relation(fields: [raffleId], references: [id], onDelete: Cascade)
-  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  ticket   RaffleTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  raffle   Raffle       @relation(fields: [raffleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  ticket   RaffleTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   // @@unique([raffleId, position]) — reemplazado por índice parcial en DB (WHERE voided = false)
   @@index([tenantId, raffleId])
@@ -557,10 +569,10 @@ model RaffleTicket {
   printedAt    DateTime? @map("printed_at") @db.Timestamptz(3)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  raffle   Raffle        @relation("RaffleTickets", fields: [raffleId], references: [id], onDelete: Cascade)
-  customer Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  order    Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  raffle   Raffle         @relation("RaffleTickets", fields: [raffleId], references: [id], onDelete: Cascade)
+  customer Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  order    Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
   winners  RaffleWinner[]
 
   @@unique([raffleId, ticketNumber])
@@ -576,18 +588,18 @@ model RaffleTicket {
 // tickets_earned = floor(totalSpent / raffle.spendingThreshold)
 
 model CustomerRaffleSpending {
-  id          String  @id @default(uuid())
-  tenantId    String  @map("tenant_id")
-  raffleId    String  @map("raffle_id")
-  customerId  String  @map("customer_id")
-  totalSpent  Decimal @default(0) @map("total_spent") @db.Decimal(10, 2)
+  id         String  @id(map: "pk_customer_raffle_spending") @default(uuid())
+  tenantId   String  @map("tenant_id")
+  raffleId   String  @map("raffle_id")
+  customerId String  @map("customer_id")
+  totalSpent Decimal @default(0) @map("total_spent") @db.Decimal(10, 2)
 
-  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  raffle   Raffle   @relation(fields: [raffleId], references: [id], onDelete: Cascade)
-  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_crs_tenant")
+  raffle   Raffle   @relation(fields: [raffleId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_crs_raffle")
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_crs_customer")
 
-  @@unique([raffleId, customerId])
-  @@index([tenantId, raffleId])
+  @@unique([raffleId, customerId], map: "uq_customer_raffle_spending")
+  @@index([tenantId, raffleId], map: "idx_crs_tenant_raffle")
   @@map("customer_raffle_spending")
 }
 

@@ -11,52 +11,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   validate:
-    name: Typecheck & Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Audit dependencies
-        run: pnpm audit --audit-level=high
-        continue-on-error: true
-
-      - name: Build shared package
-        run: pnpm --filter @pos/shared build
-
-      - name: Generate Prisma client
-        run: pnpm --filter backend prisma:generate
-
-      - name: Lint backend
-        run: pnpm --filter backend lint
-
-      - name: Typecheck backend
-        run: pnpm --filter backend typecheck
-
-      - name: Typecheck frontend
-        run: pnpm --filter frontend typecheck
-
-      - name: Test backend
-        run: pnpm --filter backend test:ci
-
-      - name: Test frontend
-        run: pnpm --filter frontend test:run
+    uses: ./.github/workflows/validate.yml

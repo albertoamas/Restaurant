@@ -8,6 +8,7 @@ import { OrderStatusBadge } from './OrderStatusBadge';
 import { OrderActionsMenu } from './OrderActionsMenu';
 import { paymentSummary } from './OrderCard';
 import { bs } from '../../utils/money';
+import { cancellationSummary } from '../../utils/order';
 
 function formatDateCell(iso: string): { date: string; time: string } {
   const d = new Date(iso);
@@ -25,8 +26,10 @@ function itemsSummary(items: OrderDto['items']): string {
 }
 
 function Payment({ order }: { order: OrderDto }) {
+  if (order.status === OrderStatus.CANCELLED) {
+    return <span className="block max-w-56 break-words text-label text-soft">{cancellationSummary(order)}</span>;
+  }
   if (order.isPaid) return <span className="text-label text-soft">{paymentSummary(order)}</span>;
-  if (order.status === OrderStatus.CANCELLED) return <span className="text-label text-muted">-</span>;
   return <Badge variant="warning">Sin cobrar</Badge>;
 }
 
@@ -34,7 +37,7 @@ interface Props {
   orders:         OrderDto[];
   onPayOrder:     (order: OrderDto) => void;
   onEdit:         (order: OrderDto) => void;
-  onStatusChange: (id: string, s: OrderStatus) => void;
+  onStatusChange: (id: string, s: OrderStatus, reason?: string) => void;
 }
 
 const TH = ({ children, className = '' }: { children: ReactNode; className?: string }) => (

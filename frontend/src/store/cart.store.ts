@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { OrderType } from '@pos/shared';
+import { resetSaleKey } from '../utils/sale-key';
 
 export interface CartItem {
   productId: string;
@@ -74,3 +75,8 @@ export const useCartStore = create<CartStore>((set, get) => ({
 
   getItemCount: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
 }));
+
+// Carrito vacío (se cobró o se quitó todo): lo que venga después es otra venta.
+useCartStore.subscribe((state) => {
+  if (state.items.length === 0) resetSaleKey();
+});

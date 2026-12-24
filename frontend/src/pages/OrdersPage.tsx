@@ -111,11 +111,11 @@ export function OrdersPage() {
     refreshCounts();
   };
 
-  const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+  const handleStatusChange = async (orderId: string, newStatus: OrderStatus, reason?: string) => {
     const order = [...dayOrders, ...historyOrders].find((o) => o.id === orderId);
     if (order) applyOrder({ ...order, status: newStatus });
     try {
-      await ordersApi.updateStatus(orderId, newStatus);
+      applyOrder(await ordersApi.updateStatus(orderId, newStatus, reason));
       toast.success(newStatus === OrderStatus.CANCELLED ? 'Pedido cancelado' : 'Estado actualizado');
       invalidateHistory();
     } catch (err) {

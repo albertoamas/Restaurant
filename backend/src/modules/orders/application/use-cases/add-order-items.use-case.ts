@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -18,6 +19,9 @@ import { RaffleAutoTicketService } from '../../../raffles/application/services/r
 import { toRaffleTicketSnapshot } from '../raffle-ticket-snapshot';
 import { AddOrderItemsDto } from '../dto/add-order-items.dto';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
+
+/** Reintentos si varios equipos agregan al mismo pedido a la vez. */
+const MAX_ATTEMPTS = 5;
 
 @Injectable()
 export class AddOrderItemsUseCase {
@@ -43,6 +47,27 @@ export class AddOrderItemsUseCase {
     role: UserRole,
     dto: AddOrderItemsDto,
   ): Promise<Order> {
+    // Si otro equipo cambió el pedido entre leerlo y guardarlo, se recalcula sobre lo nuevo.
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const saved = await this.tryAdd(tenantId, orderId, role, dto);
+      if (!saved) continue;
+
+      // Notify connected clients (kitchen will update automatically)
+      this.eventsService?.emitToBranch(tenantId, saved.branchId, SOCKET_EVENTS.ORDER_UPDATED, saved);
+      // Lo agregado también da tickets (sin cliente no hay a quién dárselos)
+      if (saved.customerId) await this.raffleAutoTicket?.syncOrder(tenantId, toRaffleTicketSnapshot(saved));
+      return saved;
+    }
+    throw new ConflictException('Otra persona está modificando este pedido. Intenta de nuevo.');
+  }
+
+  /** Un intento. `null` si el pedido cambió mientras se calculaba. */
+  private async tryAdd(
+    tenantId: string,
+    orderId: string,
+    role: UserRole,
+    dto: AddOrderItemsDto,
+  ): Promise<Order | null> {
     // 1. Load order
     const order = await this.orderRepository.findById(orderId, tenantId);
     if (!order) {
@@ -89,6 +114,7 @@ export class AddOrderItemsUseCase {
 
     // 5. Merge into order aggregate — increments qty if product already present
     const originalTotal = order.total;
+    const seen = { status: order.status, total: order.total, payments: order.payments.length, updatedAt: order.updatedAt };
     order.addItems(incomingItems);           // mutates order.items, order.total
     const newTotal    = order.total;
     const difference  = Math.round((newTotal - originalTotal) * 100) / 100;
@@ -145,21 +171,14 @@ export class AddOrderItemsUseCase {
     // If not paid: no extra payment needed — will be collected later via registerPayments
 
     // 7. Persist changes in a single transaction
-    const saved = await this.orderRepository.addItems(
+    return this.orderRepository.addItems(
       order.id,
       tenantId,
       order.items,          // already merged by addItems()
       newTotal,
+      seen,
       paymentRecord,
       newDominantMethod,
     );
-
-    // 8. Notify connected clients (kitchen will update automatically)
-    this.eventsService?.emitToBranch(tenantId, saved.branchId, SOCKET_EVENTS.ORDER_UPDATED, saved);
-
-    // 9. Lo agregado también da tickets (sin cliente no hay a quién dárselos)
-    if (saved.customerId) await this.raffleAutoTicket?.syncOrder(tenantId, toRaffleTicketSnapshot(saved));
-
-    return saved;
   }
 }

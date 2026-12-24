@@ -99,6 +99,14 @@ describe('RegisterOrderPaymentUseCase', () => {
     ).rejects.toThrow('Este pedido ya fue cobrado por otra solicitud');
   });
 
+  it('si agregaron productos mientras se cobraba, avisa el total nuevo en vez de cobrar de menos', async () => {
+    orderRepo.findById.mockResolvedValueOnce(makeOrder({ total: 100 })).mockResolvedValueOnce(makeOrder({ total: 130 }));
+    orderRepo.registerPayments.mockResolvedValue(null);
+    await expect(
+      useCase.execute(TENANT_ID, ORDER_ID, UserRole.OWNER, makeDto([{ method: PaymentMethod.QR, amount: 100 }])),
+    ).rejects.toThrow('El total ahora es Bs 130.00');
+  });
+
   it('throws BadRequestException when payment sum does not match total', async () => {
     orderRepo.findById.mockResolvedValue(makeOrder({ total: 100 }));
     await expect(
@@ -215,6 +223,7 @@ describe('RegisterOrderPaymentUseCase', () => {
         expect.objectContaining({ method: PaymentMethod.CASH, amount: 50 }),
       ]),
       PaymentMethod.QR, // dominant method (highest amount)
+      150, // el total que se validó
     );
     expect(result).toBe(savedOrder);
   });
@@ -234,6 +243,7 @@ describe('RegisterOrderPaymentUseCase', () => {
     expect(orderRepo.registerPayments).toHaveBeenCalledWith(
       ORDER_ID, TENANT_ID, expect.any(Array),
       PaymentMethod.QR, // QR has the higher amount
+      100, // el total que se validó
     );
   });
 });

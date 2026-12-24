@@ -3,7 +3,7 @@ import { OrderFlow, OrderStatus, UserRole } from '@pos/shared';
 import { useSettingsStore } from '../../store/settings.store';
 import type { OrderDto } from '@pos/shared';
 import { ActionMenu, type ActionMenuItem } from '../ui/ActionMenu';
-import { ConfirmModal } from '../ui/ConfirmModal';
+import { CancelOrderModal } from './CancelOrderModal';
 import { useAuth } from '../../context/auth.context';
 import { useReceiptSettings } from '../../hooks/useReceiptSettings';
 import { printKitchenTicket, printReceipt } from '../../utils/print';
@@ -13,13 +13,13 @@ export const ACTIVE_STATUSES = new Set([OrderStatus.PENDING, OrderStatus.PREPARI
 interface Props {
   order: OrderDto;
   onEdit: (order: OrderDto) => void;
-  onStatusChange: (id: string, s: OrderStatus) => void;
+  onStatusChange: (id: string, s: OrderStatus, reason?: string) => void;
   /** En el historial "Cobrar" va en el menú; en la tarjeta de Operación ya está a la vista. */
   onPayOrder?: (order: OrderDto) => void;
 }
 
 /**
- * Menú "Más" de un pedido: editar, imprimir y cancelar (con confirmación). Lo usan la tarjeta
+ * Menú "Más" de un pedido: editar, imprimir y cancelar (con motivo). Lo usan la tarjeta
  * de Operación y la fila del historial, con las mismas reglas de permisos.
  */
 export function OrderActionsMenu({ order, onEdit, onStatusChange, onPayOrder }: Props) {
@@ -48,16 +48,13 @@ export function OrderActionsMenu({ order, onEdit, onStatusChange, onPayOrder }: 
   return (
     <>
       <ActionMenu label={`Más acciones del pedido #${order.orderNumber}`} items={items} />
-      <ConfirmModal
-        isOpen={confirmCancel}
-        onClose={() => setConfirmCancel(false)}
-        onConfirm={() => { setConfirmCancel(false); onStatusChange(order.id, OrderStatus.CANCELLED); }}
-        variant="danger"
-        title={`Cancelar pedido #${order.orderNumber}`}
-        message="El pedido queda cancelado y sale de la cocina. Esta acción no se puede deshacer."
-        confirmLabel="Cancelar pedido"
-        cancelLabel="Volver"
-      />
+      {confirmCancel && (
+        <CancelOrderModal
+          order={order}
+          onClose={() => setConfirmCancel(false)}
+          onConfirm={(reason) => { setConfirmCancel(false); onStatusChange(order.id, OrderStatus.CANCELLED, reason); }}
+        />
+      )}
     </>
   );
 }

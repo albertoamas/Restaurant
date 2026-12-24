@@ -21,6 +21,7 @@ import {
   DailyReportResult,
   OrderFilters,
   OrderRepositoryPort,
+  OrderSnapshot,
 } from '../../domain/ports/order-repository.port';
 import { orderSequencePeriod } from '../../domain/order-sequence-period';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -72,6 +73,9 @@ function toDomain(row: OrderWithRelations): Order {
     customer:   row.customer
       ? { id: row.customer.id, name: row.customer.name, phone: row.customer.phone ?? null }
       : null,
+    cancellation: row.cancelledAt && row.cancelledBy
+      ? { by: row.cancelledBy, byName: row.cancelledByName, at: row.cancelledAt, reason: row.cancelReason }
+      : null,
     createdAt:  row.createdAt,
     updatedAt:  row.updatedAt,
   });
@@ -83,10 +87,30 @@ const INCLUDE_ALL = { items: true, customer: true, payments: true } as const;
 export class OrderRepository implements OrderRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
-  async save(order: Order): Promise<Order> {
-    const row = await this.prisma.order.upsert({
-      where:  { id: order.id },
-      create: {
+  async create(order: Order, requestKey?: string): Promise<{ order: Order; created: boolean }> {
+    try {
+      return { order: await this.insert(order, requestKey), created: true };
+    } catch (error) {
+      // Dos envíos simultáneos de la misma venta: gana el primero y el segundo recibe ese pedido.
+      const duplicated = error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+      const existing = duplicated && requestKey ? await this.findByRequestKey(order.tenantId, requestKey) : null;
+      if (!existing) throw error;
+      return { order: existing, created: false };
+    }
+  }
+
+  async findByRequestKey(tenantId: string, requestKey: string): Promise<Order | null> {
+    const row = await this.prisma.order.findUnique({
+      where:   { tenantId_requestKey: { tenantId, requestKey } },
+      include: INCLUDE_ALL,
+    });
+    return row ? toDomain(row) : null;
+  }
+
+  private async insert(order: Order, requestKey?: string): Promise<Order> {
+    const row = await this.prisma.order.create({
+      data: {
+        requestKey:    requestKey ?? null,
         id:            order.id,
         tenantId:      order.tenantId,
         branchId:      order.branchId,
@@ -120,13 +144,40 @@ export class OrderRepository implements OrderRepositoryPort {
           })),
         },
       },
-      update: {
-        status:    order.status,
-        updatedAt: order.updatedAt,
-      },
       include: INCLUDE_ALL,
     });
     return toDomain(row);
+  }
+
+  async updateStatus(
+    id: string,
+    tenantId: string,
+    from: OrderStatus,
+    to: OrderStatus,
+    cancellation?: { by: string; reason: string | null },
+  ): Promise<Order | null> {
+    const row = await this.prisma.$transaction(async (tx) => {
+      const user = cancellation
+        ? await tx.user.findFirst({ where: { id: cancellation.by, tenantId }, select: { name: true } })
+        : null;
+      const now = new Date();
+      const { count } = await tx.order.updateMany({
+        where: { id, tenantId, status: from },
+        data: {
+          status:    to,
+          updatedAt: now,
+          ...(cancellation ? {
+            cancelledBy:     cancellation.by,
+            cancelledByName: user?.name ?? null,
+            cancelledAt:     now,
+            cancelReason:    cancellation.reason,
+          } : {}),
+        },
+      });
+      if (count === 0) return null;
+      return tx.order.findFirstOrThrow({ where: { id, tenantId }, include: INCLUDE_ALL });
+    });
+    return row ? toDomain(row) : null;
   }
 
   async update(order: Order): Promise<Order> {
@@ -145,7 +196,8 @@ export class OrderRepository implements OrderRepositoryPort {
           type:          order.type,
           notes:         order.notes,
           customerId:    order.customerId ?? null,
-          paymentMethod: order.paymentMethod,
+          // Sin método no se escribe nada: borrarlo pisaría un cobro que entró mientras se editaba.
+          paymentMethod: order.paymentMethod ?? undefined,
           updatedAt:     order.updatedAt,
         },
         include: INCLUDE_ALL,
@@ -159,6 +211,7 @@ export class OrderRepository implements OrderRepositoryPort {
     tenantId: string,
     payments: { id: string; method: PaymentMethod; amount: number }[],
     dominantMethod: PaymentMethod,
+    expectedTotal: number,
   ): Promise<Order | null> {
     const row = await this.prisma.$transaction(async (tx) => {
       // Serialize payment attempts for this order. The use-case performs an early
@@ -174,12 +227,18 @@ export class OrderRepository implements OrderRepositoryPort {
       const current = await tx.order.findFirst({
         where: { id: orderId, tenantId },
         select: {
+          status: true,
+          total: true,
           paymentMethod: true,
           _count: { select: { payments: true } },
         },
       });
 
       if (!current || current.paymentMethod !== null || current._count.payments > 0) {
+        return null;
+      }
+      // Anulado o con productos nuevos desde que se validó el monto: no se cobra a ciegas.
+      if (current.status === OrderStatus.CANCELLED || Number(current.total) !== expectedTotal) {
         return null;
       }
 
@@ -209,10 +268,28 @@ export class OrderRepository implements OrderRepositoryPort {
     tenantId: string,
     mergedItems: OrderItem[],
     newTotal: number,
+    seen: OrderSnapshot,
     payment?: { id: string; method: PaymentMethod; amount: number },
     newDominantMethod?: PaymentMethod,
-  ): Promise<Order> {
+  ): Promise<Order | null> {
     const row = await this.prisma.$transaction(async (tx) => {
+      // `mergedItems` se calculó sobre el pedido que vio el caso de uso. Con la fila bloqueada se
+      // comprueba que sigue igual; si otro equipo lo cambió, se recalcula en vez de pisarlo.
+      await tx.$executeRaw`SELECT id FROM orders WHERE id = ${orderId} AND tenant_id = ${tenantId} FOR UPDATE`;
+      const current = await tx.order.findFirst({
+        where:  { id: orderId, tenantId },
+        select: { status: true, total: true, updatedAt: true, _count: { select: { payments: true } } },
+      });
+      if (
+        !current
+        || current.status !== seen.status
+        || Number(current.total) !== seen.total
+        || current._count.payments !== seen.payments
+        || current.updatedAt.getTime() !== seen.updatedAt.getTime()
+      ) {
+        return null;
+      }
+
       // Upsert each item: update quantity+subtotal if exists, create if new
       for (const item of mergedItems) {
         const existing = await tx.orderItem.findUnique({ where: { id: item.id } });
@@ -265,7 +342,7 @@ export class OrderRepository implements OrderRepositoryPort {
         include: INCLUDE_ALL,
       });
     });
-    return toDomain(row);
+    return row ? toDomain(row) : null;
   }
 
   async findById(id: string, tenantId: string): Promise<Order | null> {

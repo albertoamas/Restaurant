@@ -58,7 +58,7 @@ export class RegisterUseCase {
   async execute(dto: RegisterDto, startActive = false) {
     const existingUser = await this.userRepository.findByEmailGlobal(dto.email);
     if (existingUser) {
-      throw new ConflictException('Email already in use');
+      throw new ConflictException('Ese correo ya está en uso');
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);

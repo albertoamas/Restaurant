@@ -65,11 +65,12 @@ export class CashSession {
   }
 
   close(closedBy: string, closingAmount: number, cashSales: number, notes?: string): void {
-    const expected = this.openingAmount + cashSales;
+    const cents = (n: number) => Math.round(n * 100) / 100;
+    const expected = cents(this.openingAmount + cashSales);
     this.closedBy = closedBy;
     this.closingAmount = closingAmount;
     this.expectedAmount = expected;
-    this.difference = closingAmount - expected;
+    this.difference = cents(closingAmount - expected);
     this.status = CashSessionStatus.CLOSED;
     this.closedAt = new Date();
     if (notes) this.notes = notes;

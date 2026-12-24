@@ -1,4 +1,5 @@
 import client from './client';
+import { saleKeyFor } from '../utils/sale-key';
 import type { OrderDto, CreateOrderRequest, OrderStatus, CreateOrderPaymentRequest, OrderType, PaymentMethod, AddOrderItemsRequest } from '@pos/shared';
 
 export interface EditOrderRequest {
@@ -24,8 +25,9 @@ export interface OrdersParams {
 }
 
 export const ordersApi = {
+  /** La clave va en un encabezado: un servidor que no la conozca la ignora. */
   create: (data: CreateOrderRequest) =>
-    client.post<OrderDto>('/api/v1/orders', data).then((r) => r.data),
+    client.post<OrderDto>('/api/v1/orders', data, { headers: { 'Idempotency-Key': saleKeyFor(data) } }).then((r) => r.data),
 
   getAll: (params?: OrdersParams) =>
     client.get<{ data: OrderDto[]; total: number }>('/api/v1/orders', { params }).then((r) => r.data),
@@ -33,8 +35,9 @@ export const ordersApi = {
   getOne: (id: string) =>
     client.get<OrderDto>(`/api/v1/orders/${id}`).then((r) => r.data),
 
-  updateStatus: (id: string, status: OrderStatus) =>
-    client.patch<OrderDto>(`/api/v1/orders/${id}/status`, { status }).then((r) => r.data),
+  /** `reason`: solo al cancelar. */
+  updateStatus: (id: string, status: OrderStatus, reason?: string) =>
+    client.patch<OrderDto>(`/api/v1/orders/${id}/status`, { status, reason }).then((r) => r.data),
 
   registerPayments: (id: string, payments: CreateOrderPaymentRequest[]) =>
     client.post<OrderDto>(`/api/v1/orders/${id}/payments`, { payments }).then((r) => r.data),
