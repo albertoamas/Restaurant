@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createPwaInstallStore, isIos, type PwaWindow } from './pwa-install';
+import { createPwaInstallStore, hasHomeIndicator, isIos, type PwaWindow } from './pwa-install';
 
 const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36';
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
@@ -88,5 +88,21 @@ describe('createPwaInstallStore', () => {
     win.dispatchEvent(new Event('appinstalled'));
 
     expect(store.getSnapshot()).toEqual({ installed: true, mode: 'none' });
+  });
+});
+
+describe('hasHomeIndicator', () => {
+  const device = (ua: string, width: number, height: number, standalone = true) =>
+    hasHomeIndicator(Object.assign(fakeWindow({ ua, touch: 5, standalone }), { screen: { width, height } }));
+
+  it('reserva el espacio en iPhone sin botón y en iPad, solo con la app instalada', () => {
+    expect(device(IPHONE_UA, 393, 852)).toBe(true);
+    expect(device(IPAD_UA, 820, 1180)).toBe(true);
+    expect(device(IPHONE_UA, 393, 852, false)).toBe(false);
+  });
+
+  it('no lo reserva en iPhone con botón ni en Android', () => {
+    expect(device(IPHONE_UA, 375, 667)).toBe(false);
+    expect(device('Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile', 412, 915)).toBe(false);
   });
 });

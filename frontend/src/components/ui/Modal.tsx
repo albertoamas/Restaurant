@@ -107,8 +107,8 @@ export function Modal({
     ? 'items-end'
     : 'items-end sm:items-center sm:p-4';
   const panel = sheet
-    ? 'w-full rounded-t-dialog max-h-[92dvh] animate-slide-sheet'
-    : `w-full ${sizes[size]} rounded-t-dialog sm:rounded-dialog max-sm:animate-slide-sheet sm:animate-in ${fill ? 'h-[92dvh] sm:h-[min(88vh,760px)] overflow-hidden' : 'max-h-[92dvh] sm:max-h-[85vh]'}`;
+    ? 'w-full rounded-t-dialog max-h-[92dvh] pb-[var(--home-indicator)] animate-slide-sheet'
+    : `w-full ${sizes[size]} rounded-t-dialog sm:rounded-dialog max-sm:pb-[var(--home-indicator)] max-sm:animate-slide-sheet sm:animate-in ${fill ? 'h-[92dvh] sm:h-[min(88vh,760px)] overflow-hidden' : 'max-h-[92dvh] sm:max-h-[85vh]'}`;
 
   return createPortal(
     <div className={`fixed inset-0 z-50 flex justify-center ${layout}`}>

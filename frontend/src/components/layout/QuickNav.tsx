@@ -64,7 +64,7 @@ export function BottomNav({ menuOpen, onMore }: QuickNavProps) {
   }, []);
 
   return (
-    <nav data-print-hide aria-label="Accesos rápidos" className="fixed inset-x-0 bottom-0 z-30 h-[var(--bottom-nav)] border-t border-line bg-surface-sidebar pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav data-print-hide aria-label="Accesos rápidos" className="fixed inset-x-0 bottom-0 z-30 h-[var(--bottom-nav)] border-t border-line bg-surface-sidebar pb-[var(--home-indicator)] md:hidden">
       <ul className="flex h-full">
         <Items items={bar} itemClass="h-full" menuOpen={menuOpen} onMore={onMore} />
       </ul>

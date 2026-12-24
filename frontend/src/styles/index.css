@@ -436,9 +436,11 @@
 
 /* Alto de la barra de navegación del celular (QuickNav): 0 en tablet, escritorio y las pantallas
    sin ella. Lo que se fija abajo se apoya en esta variable para no quedar tapado. */
-:root { --bottom-nav: 0px; }
+:root { --bottom-nav: 0px; --home-indicator: env(safe-area-inset-bottom, 0px); }
+/* La rayita de inicio del iPhone, en la app instalada (hasHomeIndicator en utils/pwa-install.ts). */
+:root[data-home-indicator] { --home-indicator: max(env(safe-area-inset-bottom, 0px), 1.5rem); }
 @media (width < 48rem) {
-  :root[data-bottom-nav] { --bottom-nav: calc(3.75rem + env(safe-area-inset-bottom)); }
+  :root[data-bottom-nav] { --bottom-nav: calc(3.75rem + var(--home-indicator)); }
 }
 
 /* Barras de la semana en Inicio: suben una vez al entrar. */
