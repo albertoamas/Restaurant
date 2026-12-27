@@ -7,6 +7,7 @@ import { PlanRepositoryPort } from '../../../plans/domain/ports/plan-repository.
 import { PlanModulesService } from '../../../plans/application/plan-modules.service';
 import { Tenant } from '../../../tenant/domain/entities/tenant.entity';
 import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
+import { assertEmailFree } from '../services/email';
 import { RegisterDto } from '../dto/register.dto';
 
 const DEFAULT_BRANCH_NAME = 'Principal';
@@ -56,10 +57,7 @@ export class RegisterUseCase {
   ) {}
 
   async execute(dto: RegisterDto, startActive = false) {
-    const existingUser = await this.userRepository.findByEmailGlobal(dto.email);
-    if (existingUser) {
-      throw new ConflictException('Ese correo ya está en uso');
-    }
+    await assertEmailFree(this.userRepository, dto.email);
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const branchName   = dto.branchName?.trim() || DEFAULT_BRANCH_NAME;

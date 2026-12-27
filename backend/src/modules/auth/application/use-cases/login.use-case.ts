@@ -1,6 +1,7 @@
 import { ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { User } from '../../domain/entities/user.entity';
 import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
 import { PlanLimitService } from '../../../plans/application/plan-limit.service';
@@ -19,16 +20,8 @@ export class LoginUseCase {
   ) {}
 
   async execute(dto: LoginDto) {
-    const user = await this.userRepository.findByEmailGlobal(dto.email);
-
-    if (!user || !user.isActive) {
-      throw new UnauthorizedException('Correo o contraseña incorrectos');
-    }
-
-    const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!passwordValid) {
-      throw new UnauthorizedException('Correo o contraseña incorrectos');
-    }
+    const user = await this.findAccount(dto);
+    if (!user) throw new UnauthorizedException('Correo o contraseña incorrectos');
 
     const tenant = await this.tenantRepository.findById(user.tenantId);
 
@@ -68,5 +61,13 @@ export class LoginUseCase {
         },
       },
     };
+  }
+
+  /** Dos negocios pueden tener el mismo correo de antes: la contraseña dice cuál de las cuentas es. */
+  private async findAccount(dto: LoginDto): Promise<User | null> {
+    for (const user of await this.userRepository.findAllByEmail(dto.email)) {
+      if (user.isActive && await bcrypt.compare(dto.password, user.passwordHash)) return user;
+    }
+    return null;
   }
 }

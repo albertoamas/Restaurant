@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { UserRole } from '@pos/shared';
 import { useAuth } from '../context/auth.context';
@@ -8,10 +9,12 @@ import { useTheme } from '../hooks/useTheme';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
+import { NewEmailModal } from '../components/ui/NewEmailModal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { PageShell } from '../components/ui/PageShell';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { queryKeys } from '../lib/query-keys';
 import { handleApiError } from '../utils/api-error';
 import { MIN_PASSWORD_LENGTH, validatePasswordForm, type PasswordForm } from '../utils/password-form';
 
@@ -23,21 +26,26 @@ const ROLE_LABEL: Record<string, string> = {
   [UserRole.CASHIER]: 'Cajero',
 };
 
-function ProfileRow({ label, value }: { label: string; value: string }) {
+function ProfileRow({ label, value, children }: { label: string; value: string; children?: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5">
+    <div className="flex items-center justify-between gap-4 py-2.5">
       <dt className="text-label text-soft">{label}</dt>
-      <dd className="text-body text-main text-right min-w-0 truncate">{value}</dd>
+      <dd className="flex min-w-0 items-center gap-3 text-body text-main">
+        <span className="min-w-0 truncate">{value}</span>
+        {children}
+      </dd>
     </div>
   );
 }
 
 export function CashierAccountPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
+  const queryClient = useQueryClient();
   const { branchName } = useBranchNames();
   const { theme, setTheme } = useTheme();
   const [pw, setPw]           = useState<PasswordForm>(EMPTY);
   const [loading, setLoading] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   const isOwner   = user?.role === UserRole.OWNER;
   const initial   = (user?.name ?? '?')[0].toUpperCase();
@@ -47,6 +55,18 @@ export function CashierAccountPage() {
 
   const { errors, valid } = validatePasswordForm(pw);
   const set = (field: keyof PasswordForm) => (v: string) => setPw((p) => ({ ...p, [field]: v }));
+
+  const changeEmail = async (email: string, currentPassword: string) => {
+    try {
+      await usersApi.changeEmail({ email, currentPassword });
+      toast.success(`Listo. La próxima vez entra con ${email}`);
+      setEmailOpen(false);
+      void refreshUser();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users });
+    } catch (err) {
+      handleApiError(err, 'No se pudo cambiar el correo');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,12 +97,12 @@ export function CashierAccountPage() {
               <span className="w-14 h-14 shrink-0 rounded-full bg-primary-500/12 border border-primary-500/25 flex items-center justify-center text-title font-bold text-primary-700 dark:text-primary-400">
                 {initial}
               </span>
-              <div className="min-w-0">
-                <p className="text-heading font-semibold text-main truncate">{user?.name}</p>
-                <p className="text-body text-soft truncate">{user?.email}</p>
-              </div>
+              <p className="min-w-0 text-heading font-semibold text-main truncate">{user?.name}</p>
             </div>
             <dl className="mt-4 divide-y divide-line border-t border-line">
+              <ProfileRow label="Correo" value={user?.email ?? '-'}>
+                {isOwner && <Button variant="secondary" size="sm" onClick={() => setEmailOpen(true)} aria-label="Cambiar correo">Cambiar</Button>}
+              </ProfileRow>
               <ProfileRow label="Rol" value={roleLabel} />
               <ProfileRow label="Negocio" value={user?.tenantName ?? '-'} />
               <ProfileRow label="Sucursal" value={branch} />
@@ -141,6 +161,9 @@ export function CashierAccountPage() {
           </Button>
         </div>
       </div>
+      {emailOpen && user && (
+        <NewEmailModal title="Cambiar tu correo" current={user.email} askPassword onClose={() => setEmailOpen(false)} onSubmit={changeEmail} />
+      )}
     </PageShell>
   );
 }

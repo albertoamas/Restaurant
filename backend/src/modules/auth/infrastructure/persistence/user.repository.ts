@@ -33,16 +33,16 @@ export class UserRepository implements UserRepositoryPort {
     return row ? toDomain(row) : null;
   }
 
-  async findByEmail(tenantId: string, email: string): Promise<User | null> {
-    const row = await this.prisma.user.findUnique({
-      where: { tenantId_email: { tenantId, email } },
+  async findAllByEmail(email: string): Promise<User[]> {
+    // SQL a mano: `mode: 'insensitive'` usa ILIKE, donde el "_" de un correo es un comodín.
+    const ids = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM users WHERE lower(email) = lower(${email})`;
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.user.findMany({
+      where: { id: { in: ids.map((r) => r.id) } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
-    return row ? toDomain(row) : null;
-  }
-
-  async findByEmailGlobal(email: string): Promise<User | null> {
-    const row = await this.prisma.user.findFirst({ where: { email } });
-    return row ? toDomain(row) : null;
+    return rows.map(toDomain);
   }
 
   async countCashiersByTenant(tenantId: string): Promise<number> {
