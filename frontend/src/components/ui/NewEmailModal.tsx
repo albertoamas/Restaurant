@@ -4,14 +4,9 @@ import { Input } from './Input';
 import { Modal } from './Modal';
 import { PasswordInput } from './PasswordInput';
 
-/**
- * Cambiar el correo con el que alguien inicia sesión: el dueño el suyo (con su contraseña) o el
- * admin el de un dueño. Se monta al abrir.
- */
-export function NewEmailModal({ title, current, askPassword = false, onClose, onSubmit }: {
-  title: string;
+/** El dueño cambia el correo con el que inicia sesión, con su contraseña. Se monta al abrir. */
+export function NewEmailModal({ current, onClose, onSubmit }: {
   current: string;
-  askPassword?: boolean;
   onClose: () => void;
   onSubmit: (email: string, currentPassword: string) => Promise<void>;
 }) {
@@ -21,7 +16,7 @@ export function NewEmailModal({ title, current, askPassword = false, onClose, on
   const [saving, setSaving]     = useState(false);
   const next  = email.trim().toLowerCase();
   const same  = next === current.toLowerCase();
-  const valid = next !== '' && !same && (!askPassword || password !== '');
+  const valid = next !== '' && !same && password !== '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +29,7 @@ export function NewEmailModal({ title, current, askPassword = false, onClose, on
     <Modal
       isOpen
       onClose={onClose}
-      title={title}
+      title="Cambiar tu correo"
       size="sm"
       footer={
         <div className="flex gap-3">
@@ -54,9 +49,7 @@ export function NewEmailModal({ title, current, askPassword = false, onClose, on
           onChange={(e) => setEmail(e.target.value)}
           error={same ? 'Es el mismo correo de ahora' : undefined}
         />
-        {askPassword && (
-          <PasswordInput label="Contraseña actual" autoComplete="current-password" value={password} onChange={setPassword} />
-        )}
+        <PasswordInput label="Contraseña actual" autoComplete="current-password" value={password} onChange={setPassword} />
       </form>
     </Modal>
   );

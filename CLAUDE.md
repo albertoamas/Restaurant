@@ -222,9 +222,16 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
   on the due date, suspend the day after; `utils/billing-timeline.ts` derives each tenant's ficha
   from that. `tenant_billing_messages` logs a message when the admin opens it in WhatsApp or
   copies it (not proof it was sent). The suspension message charges only overdue months.
+  **Reset / delete a shop** (`TenantDataRepository`, tab Datos of its ficha): `POST /admin/tenants/:id/reset`
+  erases what working produces (orders, cash, expenses, raffles, sequences, customers if asked) and keeps
+  the rest; `/delete` erases everything and needs the shop suspended. Both ask for the shop's name, run in
+  one transaction that locks the tenant row, and refuse (409) if a row of another shop points to this one.
+  Paid monthly fees survive in `deleted_tenant_payments` (no `tenant_id`, no personal data). Photos go
+  last, after the commit. A new table that stores daily work must be added to `deleteOperation` and to
+  `backend/test/tenant-data.int-spec.ts`, which fails for any table it does not fill.
 - **auth** — `PATCH /auth/me/password` (Mi cuenta) needs only the JWT and the current password; throttled to 5/min.
-  `PATCH /auth/me/email` is the same but owner only; the admin changes an owner's email with
-  `PATCH /admin/users/:id/email`, and the owner changes a cashier's in Equipo. Login looks an email up
+  `PATCH /auth/me/email` is the same but owner only; the admin edits an owner (name, email, WhatsApp of
+  Cobros) with `PATCH /admin/users/:id`, and the owner changes a cashier's in Equipo. Login looks an email up
   across all tenants, so it is unique in the whole system, ignoring case: every write goes through
   `NormalizeEmail` + `assertEmailFree` (`auth/application/services/email.ts`).
   Token lifetime is decided in one place, `signSessionToken()` (`auth/application/services/session-token.ts`).
@@ -319,7 +326,7 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
 
 ## Data model
 
-Schema: `backend/prisma/schema.prisma` (26 models). `Plan` is global; everything else hangs off
+Schema: `backend/prisma/schema.prisma` (27 models). `Plan` is global; everything else hangs off
 `Tenant`: users, branches, `BranchOrderSequence`, catalog, orders (+ items, payments), cash
 sessions, expenses (+ items, categories, concepts), customers and raffles (+ prizes, tickets,
 winners, categories, per-customer and per-order spending). Enums are stored as plain strings.

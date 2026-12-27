@@ -162,7 +162,7 @@ export function CashierAccountPage() {
         </div>
       </div>
       {emailOpen && user && (
-        <NewEmailModal title="Cambiar tu correo" current={user.email} askPassword onClose={() => setEmailOpen(false)} onSubmit={changeEmail} />
+        <NewEmailModal current={user.email} onClose={() => setEmailOpen(false)} onSubmit={changeEmail} />
       )}
     </PageShell>
   );

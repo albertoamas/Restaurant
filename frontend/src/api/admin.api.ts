@@ -1,6 +1,7 @@
 import axios from 'axios';
 import client from './client';
 import type {
+  DeletedTenantDto, OwnerDto, TenantDataSummaryDto, UpdateOwnerRequest,
   SaasPlan, PlanDto, TenantBillingDto, TenantPaymentDto, UpdateTenantBillingRequest,
   RegisterTenantPaymentRequest, RegisterTenantPaymentResponse, TenantBillingHistoryDto,
   TenantBillingMessageDto, LogBillingMessageRequest,
@@ -24,6 +25,8 @@ export interface TenantRow {
   createdAt: string;
   plan: SaasPlan;
   owner: { id: string; name: string; email: string } | null;
+  /** null = todavía no se configuró su mensualidad en Cobros. */
+  billing: { whatsapp: string | null } | null;
   modules: TenantModules;
   branchCount: number;
   cashierCount: number;
@@ -84,6 +87,8 @@ export interface CreateTenantPayload {
 }
 
 const KEY = 'pos_admin_key';
+/** Borrar años de ventas tarda más que una petición normal; el servidor corta a los 55 s. */
+const WIPE_TIMEOUT_MS = 60_000;
 
 function adminHeaders() {
   return { 'x-admin-key': sessionStorage.getItem(KEY) ?? '' };
@@ -162,8 +167,21 @@ export const adminApi = {
   updatePlan: (id: SaasPlan, updates: Partial<Omit<PlanDto, 'id'>>) =>
     guard(client.patch<PlanDto>(`/api/v1/admin/plans/${id}`, updates, { headers: adminHeaders() }).then((r) => r.data)),
 
-  updateOwnerEmail: (userId: string, email: string) =>
-    guard(client.patch<{ email: string }>(`/api/v1/admin/users/${userId}/email`, { email }, { headers: adminHeaders() }).then((r) => r.data)),
+  updateOwner: (userId: string, data: UpdateOwnerRequest) =>
+    guard(client.patch<OwnerDto>(`/api/v1/admin/users/${userId}`, data, { headers: adminHeaders() }).then((r) => r.data)),
+
+  // ── Reiniciar y eliminar ───────────────────────────────────
+  getTenantData: (id: string) =>
+    guard(client.get<TenantDataSummaryDto>(`/api/v1/admin/tenants/${id}/data`, { headers: adminHeaders() }).then((r) => r.data)),
+
+  resetTenant: (id: string, data: { confirmName: string; customers: boolean }) =>
+    guard(client.post(`/api/v1/admin/tenants/${id}/reset`, data, { headers: adminHeaders(), timeout: WIPE_TIMEOUT_MS })),
+
+  deleteTenant: (id: string, confirmName: string) =>
+    guard(client.post<{ photosDeleted: boolean }>(`/api/v1/admin/tenants/${id}/delete`, { confirmName }, { headers: adminHeaders(), timeout: WIPE_TIMEOUT_MS }).then((r) => r.data)),
+
+  getDeletedTenants: () =>
+    guard(client.get<DeletedTenantDto[]>('/api/v1/admin/deleted-tenants', { headers: adminHeaders() }).then((r) => r.data)),
 
   resetUserPassword: (userId: string, newPassword: string) =>
     guard(client.patch(`/api/v1/admin/users/${userId}/password`, { newPassword }, { headers: adminHeaders() })),

@@ -14,7 +14,13 @@ import { UpdateTenantModulesUseCase } from './application/use-cases/update-tenan
 import { ListPlansUseCase } from './application/use-cases/list-plans.use-case';
 import { UpdatePlanLimitsUseCase } from './application/use-cases/update-plan-limits.use-case';
 import { ResetUserPasswordAdminUseCase } from './application/use-cases/reset-user-password-admin.use-case';
-import { UpdateOwnerEmailUseCase } from './application/use-cases/update-owner-email.use-case';
+import { UpdateOwnerUseCase } from './application/use-cases/update-owner.use-case';
+import { GetTenantDataUseCase } from './application/use-cases/get-tenant-data.use-case';
+import { ResetTenantUseCase } from './application/use-cases/reset-tenant.use-case';
+import { DeleteTenantUseCase } from './application/use-cases/delete-tenant.use-case';
+import { ListDeletedTenantsUseCase } from './application/use-cases/list-deleted-tenants.use-case';
+import { TENANT_DATA_PORT } from './domain/ports/tenant-data.port';
+import { TenantDataRepository } from './infrastructure/persistence/tenant-data.repository';
 import { GetTenantHealthUseCase } from './application/use-cases/get-tenant-health.use-case';
 import { ListBillingUseCase } from './application/use-cases/list-billing.use-case';
 import { UpdateTenantBillingUseCase } from './application/use-cases/update-tenant-billing.use-case';
@@ -37,7 +43,12 @@ import { BillingRepository } from './infrastructure/persistence/billing.reposito
     ListPlansUseCase,
     UpdatePlanLimitsUseCase,
     ResetUserPasswordAdminUseCase,
-    UpdateOwnerEmailUseCase,
+    UpdateOwnerUseCase,
+    { provide: TENANT_DATA_PORT, useClass: TenantDataRepository },
+    GetTenantDataUseCase,
+    ResetTenantUseCase,
+    DeleteTenantUseCase,
+    ListDeletedTenantsUseCase,
     GetTenantHealthUseCase,
     { provide: BILLING_REPOSITORY_PORT, useClass: BillingRepository },
     ListBillingUseCase,

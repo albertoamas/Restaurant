@@ -84,6 +84,10 @@ export function useKitchenOrders(branchId: string | null, onNewPending?: (order:
   useSocketEvent<OrderDto>(SOCKET_EVENTS.ORDER_CREATED, handleOrderCreated);
   useSocketEvent<OrderDto>(SOCKET_EVENTS.ORDER_UPDATED, handleOrderUpdated);
 
+  // El admin reinició el negocio: los pedidos en pantalla ya no existen.
+  const handleDataReset = useCallback(() => { void refetch(); }, [refetch]);
+  useSocketEvent<void>(SOCKET_EVENTS.TENANT_DATA_RESET, handleDataReset);
+
   const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
     try {
       await ordersApi.updateStatus(orderId, newStatus);
