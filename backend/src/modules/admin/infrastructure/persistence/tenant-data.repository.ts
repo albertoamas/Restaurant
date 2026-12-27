@@ -34,19 +34,27 @@ export class TenantDataRepository implements TenantDataPort {
   }
 
   async reset(tenantId: string, confirmName: string, customers: boolean): Promise<WipeRefusal | null> {
-    const result = await this.prisma.$transaction(async (tx) => {
+    const refused = await this.prisma.$transaction(async (tx) => {
       const { refusal } = await this.lock(tx, tenantId, confirmName);
       if (refusal) return refusal;
       await this.deleteOperation(tx, tenantId);
       if (customers) await tx.customer.deleteMany({ where: { tenantId } });
-      return new Date();
+      return null;
     }, TX);
-    if (!(result instanceof Date)) return result;
+    if (refused) return refused;
 
     // Una venta que tomó su número justo antes del borrado se guarda justo después, con el número
-    // viejo, que más adelante se repetiría. Su fecha es anterior al borrado: es parte de lo borrado.
+    // viejo, que más adelante se repetiría: es parte de lo borrado. Se reconoce por el número y no por
+    // la hora (la diferencia es de milisegundos): pasa del contador nuevo, o repite el de otra posterior.
     await new Promise((resolve) => setTimeout(resolve, LATE_SALES_MS));
-    await this.prisma.order.deleteMany({ where: { tenantId, createdAt: { lt: result } } });
+    await this.prisma.$executeRaw`
+      DELETE FROM orders o
+      WHERE o.tenant_id = ${tenantId}
+        AND (o.order_number > (SELECT COALESCE(MAX(s.last_number), 0) FROM branch_order_sequences s
+                               WHERE s.tenant_id = o.tenant_id AND s.branch_id = o.branch_id)
+          OR EXISTS (SELECT 1 FROM orders x
+                     WHERE x.tenant_id = o.tenant_id AND x.branch_id = o.branch_id AND x.order_number = o.order_number
+                       AND (x.created_at, x.id) > (o.created_at, o.id)))`;
     return null;
   }
 
