@@ -1,6 +1,7 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { UserRole } from '@pos/shared';
 import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
+import { assertEmailFree, sameEmail } from '../services/email';
 import { UpdateCashierDto } from '../dto/update-cashier.dto';
 
 @Injectable()
@@ -21,14 +22,12 @@ export class UpdateCashierUseCase {
       throw new ForbiddenException('Solo se pueden editar cajeros');
     }
 
-    if (dto.email && dto.email !== user.email) {
-      const existing = await this.userRepository.findByEmail(tenantId, dto.email);
-      if (existing) throw new ConflictException('El email ya está en uso en este negocio');
-    }
+    const email = dto.email && !sameEmail(dto.email, user.email) ? dto.email : undefined;
+    if (email) await assertEmailFree(this.userRepository, email);
 
     const updated = await this.userRepository.updateProfile(userId, tenantId, {
       name: dto.name,
-      email: dto.email,
+      email,
     });
 
     return {

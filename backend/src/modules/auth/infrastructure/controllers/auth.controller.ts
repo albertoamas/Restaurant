@@ -25,12 +25,14 @@ import { RefreshSessionDto } from '../../application/dto/refresh-session.dto';
 import { RefreshSessionUseCase } from '../../application/use-cases/refresh-session.use-case';
 import { CreateCashierDto } from '../../application/dto/create-cashier.dto';
 import { ChangePasswordDto } from '../../application/dto/change-password.dto';
+import { ChangeEmailDto } from '../../application/dto/change-email.dto';
 import { GetProfileUseCase } from '../../application/use-cases/get-profile.use-case';
 import { LoginUseCase } from '../../application/use-cases/login.use-case';
 import { CreateCashierUseCase } from '../../application/use-cases/create-cashier.use-case';
 import { ListUsersUseCase } from '../../application/use-cases/list-users.use-case';
 import { ToggleUserUseCase } from '../../application/use-cases/toggle-user.use-case';
 import { ChangePasswordUseCase } from '../../application/use-cases/change-password.use-case';
+import { ChangeEmailUseCase } from '../../application/use-cases/change-email.use-case';
 import { UpdateUserBranchUseCase } from '../../application/use-cases/update-user-branch.use-case';
 import { UpdateCashierUseCase } from '../../application/use-cases/update-cashier.use-case';
 import { ResetCashierPasswordUseCase } from '../../application/use-cases/reset-cashier-password.use-case';
@@ -47,6 +49,7 @@ export class AuthController {
     private readonly listUsersUseCase: ListUsersUseCase,
     private readonly toggleUserUseCase: ToggleUserUseCase,
     private readonly changePasswordUseCase: ChangePasswordUseCase,
+    private readonly changeEmailUseCase: ChangeEmailUseCase,
     private readonly updateUserBranchUseCase: UpdateUserBranchUseCase,
     private readonly updateCashierUseCase: UpdateCashierUseCase,
     private readonly resetCashierPasswordUseCase: ResetCashierPasswordUseCase,
@@ -84,6 +87,19 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.changePasswordUseCase.execute(user.sub, user.tenantId, dto);
+  }
+
+  /** Solo el dueño: el correo de un cajero lo cambia su dueño (`PATCH users/:id`). */
+  @Patch('me/email')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.OWNER)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ global: { ttl: 60000, limit: 5 } })
+  changeEmail(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: ChangeEmailDto,
+  ) {
+    return this.changeEmailUseCase.execute(user.sub, user.tenantId, dto);
   }
 
   // ── Gestión de usuarios (solo OWNER) ─────────────────────────

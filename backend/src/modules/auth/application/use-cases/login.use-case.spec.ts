@@ -71,7 +71,7 @@ describe('LoginUseCase', () => {
     useCase          = new LoginUseCase(userRepo, tenantRepo, planLimitService, jwtService);
 
     // Happy-path defaults
-    userRepo.findByEmailGlobal.mockResolvedValue(makeUser());
+    userRepo.findAllByEmail.mockResolvedValue([makeUser()]);
     tenantRepo.findById.mockResolvedValue(makeTenant());
     planLimitService.getPlan.mockResolvedValue(makePlan());
     jwtService.sign.mockReturnValue('signed-token');
@@ -88,7 +88,7 @@ describe('LoginUseCase', () => {
   });
 
   it('lanza UnauthorizedException si el usuario está inactivo', async () => {
-    userRepo.findByEmailGlobal.mockResolvedValue(makeUser({ isActive: false }));
+    userRepo.findAllByEmail.mockResolvedValue([makeUser({ isActive: false })]);
     await expect(useCase.execute({ email: 'admin@hamburgos.com', password: PASSWORD }))
       .rejects.toThrow(UnauthorizedException);
   });

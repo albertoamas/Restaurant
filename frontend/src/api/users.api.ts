@@ -39,6 +39,8 @@ export const usersApi = {
     api.patch(`/api/v1/auth/users/${id}/password`, { newPassword }),
   changePassword: (data: ChangePasswordRequest) =>
     api.patch('/api/v1/auth/me/password', data),
+  changeEmail: (data: { email: string; currentPassword: string }) =>
+    api.patch('/api/v1/auth/me/email', data),
   updateBranch: (userId: string, branchId: string | null) =>
     api.patch(`/api/v1/auth/users/${userId}/branch`, { branchId }),
 };

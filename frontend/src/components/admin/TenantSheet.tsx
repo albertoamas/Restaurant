@@ -16,6 +16,7 @@ import { handleApiError } from '../../utils/api-error';
 import { formatBoliviaDayMonth } from '../../utils/date';
 import { Notice } from '../ui/Notice';
 import { Avatar } from '../ui/Avatar';
+import { NewEmailModal } from '../ui/NewEmailModal';
 import { NewPasswordModal } from '../ui/NewPasswordModal';
 
 function Usage({ label, used, max, format = limitLabel }: { label: string; used: number; max: number; format?: (n: number) => string }) {
@@ -69,6 +70,7 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
   const [savingPlan, setSavingPlan]   = useState(false);
   const [excess, setExcess]     = useState<PlanExcess[]>([]);
   const [savingModule, setSavingModule] = useState<keyof TenantModules | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
 
   const plan = plans.find((p) => p.id === tenant.plan);
@@ -119,6 +121,18 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
       handleApiError(err, 'No se pudo cambiar el módulo');
     } finally {
       setSavingModule(null);
+    }
+  };
+
+  const changeEmail = async (next: string) => {
+    if (!tenant.owner) return;
+    try {
+      const { email } = await adminApi.updateOwnerEmail(tenant.owner.id, next);
+      onChange(tenant.id, { owner: { ...tenant.owner, email } });
+      toast.success(`${tenant.owner.name} ahora entra con ${email}`);
+      setEmailOpen(false);
+    } catch (err) {
+      handleApiError(err, 'No se pudo cambiar el correo');
     }
   };
 
@@ -271,6 +285,14 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
           <ActionList>
             {tenant.owner && (
               <ActionRow
+                icon="edit"
+                title="Cambiar el correo del dueño"
+                description="Con el que inicia sesión. Su contraseña sigue igual."
+                onClick={() => setEmailOpen(true)}
+              />
+            )}
+            {tenant.owner && (
+              <ActionRow
                 icon="lock"
                 title="Cambiar la contraseña del dueño"
                 description={`Para ${tenant.owner.name}, si la olvidó. La anterior deja de funcionar.`}
@@ -298,6 +320,9 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
         cancelLabel="Volver"
       />
 
+      {emailOpen && tenant.owner && (
+        <NewEmailModal title={`Nuevo correo para ${tenant.owner.name}`} current={tenant.owner.email} onClose={() => setEmailOpen(false)} onSubmit={changeEmail} />
+      )}
       {passwordOpen && tenant.owner && (
         <NewPasswordModal name={tenant.owner.name} onClose={() => setPasswordOpen(false)} onSubmit={resetPassword} />
       )}
