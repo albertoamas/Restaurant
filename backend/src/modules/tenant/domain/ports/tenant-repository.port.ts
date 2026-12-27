@@ -12,6 +12,8 @@ export interface TenantWithOwner {
   modules: TenantModules;
   settings: TenantSettings;
   branchCount: number;
+  /** null = todavía no tiene datos de cobro. */
+  billing: { whatsapp: string | null } | null;
   cashierCount: number;
   productCount: number;
 }

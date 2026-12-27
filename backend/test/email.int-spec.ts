@@ -37,10 +37,10 @@ describe('Correos', () => {
   it('el admin cambia el del dueño, no el de un cajero, y nadie más entra a esa ruta', async () => {
     const { id } = ok(await mine.owner('GET', '/auth/me'));
     const email = nuevo();
-    expect((await mine.owner('PATCH', `/admin/users/${id}/email`, { email })).status).toBe(401);
-    expect(ok(await api.admin('PATCH', `/users/${id}/email`, { email }))).toEqual({ email });
+    expect((await mine.owner('PATCH', `/admin/users/${id}`, { name: 'Ana', email })).status).toBe(401);
+    expect(ok(await api.admin('PATCH', `/users/${id}`, { name: 'Ana', email }))).toMatchObject({ email });
     expect(await enter(email)).toBe(201);
-    expect((await api.admin('PATCH', `/users/${mine.cashierId}/email`, { email: nuevo() })).status).toBe(403);
+    expect((await api.admin('PATCH', `/users/${mine.cashierId}`, { name: 'Ana', email: nuevo() })).status).toBe(403);
   });
 
   it('un correo de otro negocio no se puede usar en ninguna parte, tampoco con mayúsculas', async () => {
@@ -48,7 +48,7 @@ describe('Correos', () => {
     const { id } = ok(await mine.owner('GET', '/auth/me'));
     const replies = [
       await mine.owner('PATCH', '/auth/me/email', { email: taken, currentPassword: PASSWORD }),
-      await api.admin('PATCH', `/users/${id}/email`, { email: taken }),
+      await api.admin('PATCH', `/users/${id}`, { name: 'Ana', email: taken }),
       await mine.owner('POST', '/auth/users', { name: 'Otra', email: taken, password: PASSWORD, branchId: mine.branchId }),
       await mine.owner('PATCH', `/auth/users/${mine.cashierId}`, { email: taken }),
       await api.admin('POST', '/tenants', { businessName: 'Copia', ownerName: 'Dueño', email: taken, password: PASSWORD }),
@@ -63,7 +63,8 @@ describe('Correos', () => {
   });
 
   describe('cuentas de antes con el mismo correo en dos negocios', () => {
-    const email = () => `Repetida-${n}@Test.com`;
+    const run = Date.now();
+    const email = () => `Repetida-${run}-${n}@Test.com`;
 
     beforeEach(async () => {
       n++;

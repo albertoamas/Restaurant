@@ -6,12 +6,10 @@ import { Modal } from '../ui/Modal';
 import { bs } from '../../utils/money';
 import { monthName } from '../../utils/billing-messages';
 import { toBoliviaDateString } from '../../utils/timezone';
+import { editablePhone } from '../../utils/whatsapp';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** WhatsApp guardado (591XXXXXXXX) como se escribe en Bolivia: sin el 591. */
-const editablePhone = (w: string | null) => (w && w.startsWith('591') && w.length === 11 ? w.slice(3) : w ?? '');
 
 /** Datos de cobro de un negocio: a quién escribirle, cuánto y qué día vence. */
 export function BillingConfigModal({ row, onClose, onSubmit }: {

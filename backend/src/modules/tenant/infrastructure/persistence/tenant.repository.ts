@@ -137,6 +137,7 @@ export class TenantRepository implements TenantRepositoryPort {
           select: { id: true, name: true, email: true },
           take:   1,
         },
+        billing: { select: { whatsapp: true } },
         // Los tres contadores cuentan solo filas activas, igual que
         // PlanLimitService al hacer cumplir el límite: si no, el panel pinta
         // "excedido" a un tenant que en realidad tiene cupo libre.
@@ -159,6 +160,7 @@ export class TenantRepository implements TenantRepositoryPort {
       createdAt:    r.createdAt,
       plan:         (r.plan as SaasPlan) ?? SaasPlan.BASICO,
       owner:        r.users[0] ?? null,
+      billing:      r.billing,
       branchCount:  r._count.branches,
       cashierCount: r._count.users,
       productCount: r._count.products,

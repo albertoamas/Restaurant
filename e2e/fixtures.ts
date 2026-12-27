@@ -7,7 +7,7 @@ export { expect };
 const PASSWORD = 'clave-de-prueba';
 
 /** El límite de ingresos es por IP: cada llamada de preparación sale de otra. */
-const randomIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
+export const randomIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
 
 async function call<T = { id: string }>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const response = await fetch(API_URL + path, {

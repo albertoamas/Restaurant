@@ -45,6 +45,8 @@ export interface BillingRepositoryPort {
   findAll(): Promise<BillingSnapshot[]>;
   findOne(tenantId: string): Promise<BillingSnapshot | null>;
   saveConfig(tenantId: string, config: BillingConfig): Promise<void>;
+  /** Devuelve false si el negocio todavía no tiene datos de cobro. */
+  saveWhatsapp(tenantId: string, whatsapp: string | null): Promise<boolean>;
   listPayments(tenantId: string): Promise<TenantPaymentDto[]>;
   /** Devuelve null si ese mes ya tenía un pago (único por negocio y mes). */
   createPayment(payment: NewTenantPayment): Promise<TenantPaymentDto | null>;
