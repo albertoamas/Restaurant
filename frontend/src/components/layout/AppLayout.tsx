@@ -85,6 +85,13 @@ export function AppLayout() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.kitchenOrdersAll });
   }, [refreshUser, queryClient]);
   useSocketEvent<void>(SOCKET_EVENTS.TENANT_MODULES_UPDATED, handleTenantUpdated);
+  // El admin reinició el negocio: ventas y cajas ya no existen, así que se vuelve a pedir todo.
+  const handleDataReset = useCallback(() => {
+    clearCart();
+    setCashSession(null);
+    void queryClient.resetQueries();
+  }, [clearCart, setCashSession, queryClient]);
+  useSocketEvent<void>(SOCKET_EVENTS.TENANT_DATA_RESET, handleDataReset);
   // El dueño cambió mi sucursal: sin recargar, el POS pasa a la nueva o al aviso de sin sucursal.
   useSocketEvent<void>(SOCKET_EVENTS.USER_SESSION_UPDATED, handleModulesUpdated);
 

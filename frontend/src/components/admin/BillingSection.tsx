@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
 import type {
-  BillingPeriod, RegisterTenantPaymentResponse, TenantBillingDto, TenantBillingMessageDto, TenantPaymentDto,
+  BillingPeriod, DeletedTenantDto, RegisterTenantPaymentResponse, TenantBillingDto, TenantBillingMessageDto, TenantPaymentDto,
   UpdateTenantBillingRequest,
 } from '@pos/shared';
 import { adminApi } from '../../api/admin.api';
@@ -57,7 +57,12 @@ export function BillingSection({ rows, loading, onRowChange, onActiveChange }: {
     return <div className="space-y-3"><Skeleton variant="card" /><Skeleton variant="card" /></div>;
   }
   if (rows.length === 0) {
-    return <EmptyState icon="dollar" title="Todavía no hay negocios" description="Créalos en la pestaña Negocios." />;
+    return (
+      <div className="space-y-6">
+        <EmptyState icon="dollar" title="Todavía no hay negocios" description="Créalos en la pestaña Negocios." />
+        <DeletedTenants />
+      </div>
+    );
   }
 
   const byName = (a: TenantBillingDto, b: TenantBillingDto) => a.tenantName.localeCompare(b.tenantName, 'es');
@@ -220,6 +225,8 @@ export function BillingSection({ rows, loading, onRowChange, onActiveChange }: {
             ))}
           </Group>
         )}
+
+        <DeletedTenants />
       </div>
 
       {detailRow && (
@@ -264,6 +271,35 @@ export function BillingSection({ rows, loading, onRowChange, onActiveChange }: {
         cancelLabel="Volver"
       />
     </>
+  );
+}
+
+/** Lo que pagaron los negocios que ya se eliminaron: es ingreso, no se borra con ellos. */
+function DeletedTenants() {
+  const [items, setItems] = useState<DeletedTenantDto[]>([]);
+  useEffect(() => {
+    let alive = true;
+    adminApi.getDeletedTenants()
+      .then((d) => { if (alive) setItems(d); })
+      .catch((err) => handleApiError(err, 'No se pudieron cargar los pagos de negocios eliminados'));
+    return () => { alive = false; };
+  }, []);
+
+  if (items.length === 0) return null;
+  return (
+    <Group title="Negocios eliminados" count={items.length} collapsible defaultOpen={false}>
+      {items.map((d) => (
+        <li key={`${d.deletedAt} ${d.tenantName}`} className="flex items-baseline justify-between gap-4 px-4 py-3">
+          <div className="min-w-0">
+            <p className="break-words text-body font-semibold text-main">{d.tenantName}</p>
+            <p className="text-caption text-muted">
+              Eliminado el {formatBoliviaDayMonth(d.deletedAt)}. Pagó {periodsLabel(d.payments.map((p) => ({ year: p.periodYear, month: p.periodMonth })))}.
+            </p>
+          </div>
+          <span className="shrink-0 text-label font-semibold tabular-nums text-soft">{bs(d.totalBs)}</span>
+        </li>
+      ))}
+    </Group>
   );
 }
 

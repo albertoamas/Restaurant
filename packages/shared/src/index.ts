@@ -12,3 +12,4 @@ export * from './types/plan.types';
 export * from './types/raffle.types';
 export * from './types/report.types';
 export * from './types/billing.types';
+export * from './types/admin.types';

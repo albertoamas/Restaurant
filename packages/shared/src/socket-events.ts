@@ -55,6 +55,8 @@ export const SOCKET_EVENTS = {
 
   // Tenant settings (broadcast)
   TENANT_MODULES_UPDATED: 'tenant.modules.updated',
+  // El admin reinició el negocio: ventas, cajas, gastos y sorteos ya no existen.
+  TENANT_DATA_RESET: 'tenant.data_reset',
 } as const;
 
 export type SocketEventName = typeof SOCKET_EVENTS[keyof typeof SOCKET_EVENTS];

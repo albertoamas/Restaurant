@@ -94,6 +94,11 @@ export class BillingRepository implements BillingRepositoryPort {
     });
   }
 
+  async saveWhatsapp(tenantId: string, whatsapp: string | null): Promise<boolean> {
+    const { count } = await this.prisma.tenantBilling.updateMany({ where: { tenantId }, data: { whatsapp } });
+    return count > 0;
+  }
+
   async listPayments(tenantId: string): Promise<TenantPaymentDto[]> {
     const rows = await this.prisma.tenantPayment.findMany({
       where:   { tenantId },

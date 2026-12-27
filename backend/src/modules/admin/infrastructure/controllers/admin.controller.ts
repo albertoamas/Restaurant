@@ -29,8 +29,13 @@ import { GetTenantHealthUseCase } from '../../application/use-cases/get-tenant-h
 import { UpdatePlanDto } from '../../application/dto/update-plan.dto';
 import { UpdateModulesDto } from '../../application/dto/update-modules.dto';
 import { UpdatePlanLimitsDto } from '../../application/dto/update-plan-limits.dto';
-import { UpdateOwnerEmailDto } from '../../application/dto/update-owner-email.dto';
-import { UpdateOwnerEmailUseCase } from '../../application/use-cases/update-owner-email.use-case';
+import { UpdateOwnerDto } from '../../application/dto/update-owner.dto';
+import { DeleteTenantDto, ResetTenantDto } from '../../application/dto/tenant-data.dto';
+import { UpdateOwnerUseCase } from '../../application/use-cases/update-owner.use-case';
+import { GetTenantDataUseCase } from '../../application/use-cases/get-tenant-data.use-case';
+import { ResetTenantUseCase } from '../../application/use-cases/reset-tenant.use-case';
+import { DeleteTenantUseCase } from '../../application/use-cases/delete-tenant.use-case';
+import { ListDeletedTenantsUseCase } from '../../application/use-cases/list-deleted-tenants.use-case';
 import { ResetUserPasswordDto } from '../../application/dto/reset-user-password.dto';
 import {
   LogBillingMessageDto, RegisterTenantPaymentDto, UpdateTenantBillingDto,
@@ -58,7 +63,11 @@ export class AdminController {
     private readonly updatePlanLimitsUseCase: UpdatePlanLimitsUseCase,
     private readonly registerUseCase: RegisterUseCase,
     private readonly resetUserPasswordAdminUseCase: ResetUserPasswordAdminUseCase,
-    private readonly updateOwnerEmailUseCase: UpdateOwnerEmailUseCase,
+    private readonly updateOwnerUseCase: UpdateOwnerUseCase,
+    private readonly getTenantDataUseCase: GetTenantDataUseCase,
+    private readonly resetTenantUseCase: ResetTenantUseCase,
+    private readonly deleteTenantUseCase: DeleteTenantUseCase,
+    private readonly listDeletedTenantsUseCase: ListDeletedTenantsUseCase,
     private readonly getTenantHealthUseCase: GetTenantHealthUseCase,
     private readonly listBillingUseCase: ListBillingUseCase,
     private readonly updateTenantBillingUseCase: UpdateTenantBillingUseCase,
@@ -122,6 +131,36 @@ export class AdminController {
     const result = await this.updateTenantModulesUseCase.execute(id, dto);
     this.logger.log(`updateModules tenantId=${id} ${JSON.stringify(dto)}`);
     return result;
+  }
+
+  // ── Reiniciar y eliminar ───────────────────────────────────
+
+  /** Se pide cada vez que se abre la pestaña Datos: más holgado que el resto del panel. */
+  @Get('tenants/:id/data')
+  @Throttle({ global: { ttl: 60000, limit: 40 } })
+  getTenantData(@Param('id', ParseUUIDPipe) id: string) {
+    return this.getTenantDataUseCase.execute(id);
+  }
+
+  @Post('tenants/:id/reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async resetTenant(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ResetTenantDto) {
+    await this.resetTenantUseCase.execute(id, dto);
+    this.logger.warn(`resetTenant tenantId=${id} customers=${dto.customers}`);
+  }
+
+  /** POST y no DELETE: lleva el nombre escrito como confirmación, y un proxy puede descartar el cuerpo de un DELETE. */
+  @Post('tenants/:id/delete')
+  @HttpCode(HttpStatus.OK)
+  async deleteTenant(@Param('id', ParseUUIDPipe) id: string, @Body() dto: DeleteTenantDto) {
+    const result = await this.deleteTenantUseCase.execute(id, dto);
+    this.logger.warn(`deleteTenant tenantId=${id} photosDeleted=${result.photosDeleted}`);
+    return result;
+  }
+
+  @Get('deleted-tenants')
+  listDeletedTenants() {
+    return this.listDeletedTenantsUseCase.execute();
   }
 
   // ── Cobros (mensualidad de YankoSoft) ───────────────────────
@@ -191,13 +230,13 @@ export class AdminController {
     return this.resetUserPasswordAdminUseCase.execute(id, dto);
   }
 
-  @Patch('users/:id/email')
-  async updateOwnerEmail(
+  @Patch('users/:id')
+  async updateOwner(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateOwnerEmailDto,
+    @Body() dto: UpdateOwnerDto,
   ) {
-    const result = await this.updateOwnerEmailUseCase.execute(id, dto);
-    this.logger.log(`updateOwnerEmail userId=${id}`);
+    const result = await this.updateOwnerUseCase.execute(id, dto);
+    this.logger.log(`updateOwner userId=${id}`);
     return result;
   }
 

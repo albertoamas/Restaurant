@@ -128,10 +128,24 @@ export function AdminPage() {
       const isActive = changes.isActive;
       setBilling((prev) => prev?.map((b) => (b.tenantId === id ? { ...b, isActive } : b)) ?? null);
     }
+    // El WhatsApp del dueño es el de Cobros.
+    if (changes.billing) {
+      const { whatsapp } = changes.billing;
+      setBilling((prev) => prev?.map((b) => (b.tenantId === id ? { ...b, whatsapp } : b)) ?? null);
+    }
   };
 
-  const updateBillingRow = (row: TenantBillingDto) =>
+  const updateBillingRow = (row: TenantBillingDto) => {
     setBilling((prev) => prev?.map((b) => (b.tenantId === row.tenantId ? row : b)) ?? null);
+    const billing = row.status === 'SIN_CONFIGURAR' ? null : { whatsapp: row.whatsapp };
+    setTenants((prev) => prev.map((t) => (t.id === row.tenantId ? { ...t, billing } : t)));
+  };
+
+  const removeTenant = (id: string) => {
+    setSelectedId(null);
+    setTenants((prev) => prev.filter((t) => t.id !== id));
+    setBilling(null);
+  };
 
   const updatePlan = (updated: PlanDto) =>
     setPlans((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
@@ -296,6 +310,7 @@ export function AdminPage() {
           onClose={() => setSelectedId(null)}
           onChange={updateTenant}
           onToggleActive={() => setToggling(selected)}
+          onDeleted={() => removeTenant(selected.id)}
         />
       )}
 

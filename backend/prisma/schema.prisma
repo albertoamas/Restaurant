@@ -135,6 +135,19 @@ model TenantPayment {
   @@map("tenant_payments")
 }
 
+// Mensualidades de un negocio eliminado: queda el ingreso, sin datos del dueño. Sin tenant_id a propósito.
+model DeletedTenantPayment {
+  id          String   @id @default(uuid())
+  tenantName  String   @map("tenant_name")
+  periodYear  Int      @map("period_year")
+  periodMonth Int      @map("period_month")
+  amountBs    Decimal  @map("amount_bs") @db.Decimal(10, 2)
+  paidAt      DateTime @map("paid_at") @db.Timestamptz(3)
+  deletedAt   DateTime @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("deleted_tenant_payments")
+}
+
 // Mensaje de cobro que el admin abrió en WhatsApp (o copió). Es lo que la ficha muestra como
 // "enviado": el sistema no sabe si de verdad se mandó, solo que se abrió para mandarlo.
 model TenantBillingMessage {
@@ -266,6 +279,7 @@ model Order {
   @@index([tenantId, branchId, createdAt], map: "orders_tenant_branch_created_idx")
   @@index([tenantId, status])
   @@index([tenantId, customerId])
+  @@index([customerId])
   @@map("orders")
 }
 
@@ -579,6 +593,8 @@ model RaffleTicket {
   @@index([tenantId, raffleId])
   @@index([tenantId, customerId])
   @@index([tenantId, orderId])
+  @@index([orderId])
+  @@index([customerId])
   @@map("raffle_tickets")
 }
 
@@ -624,6 +640,8 @@ model RaffleOrderSpending {
 
   @@unique([raffleId, orderId])
   @@index([tenantId, orderId])
+  @@index([orderId])
+  @@index([customerId])
   @@map("raffle_order_spending")
 }
 

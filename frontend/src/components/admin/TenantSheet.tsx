@@ -16,8 +16,11 @@ import { handleApiError } from '../../utils/api-error';
 import { formatBoliviaDayMonth } from '../../utils/date';
 import { Notice } from '../ui/Notice';
 import { Avatar } from '../ui/Avatar';
-import { NewEmailModal } from '../ui/NewEmailModal';
-import { NewPasswordModal } from '../ui/NewPasswordModal';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { TenantDataTab } from './TenantDataTab';
+import { TenantOwnerTab } from './TenantOwnerTab';
+
+type Tab = 'business' | 'owner' | 'data';
 
 function Usage({ label, used, max, format = limitLabel }: { label: string; used: number; max: number; format?: (n: number) => string }) {
   const over = !isUnlimited(max) && used >= max;
@@ -58,20 +61,20 @@ function moduleChanges(from: PlanDto, to: PlanDto) {
  * Ficha de un negocio: uso del plan, chequeo de alta, plan (con confirmación), módulos con su
  * origen (del plan o excepción) y la cuenta del dueño. Suspender lo confirma la página.
  */
-export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }: {
+export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive, onDeleted }: {
   tenant: TenantRow;
   plans: PlanDto[];
   onClose: () => void;
   onChange: (id: string, changes: Partial<TenantRow>) => void;
   onToggleActive: () => void;
+  onDeleted: () => void;
 }) {
   const [health, setHealth]     = useState<TenantHealth | null>(null);
   const [pendingPlan, setPendingPlan] = useState<PlanDto | null>(null);
   const [savingPlan, setSavingPlan]   = useState(false);
   const [excess, setExcess]     = useState<PlanExcess[]>([]);
   const [savingModule, setSavingModule] = useState<keyof TenantModules | null>(null);
-  const [emailOpen, setEmailOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>('business');
 
   const plan = plans.find((p) => p.id === tenant.plan);
   const base = plan ? planModules(plan) : null;
@@ -124,29 +127,6 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
     }
   };
 
-  const changeEmail = async (next: string) => {
-    if (!tenant.owner) return;
-    try {
-      const { email } = await adminApi.updateOwnerEmail(tenant.owner.id, next);
-      onChange(tenant.id, { owner: { ...tenant.owner, email } });
-      toast.success(`${tenant.owner.name} ahora entra con ${email}`);
-      setEmailOpen(false);
-    } catch (err) {
-      handleApiError(err, 'No se pudo cambiar el correo');
-    }
-  };
-
-  const resetPassword = async (password: string) => {
-    if (!tenant.owner) return;
-    try {
-      await adminApi.resetUserPassword(tenant.owner.id, password);
-      toast.success(`Contraseña de ${tenant.owner.name} cambiada`);
-      setPasswordOpen(false);
-    } catch (err) {
-      handleApiError(err, 'No se pudo cambiar la contraseña');
-    }
-  };
-
   const changes = plan && pendingPlan ? moduleChanges(plan, pendingPlan) : { lost: [], gained: [] };
   const downgrade = !!(plan && pendingPlan && pendingPlan.priceBs < plan.priceBs);
   // Lo que quedaría por encima, con los números del negocio (el servidor lo confirma al cambiar).
@@ -175,137 +155,137 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
               <PlanBadge plan={tenant.plan} />
               {tenant.isActive ? <Badge variant="success" dot>Activo</Badge> : <Badge variant="error" dot>Suspendido</Badge>}
             </div>
-            <p className="truncate text-body text-soft">
-              {tenant.owner ? `${tenant.owner.name}, ${tenant.owner.email}` : 'Sin dueño registrado'}
-            </p>
             <p className="text-caption text-muted">Alta el {formatBoliviaDayMonth(tenant.createdAt)}. Identificador: {tenant.slug}</p>
           </div>
         </div>
 
-        {plan && (
-          <SheetSection title="Uso del plan">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Usage label="Sucursales" used={tenant.branchCount} max={plan.maxBranches} />
-              <Usage label="Cajeros" used={tenant.cashierCount} max={plan.maxCashiers} />
-              <Usage label="Productos" used={tenant.productCount} max={plan.maxProducts} />
-              <Usage label="Fotos" used={tenant.storageUsedMb} max={plan.maxStorageMb} format={storageLabel} />
-            </div>
-            <p className="mt-2 text-caption text-muted">
-              Reportes: {isUnlimited(plan.reportHistoryDays) ? 'historial completo' : `últimos ${plan.reportHistoryDays} días`}.
-            </p>
-          </SheetSection>
+        <SegmentedControl
+          label="Datos de la ficha"
+          fullWidth
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'business', label: 'Negocio' },
+            { value: 'owner', label: 'Dueño' },
+            { value: 'data', label: 'Datos' },
+          ]}
+        />
+
+        {tab === 'owner' && <TenantOwnerTab tenant={tenant} onChange={(changes) => onChange(tenant.id, changes)} />}
+        {tab === 'data' && <TenantDataTab tenant={tenant} onDeleted={onDeleted} />}
+
+        {tab === 'business' && (
+          <>
+            {plan && (
+              <SheetSection title="Uso del plan">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <Usage label="Sucursales" used={tenant.branchCount} max={plan.maxBranches} />
+                  <Usage label="Cajeros" used={tenant.cashierCount} max={plan.maxCashiers} />
+                  <Usage label="Productos" used={tenant.productCount} max={plan.maxProducts} />
+                  <Usage label="Fotos" used={tenant.storageUsedMb} max={plan.maxStorageMb} format={storageLabel} />
+                </div>
+                <p className="mt-2 text-caption text-muted">
+                  Reportes: {isUnlimited(plan.reportHistoryDays) ? 'historial completo' : `últimos ${plan.reportHistoryDays} días`}.
+                </p>
+              </SheetSection>
+            )}
+
+            <SheetSection title="Chequeo de alta">
+              {!health ? (
+                <Skeleton variant="rect" h="96px" />
+              ) : (
+                <div className="rounded-card border border-line px-4 py-3">
+                  <p className={`mb-2 text-label font-semibold ${health.ok ? 'text-success-text' : 'text-warning-text'}`}>
+                    {health.ok ? 'Listo para operar' : 'Falta algo para que opere'}
+                  </p>
+                  <ul className="space-y-1.5">
+                    <Check ok={health.isActive} text={health.isActive ? 'Cuenta activa' : 'Cuenta suspendida: nadie puede iniciar sesión'} />
+                    <Check ok={health.hasActiveOwner} text={health.hasActiveOwner ? 'Dueño activo' : 'No tiene un dueño activo'} />
+                    <Check ok={health.hasBranch} text={health.hasBranch ? 'Tiene sucursal' : 'No tiene sucursales'} />
+                    <Check ok={health.hasProducts} text={health.hasProducts ? 'Tiene productos cargados' : 'Todavía no cargó productos'} />
+                    <Check
+                      ok={health.withinBranchLimit && health.withinCashierLimit && health.withinProductLimit}
+                      text={health.withinBranchLimit && health.withinCashierLimit && health.withinProductLimit ? 'Dentro de los límites del plan' : 'Por encima de algún límite del plan'}
+                    />
+                  </ul>
+                </div>
+              )}
+            </SheetSection>
+
+            <SheetSection title="Plan">
+              <div role="radiogroup" aria-label="Plan del negocio" className="grid gap-2 sm:grid-cols-3">
+                {ordered.map((p) => {
+                  const current = p.id === tenant.plan;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={current}
+                      disabled={current}
+                      onClick={() => setPendingPlan(p)}
+                      className={`rounded-card border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 ${
+                        current ? 'border-primary-600 bg-primary-500/8 ring-1 ring-primary-600' : 'border-line bg-surface-card hover:border-line-strong'
+                      }`}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-body font-semibold text-main">{p.displayName}</span>
+                        {current && <span className="text-caption font-semibold text-primary-700 dark:text-primary-400">Actual</span>}
+                      </span>
+                      <span className="mt-0.5 block text-label text-soft tabular-nums">Bs {p.priceBs} al mes</span>
+                      <span className="block text-caption text-muted">
+                        {limitLabel(p.maxBranches)} suc., {limitLabel(p.maxCashiers)} cajeros
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {excess.length > 0 && (
+                <Notice className="mt-3">
+                  <p className="font-semibold">Quedó por encima de su plan nuevo</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {excess.map((e) => <li key={e.resource}>Tiene {e.current} {e.resource} y el plan permite {e.max}.</li>)}
+                  </ul>
+                  <p className="mt-1">No se desactivó nada: conserva sus datos y no podrá crear más hasta volver al límite.</p>
+                </Notice>
+              )}
+            </SheetSection>
+
+            <SheetSection title="Módulos">
+              <ul className="overflow-hidden rounded-card border border-line divide-y divide-line">
+                {MODULE_DEFS.map((m) => {
+                  const on = tenant.modules[m.key];
+                  const exception = base ? base[m.key] !== on : false;
+                  return (
+                    <li key={m.key} className="flex items-center gap-3 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2 text-body font-semibold text-main">
+                          {m.label}
+                          {exception && <Badge variant="warning">Excepción</Badge>}
+                        </p>
+                        <p className="text-label text-soft">
+                          {m.description}. {exception ? (on ? 'Su plan no lo incluye: lo diste a mano.' : 'Su plan lo incluye: lo apagaste a mano.') : 'Según su plan.'}
+                        </p>
+                      </div>
+                      <Toggle checked={on} onChange={() => toggleModule(m.key)} disabled={savingModule !== null} label={m.label} />
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-2 text-caption text-muted">Volver al valor del plan borra la excepción.</p>
+            </SheetSection>
+
+            <SheetSection title="Cuenta">
+              <ActionList>
+                {tenant.isActive ? (
+                  <ActionRow icon="ban" title="Suspender negocio" description="Nadie del negocio podrá iniciar sesión. Sus datos se conservan." onClick={onToggleActive} danger />
+                ) : (
+                  <ActionRow icon="check" title="Reactivar negocio" description="El dueño y sus cajeros vuelven a poder iniciar sesión." onClick={onToggleActive} />
+                )}
+              </ActionList>
+            </SheetSection>
+          </>
         )}
-
-        <SheetSection title="Chequeo de alta">
-          {!health ? (
-            <Skeleton variant="rect" h="96px" />
-          ) : (
-            <div className="rounded-card border border-line px-4 py-3">
-              <p className={`mb-2 text-label font-semibold ${health.ok ? 'text-success-text' : 'text-warning-text'}`}>
-                {health.ok ? 'Listo para operar' : 'Falta algo para que opere'}
-              </p>
-              <ul className="space-y-1.5">
-                <Check ok={health.isActive} text={health.isActive ? 'Cuenta activa' : 'Cuenta suspendida: nadie puede iniciar sesión'} />
-                <Check ok={health.hasActiveOwner} text={health.hasActiveOwner ? 'Dueño activo' : 'No tiene un dueño activo'} />
-                <Check ok={health.hasBranch} text={health.hasBranch ? 'Tiene sucursal' : 'No tiene sucursales'} />
-                <Check ok={health.hasProducts} text={health.hasProducts ? 'Tiene productos cargados' : 'Todavía no cargó productos'} />
-                <Check
-                  ok={health.withinBranchLimit && health.withinCashierLimit && health.withinProductLimit}
-                  text={health.withinBranchLimit && health.withinCashierLimit && health.withinProductLimit ? 'Dentro de los límites del plan' : 'Por encima de algún límite del plan'}
-                />
-              </ul>
-            </div>
-          )}
-        </SheetSection>
-
-        <SheetSection title="Plan">
-          <div role="radiogroup" aria-label="Plan del negocio" className="grid gap-2 sm:grid-cols-3">
-            {ordered.map((p) => {
-              const current = p.id === tenant.plan;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={current}
-                  disabled={current}
-                  onClick={() => setPendingPlan(p)}
-                  className={`rounded-card border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/60 ${
-                    current ? 'border-primary-600 bg-primary-500/8 ring-1 ring-primary-600' : 'border-line bg-surface-card hover:border-line-strong'
-                  }`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-body font-semibold text-main">{p.displayName}</span>
-                    {current && <span className="text-caption font-semibold text-primary-700 dark:text-primary-400">Actual</span>}
-                  </span>
-                  <span className="mt-0.5 block text-label text-soft tabular-nums">Bs {p.priceBs} al mes</span>
-                  <span className="block text-caption text-muted">
-                    {limitLabel(p.maxBranches)} suc., {limitLabel(p.maxCashiers)} cajeros
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {excess.length > 0 && (
-            <Notice className="mt-3">
-              <p className="font-semibold">Quedó por encima de su plan nuevo</p>
-              <ul className="mt-1 space-y-0.5">
-                {excess.map((e) => <li key={e.resource}>Tiene {e.current} {e.resource} y el plan permite {e.max}.</li>)}
-              </ul>
-              <p className="mt-1">No se desactivó nada: conserva sus datos y no podrá crear más hasta volver al límite.</p>
-            </Notice>
-          )}
-        </SheetSection>
-
-        <SheetSection title="Módulos">
-          <ul className="overflow-hidden rounded-card border border-line divide-y divide-line">
-            {MODULE_DEFS.map((m) => {
-              const on = tenant.modules[m.key];
-              const exception = base ? base[m.key] !== on : false;
-              return (
-                <li key={m.key} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 text-body font-semibold text-main">
-                      {m.label}
-                      {exception && <Badge variant="warning">Excepción</Badge>}
-                    </p>
-                    <p className="text-label text-soft">
-                      {m.description}. {exception ? (on ? 'Su plan no lo incluye: lo diste a mano.' : 'Su plan lo incluye: lo apagaste a mano.') : 'Según su plan.'}
-                    </p>
-                  </div>
-                  <Toggle checked={on} onChange={() => toggleModule(m.key)} disabled={savingModule !== null} label={m.label} />
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-2 text-caption text-muted">Volver al valor del plan borra la excepción.</p>
-        </SheetSection>
-
-        <SheetSection title="Cuenta">
-          <ActionList>
-            {tenant.owner && (
-              <ActionRow
-                icon="edit"
-                title="Cambiar el correo del dueño"
-                description="Con el que inicia sesión. Su contraseña sigue igual."
-                onClick={() => setEmailOpen(true)}
-              />
-            )}
-            {tenant.owner && (
-              <ActionRow
-                icon="lock"
-                title="Cambiar la contraseña del dueño"
-                description={`Para ${tenant.owner.name}, si la olvidó. La anterior deja de funcionar.`}
-                onClick={() => setPasswordOpen(true)}
-              />
-            )}
-            {tenant.isActive ? (
-              <ActionRow icon="ban" title="Suspender negocio" description="Nadie del negocio podrá iniciar sesión. Sus datos se conservan." onClick={onToggleActive} danger />
-            ) : (
-              <ActionRow icon="check" title="Reactivar negocio" description="El dueño y sus cajeros vuelven a poder iniciar sesión." onClick={onToggleActive} />
-            )}
-          </ActionList>
-        </SheetSection>
       </div>
 
       <ConfirmModal
@@ -320,12 +300,6 @@ export function TenantSheet({ tenant, plans, onClose, onChange, onToggleActive }
         cancelLabel="Volver"
       />
 
-      {emailOpen && tenant.owner && (
-        <NewEmailModal title={`Nuevo correo para ${tenant.owner.name}`} current={tenant.owner.email} onClose={() => setEmailOpen(false)} onSubmit={changeEmail} />
-      )}
-      {passwordOpen && tenant.owner && (
-        <NewPasswordModal name={tenant.owner.name} onClose={() => setPasswordOpen(false)} onSubmit={resetPassword} />
-      )}
     </Modal>
   );
 }
