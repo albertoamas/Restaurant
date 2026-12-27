@@ -1,8 +1,9 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { UserRole } from '@pos/shared';
 import { UserRepositoryPort } from '../../domain/ports/user-repository.port';
 import { User } from '../../domain/entities/user.entity';
+import { assertEmailFree } from '../services/email';
 import { CreateCashierDto } from '../dto/create-cashier.dto';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
 import { PlanLimitService } from '../../../plans/application/plan-limit.service';
@@ -33,8 +34,7 @@ export class CreateCashierUseCase {
       this.planLimitService.assertWithinLimit('cajeros', plan, count);
     }
 
-    const existing = await this.userRepository.findByEmail(tenantId, dto.email);
-    if (existing) throw new ConflictException('Email ya está en uso en este negocio');
+    await assertEmailFree(this.userRepository, dto.email);
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const user = User.create({

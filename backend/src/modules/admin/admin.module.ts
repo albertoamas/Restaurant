@@ -14,6 +14,7 @@ import { UpdateTenantModulesUseCase } from './application/use-cases/update-tenan
 import { ListPlansUseCase } from './application/use-cases/list-plans.use-case';
 import { UpdatePlanLimitsUseCase } from './application/use-cases/update-plan-limits.use-case';
 import { ResetUserPasswordAdminUseCase } from './application/use-cases/reset-user-password-admin.use-case';
+import { UpdateOwnerEmailUseCase } from './application/use-cases/update-owner-email.use-case';
 import { GetTenantHealthUseCase } from './application/use-cases/get-tenant-health.use-case';
 import { ListBillingUseCase } from './application/use-cases/list-billing.use-case';
 import { UpdateTenantBillingUseCase } from './application/use-cases/update-tenant-billing.use-case';
@@ -36,6 +37,7 @@ import { BillingRepository } from './infrastructure/persistence/billing.reposito
     ListPlansUseCase,
     UpdatePlanLimitsUseCase,
     ResetUserPasswordAdminUseCase,
+    UpdateOwnerEmailUseCase,
     GetTenantHealthUseCase,
     { provide: BILLING_REPOSITORY_PORT, useClass: BillingRepository },
     ListBillingUseCase,

@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { NormalizeEmail } from '../services/email';
 
 export class CreateCashierDto {
   @IsString()
@@ -8,6 +9,7 @@ export class CreateCashierDto {
   @Transform(({ value }) => value?.trim())
   name: string;
 
+  @NormalizeEmail()
   @IsEmail()
   @MaxLength(255)
   email: string;

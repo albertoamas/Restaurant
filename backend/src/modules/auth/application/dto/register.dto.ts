@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { NormalizeEmail } from '../services/email';
 
 export class RegisterDto {
   @IsString()
@@ -14,6 +15,7 @@ export class RegisterDto {
   @Transform(({ value }) => value?.trim())
   ownerName: string;
 
+  @NormalizeEmail()
   @IsEmail()
   @MaxLength(255)
   email: string;

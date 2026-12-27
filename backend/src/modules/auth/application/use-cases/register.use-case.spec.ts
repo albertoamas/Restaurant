@@ -66,7 +66,7 @@ describe('RegisterUseCase', () => {
     planRepo.findById.mockResolvedValue(
       basicoPlan(),
     );
-    userRepo.findByEmailGlobal.mockResolvedValue(null);
+    userRepo.findAllByEmail.mockResolvedValue([]);
     tenantRepo.findBySlug.mockResolvedValue(null); // slug libre por defecto
     tenantRepo.createTenantWithOwner.mockResolvedValue({} as Tenant);
   });
@@ -80,7 +80,7 @@ describe('RegisterUseCase', () => {
   });
 
   it('lanza ConflictException si el email ya está en uso', async () => {
-    userRepo.findByEmailGlobal.mockResolvedValue({} as User);
+    userRepo.findAllByEmail.mockResolvedValue([{} as User]);
     await expect(useCase.execute(DTO)).rejects.toThrow(ConflictException);
     expect(tenantRepo.createTenantWithOwner).not.toHaveBeenCalled();
   });

@@ -223,6 +223,10 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
   from that. `tenant_billing_messages` logs a message when the admin opens it in WhatsApp or
   copies it (not proof it was sent). The suspension message charges only overdue months.
 - **auth** — `PATCH /auth/me/password` (Mi cuenta) needs only the JWT and the current password; throttled to 5/min.
+  `PATCH /auth/me/email` is the same but owner only; the admin changes an owner's email with
+  `PATCH /admin/users/:id/email`, and the owner changes a cashier's in Equipo. Login looks an email up
+  across all tenants, so it is unique in the whole system, ignoring case: every write goes through
+  `NormalizeEmail` + `assertEmailFree` (`auth/application/services/email.ts`).
   Token lifetime is decided in one place, `signSessionToken()` (`auth/application/services/session-token.ts`).
   The login screen links to `/admin`: the installed PWA has no address bar.
 - **catalog** — pagination via `X-Total-Count` header. Products and orders return at most 200 rows

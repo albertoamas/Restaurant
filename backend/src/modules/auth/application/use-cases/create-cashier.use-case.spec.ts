@@ -77,7 +77,7 @@ describe('CreateCashierUseCase', () => {
     planLimitService.getPlan.mockResolvedValue(makePlan());
     userRepo.countCashiersByTenant.mockResolvedValue(0);
     planLimitService.assertWithinLimit.mockReturnValue(undefined);
-    userRepo.findByEmail.mockResolvedValue(null);
+    userRepo.findAllByEmail.mockResolvedValue([]);
     userRepo.save.mockResolvedValue(makeSavedUser());
   });
 
@@ -125,8 +125,8 @@ describe('CreateCashierUseCase', () => {
     expect(userRepo.save).not.toHaveBeenCalled();
   });
 
-  it('lanza ConflictException si el email ya está en uso en el tenant', async () => {
-    userRepo.findByEmail.mockResolvedValue(makeSavedUser());
+  it('lanza ConflictException si el email ya está en uso en cualquier negocio', async () => {
+    userRepo.findAllByEmail.mockResolvedValue([makeSavedUser()]);
 
     await expect(
       useCase.execute(TENANT_ID, { email: 'cajero@demo.com', password: 'pass123', name: 'Cajero' }),

@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { NormalizeEmail } from '../services/email';
 
 export class UpdateCashierDto {
   @IsOptional()
@@ -10,6 +11,7 @@ export class UpdateCashierDto {
   name?: string;
 
   @IsOptional()
+  @NormalizeEmail()
   @IsEmail()
   @MaxLength(255)
   email?: string;

@@ -29,6 +29,8 @@ import { GetTenantHealthUseCase } from '../../application/use-cases/get-tenant-h
 import { UpdatePlanDto } from '../../application/dto/update-plan.dto';
 import { UpdateModulesDto } from '../../application/dto/update-modules.dto';
 import { UpdatePlanLimitsDto } from '../../application/dto/update-plan-limits.dto';
+import { UpdateOwnerEmailDto } from '../../application/dto/update-owner-email.dto';
+import { UpdateOwnerEmailUseCase } from '../../application/use-cases/update-owner-email.use-case';
 import { ResetUserPasswordDto } from '../../application/dto/reset-user-password.dto';
 import {
   LogBillingMessageDto, RegisterTenantPaymentDto, UpdateTenantBillingDto,
@@ -56,6 +58,7 @@ export class AdminController {
     private readonly updatePlanLimitsUseCase: UpdatePlanLimitsUseCase,
     private readonly registerUseCase: RegisterUseCase,
     private readonly resetUserPasswordAdminUseCase: ResetUserPasswordAdminUseCase,
+    private readonly updateOwnerEmailUseCase: UpdateOwnerEmailUseCase,
     private readonly getTenantHealthUseCase: GetTenantHealthUseCase,
     private readonly listBillingUseCase: ListBillingUseCase,
     private readonly updateTenantBillingUseCase: UpdateTenantBillingUseCase,
@@ -186,6 +189,16 @@ export class AdminController {
     @Body() dto: ResetUserPasswordDto,
   ) {
     return this.resetUserPasswordAdminUseCase.execute(id, dto);
+  }
+
+  @Patch('users/:id/email')
+  async updateOwnerEmail(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateOwnerEmailDto,
+  ) {
+    const result = await this.updateOwnerEmailUseCase.execute(id, dto);
+    this.logger.log(`updateOwnerEmail userId=${id}`);
+    return result;
   }
 
   // ── Plans ──────────────────────────────────────────────────

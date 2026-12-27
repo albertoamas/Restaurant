@@ -162,6 +162,9 @@ export const adminApi = {
   updatePlan: (id: SaasPlan, updates: Partial<Omit<PlanDto, 'id'>>) =>
     guard(client.patch<PlanDto>(`/api/v1/admin/plans/${id}`, updates, { headers: adminHeaders() }).then((r) => r.data)),
 
+  updateOwnerEmail: (userId: string, email: string) =>
+    guard(client.patch<{ email: string }>(`/api/v1/admin/users/${userId}/email`, { email }, { headers: adminHeaders() }).then((r) => r.data)),
+
   resetUserPassword: (userId: string, newPassword: string) =>
     guard(client.patch(`/api/v1/admin/users/${userId}/password`, { newPassword }, { headers: adminHeaders() })),
 };
