@@ -1,4 +1,6 @@
 import { useAuth } from '../../context/auth.context';
+import { BranchSwitcher } from './BranchSwitcher';
+import { useBranches } from '../../hooks/useBranches';
 import { ConnectionStatus } from './ConnectionStatus';
 import { BrandMark } from '../ui/BrandMark';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -26,12 +28,15 @@ export function Header() {
     // la barra de estado de la app instalada se veía empañada.
     <header
       data-print-hide
-      className="h-14 bg-surface-page border-b border-line px-4 sm:px-5 flex items-center justify-between gap-3 shrink-0 relative z-10"
+      className="h-14 bg-surface-page border-b border-line px-4 sm:px-5 flex items-center justify-between gap-3 shrink-0 relative z-30"
     >
       <div className="flex items-center gap-2 min-w-0">
         <div className="lg:hidden flex items-center gap-2 min-w-0">
           <BrandMark size={28} className="md:hidden" />
-          <span className="text-body font-semibold text-main font-heading truncate">{user?.tenantName || 'Mi negocio'}</span>
+          <div className="min-w-0">
+            <p className="text-body font-semibold leading-tight text-main font-heading truncate">{user?.tenantName || 'Mi negocio'}</p>
+            {user?.role === 'OWNER' ? <BranchSwitcher variant="line" /> : <CashierBranchLine branchId={user?.branchId} />}
+          </div>
         </div>
         <span className="hidden lg:block text-label text-soft">{formatDate()}</span>
       </div>
@@ -42,4 +47,11 @@ export function Header() {
       </div>
     </header>
   );
+}
+
+/** La sucursal del cajero, sin poder cambiarla. Con una sola en el negocio, el nombre sobra. */
+function CashierBranchLine({ branchId }: { branchId?: string | null }) {
+  const { branches } = useBranches();
+  const name = branches.length > 1 ? branches.find((b) => b.id === branchId)?.name : undefined;
+  return name ? <p className="truncate text-label leading-tight text-soft">{name}</p> : null;
 }

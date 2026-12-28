@@ -22,7 +22,8 @@ import { printKitchenTicket } from '../utils/print';
 import { useSettingsStore } from '../store/settings.store';
 import { useActiveProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
-import { Notice } from '../components/ui/Notice';
+import { SellingBranch } from '../components/pos/SellingBranch';
+import { useBranches } from '../hooks/useBranches';
 import { bs } from '../utils/money';
 import { queryKeys } from '../lib/query-keys';
 
@@ -42,6 +43,11 @@ export function PosPage() {
   // Unidades por producto, para mostrarlas en su tarjeta del catálogo.
   const quantities = Object.fromEntries(items.map((i) => [i.productId, i.quantity]));
   const { currentBranchId, user } = useAuth();
+  // El dueño sin sucursal elegida: se le pregunta al entrar y cada vez que intenta vender.
+  const needsBranch = user?.role === 'OWNER' && !currentBranchId;
+  const [askBranch, setAskBranch] = useState(true);
+  const { branches } = useBranches();
+  const sellingAt = branches.length > 1 ? branches.find((b) => b.id === currentBranchId)?.name : null;
   const { autoPrintKitchen: autoPrintSetting, cashEnabled, showProductImages, orderFlow } = useSettingsStore();
   // Al momento no hay cocina: la comanda no se imprime aunque el equipo lo tenga activado.
   const autoPrintKitchen = autoPrintSetting && orderFlow !== OrderFlow.COUNTER;
@@ -61,14 +67,12 @@ export function PosPage() {
   });
 
   const handleProductSelect = (product: { id: string; name: string; price: number }) => {
+    if (needsBranch) { setAskBranch(true); return; }
     addItem({ id: product.id, name: product.name, price: product.price });
   };
 
   const handleCharge = () => {
-    if (!currentBranchId) {
-      toast.error('Selecciona una sucursal antes de crear un pedido');
-      return;
-    }
+    if (needsBranch) { setShowCart(false); setAskBranch(true); return; }
     setShowCart(false);
     setShowPayment(true);
   };
@@ -110,11 +114,7 @@ export function PosPage() {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Barra: buscador y categorías. Sin título ni tarjeta: el espacio es para productos. */}
         <div className="sticky top-0 z-20 bg-surface-page lg:static shrink-0 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 space-y-3 border-b border-line">
-          {user?.role === 'OWNER' && !currentBranchId && (
-            <Notice role="alert">
-              Estás viendo <strong>todas las sucursales</strong>. Elige una en <span className="lg:hidden">Más</span><span className="hidden lg:inline">el menú</span> para poder cobrar.
-            </Notice>
-          )}
+          <SellingBranch asking={askBranch} onAsk={() => setAskBranch(true)} onClose={() => setAskBranch(false)} />
           <Input
             aria-label="Buscar producto"
             placeholder="Buscar producto"
@@ -193,6 +193,7 @@ export function PosPage() {
         total={getTotal()}
         onConfirm={handleConfirmPayment}
         allowCortesia={user?.role === 'OWNER'}
+        branchName={sellingAt}
         onDeferPayment={async (customer, orderType) => {
           try {
             const order = await ordersApi.create({

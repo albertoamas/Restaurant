@@ -60,6 +60,9 @@ interface AuthContextType {
  */
 export const BRANCH_PINNED_KEY = 'pos_branch_pinned';
 
+/** Última sucursal elegida por cada dueño en este equipo: sobrevive a cerrar sesión. */
+const lastBranchKey = (userId: string) => `pos_branch_last:${userId}`;
+
 /** Reintento de la validación de sesión cuando falla la red o el servidor (no el token). */
 const SESSION_RETRY_MS = 5_000;
 
@@ -198,6 +201,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string, remember: boolean) => {
     const res = await authApi.login({ email, password, remember });
+    const last = localStorage.getItem(lastBranchKey(res.user.id));
+    if (last && !localStorage.getItem('pos_branch')) {
+      localStorage.setItem('pos_branch', last);
+      localStorage.setItem(BRANCH_PINNED_KEY, '1');
+    }
     setToken(res.accessToken, remember);
     setTokenState(res.accessToken);
     applyUser(res.user as AuthUser);
@@ -220,13 +228,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     clearToken();
+    const chosen = localStorage.getItem(BRANCH_PINNED_KEY) === '1' ? localStorage.getItem('pos_branch') : null;
+    if (userId && chosen) localStorage.setItem(lastBranchKey(userId), chosen);
     localStorage.removeItem('pos_branch');
     localStorage.removeItem(BRANCH_PINNED_KEY);
     setTokenState(null);
     setUser(null);
     setCurrentBranchId(null);
     navigate('/login');
-  }, [navigate]);
+  }, [navigate, userId]);
 
   return (
     <AuthContext.Provider value={{

@@ -108,6 +108,9 @@ circular.
 
 En el frontend, `currentBranchId === null` es la **vista consolidada**: solo válida en pantallas de
 lectura (reportes, pedidos, gastos, clientes). POS, caja y cocina exigen una sucursal concreta.
+Vender la pregunta al entrar (`SellingBranch`); Caja y Cocina, en la pantalla (`PickBranch`).
+`useBranchSelector` solo suelta la elegida si la lista **cargó** y ya no está (nunca por un error de
+red), y pide confirmar si hay un pedido a medias, porque cambiar de sucursal vacía el carrito.
 
 ### Authorization (`common/guards/`)
 
@@ -271,6 +274,7 @@ plan: `docs/migracion-marca.md` (local).
   (on load, hourly, and on returning to the foreground), so a remembered session only ends after
   30 days unused. A 401 clears it and redirects to `/login`. Selected branch in
   `localStorage['pos_branch']`; an OWNER starts with `null` (auto-selected if there is one branch).
+  Logging out keeps each owner's last one in `pos_branch_last:<userId>`, restored on login.
 - Server-controlled flags (`kitchenEnabled`, module flags, `orderNumberResetPeriod`, `orderFlow`) are **not**
   persisted in `settings.store` — `applyModules()` in `auth.context.tsx` sets them on every login/me.
 - Every `catch` uses `handleApiError()` (`utils/api-error.ts`).
