@@ -57,9 +57,12 @@ export function AppLayout() {
 
   useEffect(() => {
     if (!currentBranchId) return;
+    // Al cambiar rápido de sucursal, la respuesta de la anterior puede llegar después.
+    let stale = false;
     cashSessionApi.getCurrent(currentBranchId)
-      .then((s) => setCashSession(s))
-      .catch(() => setCashSession(null));
+      .then((s) => { if (!stale) setCashSession(s); })
+      .catch(() => { if (!stale) setCashSession(null); });
+    return () => { stale = true; };
   }, [currentBranchId, setCashSession]);
 
   // Only update the global store when the event belongs to the currently selected branch
@@ -140,6 +143,7 @@ export function AppLayout() {
         }`}
       >
         <NavBrand
+          onNavigate={closeDrawer}
           trailing={
             <button
               onClick={closeDrawer}

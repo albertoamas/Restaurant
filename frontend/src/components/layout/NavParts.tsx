@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useAuth } from '../../context/auth.context';
 import { useBranchSelector } from '../../hooks/useBranchSelector';
-import { BranchBox, BranchSelector } from './BranchSelector';
+import { BranchBox } from './BranchSelector';
+import { BranchSwitcher } from './BranchSwitcher';
 import { useBranches } from '../../hooks/useBranches';
 import { useNavGroups } from './nav';
 import { Icon } from '../ui/Icon';
@@ -18,9 +19,10 @@ import { InstallAppMenuItem } from '../pwa/InstallAppMenuItem';
 
 /* ── Marca del negocio + sucursal ──────────────────────────────────────────── */
 
-export function NavBrand({ collapsed = false, trailing }: { collapsed?: boolean; trailing?: ReactNode }) {
-  const { user, currentBranchId } = useAuth();
-  const branchSelector = useBranchSelector();
+export function NavBrand({ collapsed = false, trailing, onNavigate }: { collapsed?: boolean; trailing?: ReactNode; onNavigate?: () => void }) {
+  const { user } = useAuth();
+  // También con el menú contraído, sin selector a la vista: fija la única sucursal y suelta la desactivada.
+  useBranchSelector();
 
   const logo = <BrandMark size={36} />;
 
@@ -35,19 +37,7 @@ export function NavBrand({ collapsed = false, trailing }: { collapsed?: boolean;
         </p>
         {trailing}
       </div>
-      {user?.role === 'OWNER' && (
-        <div className="relative">
-          <BranchSelector
-            branches={branchSelector.branches}
-            currentBranch={branchSelector.currentBranch}
-            currentBranchId={currentBranchId}
-            isOpen={branchSelector.isOpen}
-            canSelect={branchSelector.canSelect}
-            onToggle={branchSelector.toggle}
-            onSelect={branchSelector.select}
-          />
-        </div>
-      )}
+      {user?.role === 'OWNER' && <BranchSwitcher onDone={onNavigate} />}
       {user?.role === 'CASHIER' && user.branchId && <CashierBranch branchId={user.branchId} />}
     </div>
   );
