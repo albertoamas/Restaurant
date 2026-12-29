@@ -108,6 +108,9 @@ circular.
 
 En el frontend, `currentBranchId === null` es la **vista consolidada**: solo válida en pantallas de
 lectura (reportes, pedidos, gastos, clientes). POS, caja y cocina exigen una sucursal concreta.
+Vender la pregunta al entrar (`SellingBranch`); Caja y Cocina, en la pantalla (`PickBranch`).
+`useBranchSelector` solo suelta la elegida si la lista **cargó** y ya no está (nunca por un error de
+red), y pide confirmar si hay un pedido a medias, porque cambiar de sucursal vacía el carrito.
 
 ### Authorization (`common/guards/`)
 
@@ -236,6 +239,13 @@ the override is silently ignored (`common/throttle-keys.spec.ts` guards it).
   `NormalizeEmail` + `assertEmailFree` (`auth/application/services/email.ts`).
   Token lifetime is decided in one place, `signSessionToken()` (`auth/application/services/session-token.ts`).
   The login screen links to `/admin`: the installed PWA has no address bar.
+- **product options** (flavors, sauces) — `option_groups` + `option_items`, and `product_option_groups`
+  says what is picked when selling that product: `required` = exactly `choose`, repeats allowed; optional = up
+  to `choose` (null = no limit), no repeats. `option_items.extra_price` adds to the line's `unitPrice`, always
+  computed by the server. `OrderItem.options` is a snapshot of the names. The rules live in `orders/application/item-options.ts`, shared by create and add
+  items: `optionIds` must follow those rules; without the field nothing is
+  required (an installed app that has not updated), and a turned-off option is still accepted. A line, in the
+  cart and in the order, is product + options (+ unit price in the order): never merge or key lines by `productId` alone.
 - **catalog** — pagination via `X-Total-Count` header. Products and orders return at most 200 rows
   per request without an error: a screen that needs the whole list uses `fetchAll`
   (`frontend/src/lib/fetch-all.ts`).
@@ -271,6 +281,7 @@ plan: `docs/migracion-marca.md` (local).
   (on load, hourly, and on returning to the foreground), so a remembered session only ends after
   30 days unused. A 401 clears it and redirects to `/login`. Selected branch in
   `localStorage['pos_branch']`; an OWNER starts with `null` (auto-selected if there is one branch).
+  Logging out keeps each owner's last one in `pos_branch_last:<userId>`, restored on login.
 - Server-controlled flags (`kitchenEnabled`, module flags, `orderNumberResetPeriod`, `orderFlow`) are **not**
   persisted in `settings.store` — `applyModules()` in `auth.context.tsx` sets them on every login/me.
 - Every `catch` uses `handleApiError()` (`utils/api-error.ts`).
@@ -326,7 +337,7 @@ shell; `/api`, `/uploads`, `/socket.io` and `/health` always go to the network a
 
 ## Data model
 
-Schema: `backend/prisma/schema.prisma` (27 models). `Plan` is global; everything else hangs off
+Schema: `backend/prisma/schema.prisma` (30 models). `Plan` is global; everything else hangs off
 `Tenant`: users, branches, `BranchOrderSequence`, catalog, orders (+ items, payments), cash
 sessions, expenses (+ items, categories, concepts), customers and raffles (+ prizes, tickets,
 winners, categories, per-customer and per-order spending). Enums are stored as plain strings.

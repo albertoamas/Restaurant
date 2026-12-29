@@ -29,7 +29,7 @@ function makeOrder(overrides: Partial<{
     status:        overrides.status ?? OrderStatus.PENDING,
     paymentMethod: null,
     payments:      overrides.isPaid ? [{ id: 'pay-1', orderId: ORDER_ID, tenantId: TENANT_ID, method: PaymentMethod.QR, amount: 100 }] : [],
-    items:         [{ id: 'item-1', orderId: ORDER_ID, productId: 'prod-1', productName: 'Burger', unitPrice: 100, quantity: 1, subtotal: 100 }],
+    items:         [{ id: 'item-1', orderId: ORDER_ID, productId: 'prod-1', productName: 'Burger', unitPrice: 100, quantity: 1, subtotal: 100, options: [] }],
     subtotal:      overrides.total ?? 100,
     total:         overrides.total ?? 100,
     notes:         null,

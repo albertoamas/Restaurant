@@ -8,6 +8,7 @@ import { OrderStatusBadge } from './OrderStatusBadge';
 import { OrderActionsMenu } from './OrderActionsMenu';
 import { paymentSummary } from './OrderCard';
 import { bs } from '../../utils/money';
+import { optionsText } from '../../utils/product-options';
 import { cancellationSummary } from '../../utils/order';
 
 function formatDateCell(iso: string): { date: string; time: string } {
@@ -20,7 +21,7 @@ function formatDateCell(iso: string): { date: string; time: string } {
 }
 
 function itemsSummary(items: OrderDto['items']): string {
-  const preview = items.slice(0, 2).map((i) => `${i.quantity} ${i.productName}`).join(', ');
+  const preview = items.slice(0, 2).map((i) => `${i.quantity} ${i.productName}${i.options?.length ? ` (${optionsText(i.options)})` : ''}`).join(', ');
   const extra = items.length - 2;
   return extra > 0 ? `${preview} y ${extra} más` : preview;
 }

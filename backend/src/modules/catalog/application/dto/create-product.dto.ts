@@ -1,5 +1,6 @@
-import { Transform } from 'class-transformer';
-import { IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ProductOptionGroupDto } from './product-option-group.dto';
 
 export class CreateProductDto {
   @IsUUID()
@@ -20,4 +21,12 @@ export class CreateProductDto {
   @IsString()
   @MaxLength(2048)
   imageUrl?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ArrayUnique((l: ProductOptionGroupDto) => l?.groupId)
+  @ValidateNested({ each: true })
+  @Type(() => ProductOptionGroupDto)
+  optionGroups?: ProductOptionGroupDto[];
 }

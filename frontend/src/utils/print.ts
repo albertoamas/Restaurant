@@ -1,6 +1,7 @@
 import type { DailyReportDto, OrderDto } from '@pos/shared';
 import { OrderType, PaymentMethod } from '@pos/shared';
 import { bs } from '../utils/money';
+import { optionsText } from './product-options';
 import { formatTicketRanges } from './raffle-utils';
 import { PRINT_FONTS_CSS, printFontsReady } from './print-fonts';
 
@@ -168,7 +169,7 @@ export function printKitchenTicket(order: OrderDto): void {
     .map(i => `
       <div style="margin-bottom:4pt;display:flex;align-items:baseline;gap:5pt;font-size:11pt">
         <span style="min-width:20pt">${i.quantity}x</span>
-        <span style="flex:1">${escapeHtml(i.productName)}</span>
+        <span style="flex:1">${escapeHtml(i.productName)}${i.options?.length ? `<br><b>${escapeHtml(optionsText(i.options))}</b>` : ''}</span>
       </div>`)
     .join('');
 
@@ -215,7 +216,8 @@ export function printReceipt(order: OrderDto, settings: ReceiptSettings): void {
   const items = order.items
     .map(i => `
       <div style="margin-bottom:4pt">
-        <div style="font-size:9pt;font-weight:900">${escapeHtml(i.productName)}</div>
+        <div style="font-size:9pt;font-weight:900">${escapeHtml(i.productName)}</div>${i.options?.length ? `
+        <div style="font-size:9pt">${escapeHtml(optionsText(i.options))}</div>` : ''}
         <div class="row" style="font-size:9pt">
           <span>${i.quantity} x ${bs(Number(i.unitPrice))}</span>
           <span>${bs(Number(i.subtotal))}</span>

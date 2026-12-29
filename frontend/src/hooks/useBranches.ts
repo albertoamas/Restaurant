@@ -5,12 +5,13 @@ import { branchesApi } from '../api/branches.api';
 import { queryKeys } from '../lib/query-keys';
 
 export function useBranches(enabled = true) {
-  const { data: branches = [] as BranchDto[], isPending: loading, refetch } = useQuery({
+  const { data: branches = [] as BranchDto[], isPending: loading, isSuccess: loaded, isError, refetch } = useQuery({
     queryKey: queryKeys.branches,
     queryFn:  () => branchesApi.getAll(),
     enabled,
   });
-  return { branches, loading, reload: refetch };
+  // `loaded` y no `!loading`: si la consulta falla, la lista vacía no quiere decir que no haya sucursales.
+  return { branches, loading, loaded, failed: isError, reload: refetch };
 }
 
 /**

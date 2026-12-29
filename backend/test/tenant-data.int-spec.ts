@@ -67,6 +67,9 @@ describe('Reiniciar y eliminar un negocio', () => {
         items: { create: { name: 'Papa', unitPrice: 10, totalPrice: 10, categoryId: expenseCategory.id, conceptId: concept.id } },
       },
     });
+    await db.optionGroup.create({
+      data: { tenantId, name: 'Sabores', options: { create: { tenantId, name: 'Chocolate' } }, products: { create: { tenantId, productId, choose: 2, required: true } } },
+    });
     const raffle = await db.raffle.create({
       data: {
         tenantId, name: 'Navidad', productId, prizes: { create: { position: 1, prizeDescription: 'Pollo' } },

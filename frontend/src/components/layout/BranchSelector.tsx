@@ -1,64 +1,34 @@
-/**
- * Selector de sucursal del dueño, en el menú lateral y el móvil. El padre lo envuelve en un
- * `relative` para que la lista se posicione debajo. La lógica viene de `useBranchSelector()`.
- */
+/** Piezas del selector de sucursal; las junta `BranchSwitcher`. */
 
 import { Icon } from '../ui/Icon';
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../ui/Menu';
 import type { BranchDto } from '@pos/shared';
 
-/** `currentBranchId === null` significa "ver todas las sucursales juntas". */
+/** Sin sucursal elegida se ven todas juntas. */
 const ALL_BRANCHES_LABEL = 'Todas las sucursales';
 
-interface BranchSelectorProps {
+export const branchLabel = (branches: BranchDto[], current: BranchDto | null) =>
+  current ? current.name : branches.length === 0 ? 'Sin sucursales' : ALL_BRANCHES_LABEL;
+
+export function BranchMenu({ branches, currentBranchId, onSelect, className }: {
   branches: BranchDto[];
-  currentBranch: BranchDto | null;
   currentBranchId: string | null;
-  isOpen: boolean;
-  canSelect: boolean;
-  onToggle: () => void;
   onSelect: (branchId: string | null) => void;
-}
-
-export function BranchSelector({
-  branches,
-  currentBranch,
-  currentBranchId,
-  isOpen,
-  canSelect,
-  onToggle,
-  onSelect,
-}: BranchSelectorProps) {
-  const label = currentBranch
-    ? currentBranch.name
-    : branches.length === 0
-      ? 'Sin sucursales'
-      : ALL_BRANCHES_LABEL;
-
+  className: string;
+}) {
   return (
-    <>
-      <BranchBox
-        caption="Sucursal"
-        name={label}
-        onClick={canSelect ? onToggle : undefined}
-        expanded={canSelect ? isOpen : undefined}
-      />
-
-      {isOpen && canSelect && (
-        <Menu label="Elegir sucursal" className="absolute top-full left-0 right-0 mt-1.5 z-50">
-          <MenuLabel>Ver datos de</MenuLabel>
-          <MenuItem icon="chart" selected={currentBranchId === null} onSelect={() => onSelect(null)}>
-            {ALL_BRANCHES_LABEL}
-          </MenuItem>
-          <MenuSeparator />
-          {branches.map((b) => (
-            <MenuItem key={b.id} icon="map-pin" selected={b.id === currentBranchId} onSelect={() => onSelect(b.id)}>
-              {b.name}
-            </MenuItem>
-          ))}
-        </Menu>
-      )}
-    </>
+    <Menu label="Elegir sucursal" className={className}>
+      <MenuLabel>Ver datos de</MenuLabel>
+      <MenuItem icon="chart" selected={currentBranchId === null} onSelect={() => onSelect(null)}>
+        {ALL_BRANCHES_LABEL}
+      </MenuItem>
+      <MenuSeparator />
+      {branches.map((b) => (
+        <MenuItem key={b.id} icon="map-pin" selected={b.id === currentBranchId} onSelect={() => onSelect(b.id)}>
+          {b.name}
+        </MenuItem>
+      ))}
+    </Menu>
   );
 }
 

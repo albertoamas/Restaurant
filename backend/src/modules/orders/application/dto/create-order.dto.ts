@@ -12,6 +12,7 @@ import {
   MinLength,
   ValidateNested,
   IsArray,
+  ArrayMaxSize,
   ArrayMinSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -25,6 +26,13 @@ export class CreateOrderItemDto {
   @Min(1)
   @Max(999)
   quantity: number;
+
+  /** Lo elegido (sabores), repetido si se repite. Lo valida `optionResolver`. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  optionIds?: string[];
 }
 
 export class CreateOrderPaymentDto {

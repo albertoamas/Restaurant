@@ -8,8 +8,11 @@ import { Input } from '../ui/Input';
 import { Badge } from '../ui/Badge';
 import { CategoryTabs } from '../pos/CategoryTabs';
 import { CompactProductGrid } from '../pos/CompactProductGrid';
+import { useOptionPicker } from '../pos/useOptionPicker';
 import { PAYMENT_METHODS } from '../pos/PaymentMethodSection';
+import { ItemName } from './ItemName';
 import { OrderStatusBadge } from './OrderStatusBadge';
+import { addLine, changeLine, toOrderItems, unitsByProduct, type CartItem } from '../../store/cart.store';
 import { ordersApi } from '../../api/orders.api';
 import { handleApiError } from '../../utils/api-error';
 import { useActiveProducts } from '../../hooks/useProducts';
@@ -18,16 +21,10 @@ import { useAuth } from '../../context/auth.context';
 import { useSettingsStore } from '../../store/settings.store';
 import { Notice } from '../ui/Notice';
 import { bs } from '../../utils/money';
+import { optionsText } from '../../utils/product-options';
 import { orderTypeLabels } from '../../utils/order';
 
 /* --- Types ---------------------------------------------------------------- */
-
-interface CartEntry {
-  productId: string;
-  name: string;
-  price: number;
-  quantity: number;
-}
 
 interface Props {
   isOpen: boolean;
@@ -48,7 +45,7 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [search, setSearch]                     = useState('');
-  const [cart, setCart]                         = useState<CartEntry[]>([]);
+  const [cart, setCart]                         = useState<CartItem[]>([]);
   const [selectedMethod, setSelectedMethod]     = useState<PaymentMethod | null>(null);
   const [loading, setLoading]                   = useState(false);
   const [mobileStep, setMobileStep]             = useState<'pick' | 'review'>('pick');
@@ -72,31 +69,8 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
     return matchCat && matchSearch;
   });
 
-  const addToCart = (product: { id: string; name: string; price: number }) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.productId === product.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i,
-        );
-      }
-      return [...prev, { productId: product.id, name: product.name, price: product.price, quantity: 1 }];
-    });
-  };
-
-  const incrementCart = (productId: string) => {
-    setCart((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, quantity: i.quantity + 1 } : i)),
-    );
-  };
-
-  const decrementCart = (productId: string) => {
-    setCart((prev) => {
-      const item = prev.find((i) => i.productId === productId);
-      if (item && item.quantity <= 1) return prev.filter((i) => i.productId !== productId);
-      return prev.map((i) => (i.productId === productId ? { ...i, quantity: i.quantity - 1 } : i));
-    });
-  };
+  const { pick, pickAgain, picker } = useOptionPicker((product, options) => setCart((prev) => addLine(prev, product, options)));
+  const change = (key: string, delta: 1 | -1) => setCart((prev) => changeLine(prev, key, delta));
 
   const cartTotal     = Math.round(cart.reduce((s, i) => s + i.price * i.quantity, 0) * 100) / 100;
   const newOrderTotal = Math.round((order.total + cartTotal) * 100) / 100;
@@ -106,14 +80,14 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
   const canConfirm   = !cartEmpty && (!needsPayment || selectedMethod !== null) && !loading;
 
   const availableMethods = PAYMENT_METHODS.filter((m) => !m.cortesiaOnly || allowCortesia);
-  const quantities = useMemo(() => Object.fromEntries(cart.map((i) => [i.productId, i.quantity])), [cart]);
+  const quantities = useMemo(() => unitsByProduct(cart), [cart]);
 
   const handleConfirm = async () => {
     if (!canConfirm) return;
     setLoading(true);
     try {
       const updated = await ordersApi.addItems(order.id, {
-        items: cart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        items: toOrderItems(cart),
         ...(needsPayment && selectedMethod
           ? { payment: { method: selectedMethod, amount: cartTotal } }
           : {}),
@@ -137,6 +111,7 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
   const reviewing = mobileStep === 'review';
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
@@ -177,7 +152,7 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
           <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 sm:px-6">
             <CompactProductGrid
               products={filteredProducts}
-              onSelect={addToCart}
+              onSelect={pick}
               showImages={showProductImages}
               categories={categories}
               quantities={quantities}
@@ -209,7 +184,7 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
                 {order.items.map((item) => (
                   <li key={item.id} className="flex gap-2 py-0.5">
                     <span className="w-5 shrink-0 font-semibold tabular-nums">{item.quantity}</span>
-                    <span className="min-w-0 flex-1">{item.productName}</span>
+                    <ItemName item={item} className="flex-1" optionsClass="" />
                     <span className="tabular-nums">{item.subtotal.toFixed(2)}</span>
                   </li>
                 ))}
@@ -222,15 +197,16 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
               ) : (
                 <ul className="divide-y divide-line px-2 pt-1 pb-2">
                   {cart.map((item) => (
-                    <li key={item.productId} className="flex items-center gap-2 px-2 py-1.5">
+                    <li key={item.key} className="flex items-center gap-2 px-2 py-1.5">
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block text-body font-semibold text-main">{item.name}</span>
+                        {item.options.length > 0 && <span className="block text-label text-soft">{optionsText(item.options.map((o) => o.name))}</span>}
                         <span className="block text-[12px] text-muted">{bs(item.price)} c/u</span>
                       </span>
                       <span className="flex h-9 shrink-0 items-center rounded-control border border-line">
                         <button
                           type="button"
-                          onClick={() => decrementCart(item.productId)}
+                          onClick={() => change(item.key, -1)}
                           aria-label={item.quantity === 1 ? `Quitar ${item.name}` : `Uno menos de ${item.name}`}
                           className={`flex h-full w-9 items-center justify-center rounded-l-control hover:bg-surface-2 ${item.quantity === 1 ? 'text-danger-text' : 'text-soft'}`}
                         >
@@ -239,7 +215,7 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
                         <span className="min-w-6 text-center text-body font-semibold tabular-nums text-main">{item.quantity}</span>
                         <button
                           type="button"
-                          onClick={() => incrementCart(item.productId)}
+                          onClick={() => pickAgain(item, products.find((p) => p.id === item.productId), () => change(item.key, 1))}
                           aria-label={`Uno más de ${item.name}`}
                           className="flex h-full w-9 items-center justify-center rounded-r-control text-soft hover:bg-surface-2"
                         >
@@ -316,5 +292,7 @@ export function AddItemsToOrderModal({ isOpen, onClose, order, onUpdated }: Prop
         </div>
       </div>
     </Modal>
+    {picker}
+    </>
   );
 }

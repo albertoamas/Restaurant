@@ -22,6 +22,8 @@ interface Props {
   onConfirm: (payments: PaymentEntry[], customer: CustomerPayload, orderType: OrderType) => Promise<void>;
   onDeferPayment?: (customer: CustomerPayload, orderType: OrderType) => Promise<void>;
   allowCortesia?: boolean;
+  /** Dónde se registra la venta; solo si el negocio tiene varias sucursales. */
+  branchName?: string | null;
 }
 
 const ORDER_TYPES = [
@@ -53,7 +55,7 @@ function StepHeader({ n, label, done }: { n: number; label: string; done: boolea
  * Cobro de un pedido nuevo en el POS, en una columna y en el orden en que se atiende: tipo,
  * cliente (opcional) y método de pago, pegado al botón Cobrar. Obligatorios: tipo y pago.
  */
-export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment, allowCortesia = false }: Props) {
+export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment, allowCortesia = false, branchName }: Props) {
   const { setOrderType } = useCartStore();
   const payment = usePaymentSelection(total);
 
@@ -133,7 +135,10 @@ export function PaymentModal({ isOpen, onClose, total, onConfirm, onDeferPayment
       footer={
         <div className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-label font-semibold text-soft">Total</span>
+            <span className="min-w-0 text-label font-semibold text-soft">
+              Total
+              {branchName && <span className="block truncate text-caption font-medium">En {branchName}</span>}
+            </span>
             <Amount value={total} className="text-main" />
           </div>
           <div className={`grid gap-2 ${onDeferPayment ? 'sm:grid-cols-[1fr_auto]' : ''}`}>

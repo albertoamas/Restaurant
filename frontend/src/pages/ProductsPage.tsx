@@ -25,6 +25,7 @@ import { handleApiError } from '../utils/api-error';
 import { ProductFormModal } from '../components/products/ProductFormModal';
 import { ProductThumb } from '../components/products/ProductThumb';
 import { ProductCategories } from '../components/products/ProductCategories';
+import { ProductOptions } from '../components/products/ProductOptions';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { chipClass } from '../components/ui/filter-chip';
 import { Notice } from '../components/ui/Notice';
@@ -38,8 +39,9 @@ export function ProductsPage() {
     q, setQ, categoryId, setCategoryId,
   } = useProducts();
   const { categories, loading: catsLoading, reload: reloadCategories } = useCategories();
-  const [tab, setTab] = useState<'products' | 'categories'>('products');
+  const [tab, setTab] = useState<'products' | 'categories' | 'options'>('products');
   const [newCategory, setNewCategory] = useState(false);
+  const [newOptions, setNewOptions] = useState(false);
   const maxProducts = useSettingsStore((s) => s.planLimits?.maxProducts);
 
   // El plan cuenta solo los productos activos.
@@ -109,17 +111,22 @@ export function ProductsPage() {
               label="Sección del catálogo"
               value={tab}
               onChange={setTab}
-              options={[{ value: 'products', label: 'Productos' }, { value: 'categories', label: 'Categorías' }]}
+              options={[{ value: 'products', label: 'Productos' }, { value: 'categories', label: 'Categorías' }, { value: 'options', label: 'Opciones' }]}
             />
             {tab === 'products' ? (
               <Button onClick={() => setForm({ open: true, product: null })} disabled={full}>
                 <Icon name="plus" size={18} />
                 Nuevo producto
               </Button>
-            ) : (
+            ) : tab === 'categories' ? (
               <Button onClick={() => setNewCategory(true)}>
                 <Icon name="plus" size={18} />
                 Nueva categoría
+              </Button>
+            ) : (
+              <Button onClick={() => setNewOptions(true)}>
+                <Icon name="plus" size={18} />
+                Nueva lista
               </Button>
             )}
           </>
@@ -132,6 +139,8 @@ export function ProductsPage() {
 
       {tab === 'categories' ? (
         <ProductCategories categories={categories} loading={catsLoading} onChanged={refresh} createOpen={newCategory} onCreateClose={() => setNewCategory(false)} />
+      ) : tab === 'options' ? (
+        <ProductOptions createOpen={newOptions} onCreate={() => setNewOptions(true)} onCreateClose={() => setNewOptions(false)} />
       ) : (<>
       <div className="mb-4 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row">

@@ -11,8 +11,8 @@ interface Props {
 }
 
 const FADE = {
-  page: 'from-surface-page via-surface-page/90',
-  card: 'from-surface-card via-surface-card/90',
+  page: 'from-surface-page',
+  card: 'from-surface-card',
 };
 
 /**
@@ -83,9 +83,11 @@ export function CategoryTabs({ categories, selected, onSelect, surface = 'page' 
   ].join(' ');
 
   // Botón de borde: solo con mouse (en táctil se arrastra) y solo si hay algo oculto de ese lado.
+  // Llega hasta donde llega la fila (`-mx-1`) y es sólido debajo del botón: si no, asomaban pedazos
+  // de la categoría tapada a los costados de la flecha.
   const edgeButton = (side: 'left' | 'right') => (
     <div
-      className={`pointer-events-none absolute inset-y-0 ${side === 'left' ? 'left-0 bg-gradient-to-r' : 'right-0 bg-gradient-to-l'} hidden w-16 items-center ${FADE[surface]} to-transparent [@media(hover:hover)]:flex ${
+      className={`pointer-events-none absolute inset-y-0 ${side === 'left' ? '-left-1 pl-1 bg-gradient-to-r' : '-right-1 pr-1 bg-gradient-to-l'} hidden w-20 items-center ${FADE[surface]} from-60% to-transparent [@media(hover:hover)]:flex ${
         side === 'left' ? 'justify-start' : 'justify-end'
       }`}
     >
@@ -103,7 +105,7 @@ export function CategoryTabs({ categories, selected, onSelect, surface = 'page' 
 
   return (
     <div className="relative">
-      <div ref={rowRef} role="toolbar" aria-label="Categorías" className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1 py-0.5">
+      <div ref={rowRef} role="toolbar" aria-label="Categorías" className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1 py-0.5 [@media(hover:hover)]:scroll-px-20">
         <button onClick={() => onSelect(null)} aria-pressed={selected === null} className={chip(selected === null)}>
           Todos
         </button>

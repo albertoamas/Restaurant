@@ -4,6 +4,8 @@ import { CreateCustomerRequest } from './customer.types';
 export interface CreateOrderItemRequest {
   productId: string;
   quantity: number;
+  /** Lo elegido, repetido si se repite (dos veces chocolate). Falta si el producto no pide nada. */
+  optionIds?: string[];
 }
 
 export interface OrderPaymentDto {
@@ -43,6 +45,8 @@ export interface OrderItemDto {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  /** Nombres de lo elegido, en el orden de la lista. */
+  options?: string[];
 }
 
 export interface OrderDto {
