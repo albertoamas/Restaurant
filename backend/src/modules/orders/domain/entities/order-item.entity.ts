@@ -8,6 +8,14 @@ export interface OrderItemProps {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  /** Nombres de lo elegido al vender, en el orden de la lista. */
+  options?: string[];
+}
+
+/** El mismo producto, con lo mismo elegido y al mismo precio: van en una sola línea. */
+export function isSameLine(a: OrderItem, b: OrderItem): boolean {
+  return a.productId === b.productId && a.unitPrice === b.unitPrice
+    && a.options.length === b.options.length && a.options.every((o, i) => o === b.options[i]);
 }
 
 export class OrderItem {
@@ -18,6 +26,7 @@ export class OrderItem {
   readonly quantity: number;
   readonly unitPrice: number;
   readonly subtotal: number;
+  readonly options: string[];
 
   private constructor(props: OrderItemProps) {
     this.id = props.id;
@@ -27,6 +36,7 @@ export class OrderItem {
     this.quantity = props.quantity;
     this.unitPrice = props.unitPrice;
     this.subtotal = props.subtotal;
+    this.options = props.options ?? [];
   }
 
   static create(props: {
@@ -35,6 +45,7 @@ export class OrderItem {
     productName: string;
     quantity: number;
     unitPrice: number;
+    options?: string[];
   }): OrderItem {
     const subtotal = Math.round(props.quantity * props.unitPrice * 100) / 100;
 
@@ -46,6 +57,7 @@ export class OrderItem {
       quantity: props.quantity,
       unitPrice: props.unitPrice,
       subtotal,
+      options: props.options,
     });
   }
 

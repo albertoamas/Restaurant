@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useCartStore } from '../../store/cart.store';
+import { useCartStore, type CartItem as CartLine } from '../../store/cart.store';
 import { CartItem } from './CartItem';
 import { Button } from '../ui/Button';
 import { Amount } from '../ui/Amount';
@@ -35,8 +35,8 @@ export function OrderToolbar() {
   );
 }
 
-export function OrderLines() {
-  const { items, incrementItem, decrementItem } = useCartStore();
+export function OrderLines({ onIncrement }: { onIncrement: (item: CartLine) => void }) {
+  const { items, decrementItem } = useCartStore();
   if (items.length === 0) {
     return <EmptyState compact icon="cart" title="Pedido vacío" description="Toca un producto para agregarlo." />;
   }
@@ -44,10 +44,10 @@ export function OrderLines() {
     <div>
       {items.map((item) => (
         <CartItem
-          key={item.productId}
+          key={item.key}
           item={item}
-          onIncrement={() => incrementItem(item.productId)}
-          onDecrement={() => decrementItem(item.productId)}
+          onIncrement={() => onIncrement(item)}
+          onDecrement={() => decrementItem(item.key)}
         />
       ))}
     </div>
@@ -103,7 +103,7 @@ export function OrderTotal({ onCharge }: { onCharge: () => void }) {
 }
 
 /** Panel lateral del pedido (lg+). */
-export function OrderPanel({ onCharge }: { onCharge: () => void }) {
+export function OrderPanel({ onCharge, onIncrement }: { onCharge: () => void; onIncrement: (item: CartLine) => void }) {
   return (
     <div className="flex flex-col h-full bg-surface-card">
       <div className="px-5 pt-4 pb-2 shrink-0">
@@ -111,7 +111,7 @@ export function OrderPanel({ onCharge }: { onCharge: () => void }) {
         <OrderToolbar />
       </div>
       <div className="flex-1 overflow-y-auto px-5">
-        <OrderLines />
+        <OrderLines onIncrement={onIncrement} />
       </div>
       <div className="px-5 py-3 border-t border-line shrink-0">
         <OrderNote />

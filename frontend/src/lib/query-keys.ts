@@ -1,6 +1,7 @@
 export const queryKeys = {
   // ── Static ────────────────────────────────────────────────────────────────
   categories:  ['categories']  as const,
+  optionGroups: ['optionGroups'] as const,
   branches:    ['branches']    as const,
   users:       ['users']       as const,
   plans:       ['plans']       as const,

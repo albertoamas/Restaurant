@@ -41,6 +41,7 @@ function toDomain(row: OrderWithRelations): Order {
       quantity: item.quantity,
       unitPrice: Number(item.unitPrice),
       subtotal: Number(item.subtotal),
+      options: item.options,
     }),
   );
 
@@ -133,6 +134,7 @@ export class OrderRepository implements OrderRepositoryPort {
             quantity:    item.quantity,
             unitPrice:   item.unitPrice,
             subtotal:    item.subtotal,
+            options:     item.options,
           })),
         },
         payments: {
@@ -308,6 +310,7 @@ export class OrderRepository implements OrderRepositoryPort {
               quantity:    item.quantity,
               unitPrice:   item.unitPrice,
               subtotal:    item.subtotal,
+              options:     item.options,
             },
           });
         }

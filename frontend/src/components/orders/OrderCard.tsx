@@ -7,6 +7,7 @@ import { OrderNumber } from '../ui/OrderNumber';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Stamp } from '../ui/Stamp';
+import { ItemName } from './ItemName';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { NEXT_STEP, ORDER_STATUS_UI, ORDER_STEPS } from './order-status';
 import { OrderActionsMenu, ACTIVE_STATUSES } from './OrderActionsMenu';
@@ -133,7 +134,7 @@ export function OrderCard({ order, onStatusChange, onPayOrder, onEdit, onAddItem
         {order.items.map((item) => (
           <li key={item.id} className="flex gap-2">
             <span className="w-6 shrink-0 font-semibold tabular-nums">{item.quantity}</span>
-            <span className="min-w-0">{item.productName}</span>
+            <ItemName item={item} />
           </li>
         ))}
       </ul>
@@ -232,7 +233,7 @@ export function OrderClosedCard({ order, onEdit, onStatusChange, counter = false
         {order.items.map((item) => (
           <li key={item.id} className="flex gap-2">
             <span className="w-6 shrink-0 font-semibold tabular-nums">{item.quantity}</span>
-            <span className="min-w-0">{item.productName}</span>
+            <ItemName item={item} />
           </li>
         ))}
       </ul>

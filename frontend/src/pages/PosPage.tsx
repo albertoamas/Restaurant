@@ -2,15 +2,16 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { handleApiError } from '../utils/api-error';
-import type { OrderDto } from '@pos/shared';
+import type { OrderDto, ProductDto } from '@pos/shared';
 import { PaymentMethod, OrderType, OrderFlow } from '@pos/shared';
 import type { CustomerPayload, PaymentEntry } from '../components/pos/PaymentModal';
 import { ordersApi } from '../api/orders.api';
-import { useCartStore } from '../store/cart.store';
+import { toOrderItems, unitsByProduct, useCartStore, type CartItem } from '../store/cart.store';
 import { useAuth } from '../context/auth.context';
 import { useCashSessionStore } from '../store/cashSession.store';
 import { CategoryTabs } from '../components/pos/CategoryTabs';
 import { Icon } from '../components/ui/Icon';
+import { useOptionPicker } from '../components/pos/useOptionPicker';
 import { ProductGrid } from '../components/pos/ProductGrid';
 import { OrderPanel, OrderLines, OrderNote, OrderToolbar, OrderTotal, itemsLabel } from '../components/pos/OrderPanel';
 import { Button } from '../components/ui/Button';
@@ -38,10 +39,10 @@ export function PosPage() {
   const [showCart, setShowCart] = useState(false);
   const [lastOrder, setLastOrder] = useState<OrderDto | null>(null);
 
-  const { items, notes, addItem, getTotal, getItemCount, clear } = useCartStore();
+  const { items, notes, addItem, incrementItem, getTotal, getItemCount, clear } = useCartStore();
   const itemCount = getItemCount();
   // Unidades por producto, para mostrarlas en su tarjeta del catálogo.
-  const quantities = Object.fromEntries(items.map((i) => [i.productId, i.quantity]));
+  const quantities = unitsByProduct(items);
   const { currentBranchId, user } = useAuth();
   // El dueño sin sucursal elegida: se le pregunta al entrar y cada vez que intenta vender.
   const needsBranch = user?.role === 'OWNER' && !currentBranchId;
@@ -66,9 +67,12 @@ export function PosPage() {
     return matchesCategory && matchesSearch;
   });
 
-  const handleProductSelect = (product: { id: string; name: string; price: number }) => {
+  const { pick, pickAgain, picker } = useOptionPicker(addItem);
+  const handleIncrement = (item: CartItem) =>
+    pickAgain(item, products.find((p) => p.id === item.productId), () => incrementItem(item.key));
+  const handleProductSelect = (product: ProductDto) => {
     if (needsBranch) { setAskBranch(true); return; }
-    addItem({ id: product.id, name: product.name, price: product.price });
+    pick(product);
   };
 
   const handleCharge = () => {
@@ -89,7 +93,7 @@ export function PosPage() {
         type: orderType,
         payments: payments.map((p) => ({ method: p.method, amount: p.amount })),
         notes: notes.trim() || undefined,
-        items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        items: toOrderItems(items),
         ...(customer?.customerId ? { customerId: customer.customerId } : {}),
         ...(customer?.createCustomer ? { createCustomer: customer.createCustomer } : {}),
       });
@@ -153,7 +157,7 @@ export function PosPage() {
 
       {/* Pedido: panel lateral en escritorio */}
       <aside aria-label="Pedido" className="hidden lg:block w-[340px] xl:w-[380px] shrink-0 border-l border-line">
-        <OrderPanel onCharge={handleCharge} />
+        <OrderPanel onCharge={handleCharge} onIncrement={handleIncrement} />
       </aside>
 
       {/* Celular y tablet vertical: resumen del pedido encima de la navegación. Mismo fondo y sin sombra:
@@ -181,7 +185,7 @@ export function PosPage() {
         footer={<OrderTotal onCharge={handleCharge} />}
       >
         <OrderToolbar />
-        <OrderLines />
+        <OrderLines onIncrement={handleIncrement} />
         <div className="pt-3 mt-1 border-t border-line">
           <OrderNote />
         </div>
@@ -201,7 +205,7 @@ export function PosPage() {
               type: orderType,
               payments: [],
               notes: notes.trim() || undefined,
-              items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+              items: toOrderItems(items),
               ...(customer?.customerId ? { customerId: customer.customerId } : {}),
               ...(customer?.createCustomer ? { createCustomer: customer.createCustomer } : {}),
             });
@@ -217,6 +221,8 @@ export function PosPage() {
           }
         }}
       />
+
+      {picker}
 
       {lastOrder && (
         <OrderSuccessModal

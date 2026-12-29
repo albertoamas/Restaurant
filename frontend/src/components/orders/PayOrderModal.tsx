@@ -8,6 +8,7 @@ import { usePaymentSelection } from '../pos/usePaymentSelection';
 import { orderTypeLabels } from '../../utils/order';
 import { ordersApi } from '../../api/orders.api';
 import { handleApiError } from '../../utils/api-error';
+import { ItemName } from './ItemName';
 import { bs } from '../../utils/money';
 
 interface Props {
@@ -78,8 +79,8 @@ export function PayOrderModal({ isOpen, onClose, order, onPaid, allowCortesia = 
           <ul className="mt-2 max-h-40 overflow-y-auto divide-y divide-line">
             {order.items.map((i) => (
               <li key={i.id} className="flex items-baseline justify-between gap-3 py-1.5 text-label">
-                <span className="text-main min-w-0">
-                  <span className="font-semibold">{i.quantity}</span> {i.productName}
+                <span className="flex min-w-0 flex-1 gap-1.5 text-main">
+                  <span className="font-semibold">{i.quantity}</span> <ItemName item={i} optionsClass="text-soft" />
                 </span>
                 <span className="text-soft tabular-nums shrink-0">{bs(Number(i.subtotal))}</span>
               </li>

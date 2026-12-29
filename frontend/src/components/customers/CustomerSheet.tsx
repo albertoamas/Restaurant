@@ -11,6 +11,7 @@ import { Button, buttonClasses } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Skeleton';
 import { ORDER_STATUS_UI } from '../orders/order-status';
+import { ItemName } from '../orders/ItemName';
 import { bs } from '../../utils/money';
 import { internationalPhone } from '../../utils/phone';
 import { whatsappUrl } from '../../utils/billing-messages';
@@ -128,7 +129,7 @@ function OrderTicket({ order }: { order: OrderDto }) {
         {order.items.map((i) => (
           <li key={i.id} className="flex gap-3">
             <span className="w-6 shrink-0 text-right tabular-nums">{i.quantity}</span>
-            <span className="min-w-0">{i.productName}</span>
+            <ItemName item={i} optionsClass="text-muted" />
           </li>
         ))}
       </ul>

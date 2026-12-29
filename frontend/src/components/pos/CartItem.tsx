@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '../ui/Icon';
 import type { CartItem as CartItemType } from '../../store/cart.store';
 import { bs } from '../../utils/money';
+import { optionsText } from '../../utils/product-options';
 
 interface Props {
   item: CartItemType;
@@ -43,6 +44,7 @@ export function CartItem({ item, onIncrement, onDecrement }: Props) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-body font-semibold text-main leading-snug line-clamp-2">{item.name}</p>
+          {item.options.length > 0 && <p className="text-label text-soft">{optionsText(item.options.map((o) => o.name))}</p>}
           <p className="text-caption text-muted">{bs(item.price)} c/u</p>
         </div>
         <span className="text-body font-bold text-main whitespace-nowrap">

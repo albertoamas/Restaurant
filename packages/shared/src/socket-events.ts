@@ -23,6 +23,8 @@ export const SOCKET_EVENTS = {
   CATEGORY_CREATED:     'category.created',
   CATEGORY_UPDATED:     'category.updated',
   CATEGORY_DELETED:     'category.deleted',
+  // Una lista de opciones (sabores) se creó, cambió o se borró: se releen las listas y los productos.
+  OPTION_GROUPS_CHANGED: 'option_groups.changed',
 
   // Customers
   CUSTOMER_CREATED:     'customer.created',

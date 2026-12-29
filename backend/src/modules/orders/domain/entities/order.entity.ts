@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { OrderType, OrderStatus, PaymentMethod } from '@pos/shared';
-import { OrderItem } from './order-item.entity';
+import { isSameLine, OrderItem } from './order-item.entity';
 import { OrderPayment } from './order-payment.entity';
 
 export interface OrderCustomer {
@@ -174,7 +174,7 @@ export class Order {
     const merged = [...this.items];
 
     for (const incoming of newItems) {
-      const existing = merged.find((i) => i.productId === incoming.productId);
+      const existing = merged.find((i) => isSameLine(i, incoming));
       if (existing) {
         const newQty      = existing.quantity + incoming.quantity;
         const newSubtotal = Math.round(newQty * existing.unitPrice * 100) / 100;
@@ -187,6 +187,7 @@ export class Order {
           quantity:    newQty,
           unitPrice:   existing.unitPrice,
           subtotal:    newSubtotal,
+          options:     existing.options,
         });
         merged.splice(merged.indexOf(existing), 1, updated);
       } else {

@@ -13,6 +13,8 @@ import { Order } from '../../domain/entities/order.entity';
 import { OrderItem } from '../../domain/entities/order-item.entity';
 import { OrderRepositoryPort } from '../../domain/ports/order-repository.port';
 import { ProductRepositoryPort } from '../../../catalog/domain/ports/product-repository.port';
+import { OPTION_GROUP_REPOSITORY_PORT, OptionGroupRepositoryPort } from '../../../catalog/domain/ports/option-group-repository.port';
+import { optionResolver } from '../item-options';
 import { CashSessionRepositoryPort } from '../../../cash-session/domain/ports/cash-session-repository.port';
 import { EventsService } from '../../../events/events.service';
 import { RaffleAutoTicketService } from '../../../raffles/application/services/raffle-auto-ticket.service';
@@ -39,6 +41,8 @@ export class AddOrderItemsUseCase {
     @Optional() private readonly raffleAutoTicket?: RaffleAutoTicketService,
     @Optional() @Inject('TenantRepositoryPort')
     private readonly tenantRepository?: TenantRepositoryPort,
+    @Optional() @Inject(OPTION_GROUP_REPOSITORY_PORT)
+    private readonly optionGroups?: OptionGroupRepositoryPort,
   ) {}
 
   async execute(
@@ -99,6 +103,7 @@ export class AddOrderItemsUseCase {
     }
 
     const productMap = new Map(products.map((p) => [p.id, p]));
+    const optionsOf  = await optionResolver(dto.items, tenantId, this.optionGroups);
 
     // 4. Build incoming OrderItem entities with price snapshot
     const incomingItems: OrderItem[] = dto.items.map((itemDto) => {
@@ -108,7 +113,7 @@ export class AddOrderItemsUseCase {
         productId:   product.id,
         productName: product.name,
         quantity:    itemDto.quantity,
-        unitPrice:   product.price,
+        ...optionsOf(product, itemDto.optionIds),
       });
     });
 
