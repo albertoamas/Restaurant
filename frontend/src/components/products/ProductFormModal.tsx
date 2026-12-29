@@ -3,10 +3,12 @@ import toast from 'react-hot-toast';
 import type { ProductDto, CreateProductRequest, CategoryDto } from '@pos/shared';
 import { productsApi } from '../../api/products.api';
 import { uploadsApi } from '../../api/uploads.api';
+import { useOptionGroups } from '../../hooks/useOptionGroups';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { Icon } from '../ui/Icon';
+import { ONE, RuleSelect, type Rule } from './RuleSelect';
 import { handleApiError } from '../../utils/api-error';
 
 interface ProductFormModalProps {
@@ -28,6 +30,9 @@ export function ProductFormModal({ isOpen, onClose, onSaved, onDelete, product, 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [saving, setSaving] = useState(false);
+  const { groups } = useOptionGroups();
+  /** Qué se elige de cada lista, solo las que pide este producto. */
+  const [rules, setRules] = useState<Record<string, Rule>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -43,6 +48,7 @@ export function ProductFormModal({ isOpen, onClose, onSaved, onDelete, product, 
       setImagePreview('');
     }
     setImageFile(null);
+    setRules(Object.fromEntries((product?.optionGroups ?? []).map((l) => [l.groupId, { required: l.required, choose: l.choose }])));
   }, [product, isOpen, categories]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,7 +74,8 @@ export function ProductFormModal({ isOpen, onClose, onSaved, onDelete, product, 
     try {
       let finalImageUrl: string | null | undefined = form.imageUrl || null;
       if (imageFile) finalImageUrl = await uploadsApi.image(imageFile);
-      const data = { name: form.name.trim(), price: parseFloat(form.price), categoryId: form.categoryId, imageUrl: finalImageUrl };
+      const optionGroups = groups.filter((g) => rules[g.id]).map((g) => ({ groupId: g.id, ...rules[g.id] }));
+      const data = { name: form.name.trim(), price: parseFloat(form.price), categoryId: form.categoryId, imageUrl: finalImageUrl, ...(groups.length > 0 ? { optionGroups } : {}) };
       if (product) await productsApi.update(product.id, data);
       else         await productsApi.create(data as CreateProductRequest);
       toast.success(product ? 'Producto actualizado' : `${data.name} agregado al catálogo`);
@@ -126,6 +133,32 @@ export function ProductFormModal({ isOpen, onClose, onSaved, onDelete, product, 
             {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
           </Select>
         </div>
+
+        {/* Solo para quien usa listas (pestaña Opciones), y solo las de este producto. */}
+        {groups.length > 0 && (
+          <div>
+            <p className="mb-1.5 text-label font-medium text-soft">Opciones al vender</p>
+            <div className="space-y-2">
+              {groups.filter((g) => rules[g.id]).map((g) => (
+                <div key={g.id} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 break-words text-body font-semibold text-main">{g.name}</span>
+                  <div className="w-44 shrink-0">
+                    <RuleSelect name={`${g.name}: cuántas se eligen`} value={rules[g.id]} onChange={(rule) => setRules({ ...rules, [g.id]: rule })} />
+                  </div>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setRules(Object.fromEntries(Object.entries(rules).filter(([id]) => id !== g.id)))} aria-label={`Quitar ${g.name}`} title="Quitar">
+                    <Icon name="x" size={16} />
+                  </Button>
+                </div>
+              ))}
+              {groups.some((g) => !rules[g.id]) && (
+                <Select aria-label="Agregar opciones" value="" onChange={(e) => setRules({ ...rules, [e.target.value]: ONE })}>
+                  <option value="" disabled>Agregar opciones</option>
+                  {groups.filter((g) => !rules[g.id]).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </Select>
+              )}
+            </div>
+          </div>
+        )}
 
         <div>
           <p className="mb-1.5 text-label font-medium text-soft">Foto (opcional)</p>

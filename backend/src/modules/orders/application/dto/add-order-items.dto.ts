@@ -7,6 +7,7 @@ import {
   Max,
   Min,
   ValidateNested,
+  ArrayMaxSize,
   ArrayMinSize,
   IsUUID,
 } from 'class-validator';
@@ -21,6 +22,13 @@ export class AddOrderItemDto {
   @Min(1)
   @Max(999)
   quantity: number;
+
+  /** Lo elegido (sabores), repetido si se repite. Lo valida `optionResolver`. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  optionIds?: string[];
 }
 
 export class AddItemsPaymentDto {

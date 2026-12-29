@@ -5,7 +5,7 @@ import type { CategoryDto, ProductDto } from '@pos/shared';
 import { CartItem } from './CartItem';
 import { ProductGrid } from './ProductGrid';
 
-const item = (quantity: number) => ({ productId: 'p1', name: 'Pique macho', price: 65, quantity });
+const item = (quantity: number) => ({ key: 'p1', options: [], productId: 'p1', name: 'Pique macho', price: 65, quantity });
 
 describe('CartItem', () => {
   it('con más de una unidad, el botón izquierdo quita una unidad', async () => {

@@ -2,21 +2,60 @@ import { create } from 'zustand';
 import { OrderType } from '@pos/shared';
 import { resetSaleKey } from '../utils/sale-key';
 
+export interface ItemOption {
+  id: string;
+  name: string;
+  extraPrice: number;
+}
+
 export interface CartItem {
+  /** Una línea por producto y lo elegido en él: dos helados de sabores distintos son dos líneas. */
+  key: string;
   productId: string;
   name: string;
+  /** Con los extras elegidos. */
   price: number;
   quantity: number;
+  /** Lo elegido (sabores), en el orden de su lista. Vacío si el producto no pide nada. */
+  options: ItemOption[];
 }
+
+type Sellable = { id: string; name: string; price: number };
+
+/** Suma uno a la línea igual, o agrega una línea. */
+export function addLine(items: CartItem[], product: Sellable, options: ItemOption[] = []): CartItem[] {
+  const key = [product.id, ...options.map((o) => o.id)].join(' ');
+  if (items.some((i) => i.key === key)) return changeLine(items, key, 1);
+  const price = Math.round(options.reduce((sum, o) => sum + o.extraPrice, product.price) * 100) / 100;
+  return [...items, { key, productId: product.id, name: product.name, price, quantity: 1, options }];
+}
+
+/** Uno más o uno menos; al llegar a cero la línea se quita. */
+export function changeLine(items: CartItem[], key: string, delta: 1 | -1): CartItem[] {
+  return items.map((i) => (i.key === key ? { ...i, quantity: i.quantity + delta } : i)).filter((i) => i.quantity > 0);
+}
+
+/** Unidades por producto, sumando sus líneas. */
+export function unitsByProduct(items: CartItem[]): Record<string, number> {
+  const units: Record<string, number> = {};
+  for (const i of items) units[i.productId] = (units[i.productId] ?? 0) + i.quantity;
+  return units;
+}
+
+/** Los ítems como los pide el servidor. */
+export const toOrderItems = (items: CartItem[]) => items.map((i) => ({
+  productId: i.productId,
+  quantity: i.quantity,
+  ...(i.options.length > 0 ? { optionIds: i.options.map((o) => o.id) } : {}),
+}));
 
 interface CartStore {
   items: CartItem[];
   orderType: OrderType;
   notes: string;
-  addItem: (product: { id: string; name: string; price: number }) => void;
-  removeItem: (productId: string) => void;
-  incrementItem: (productId: string) => void;
-  decrementItem: (productId: string) => void;
+  addItem: (product: Sellable, options?: ItemOption[]) => void;
+  incrementItem: (key: string) => void;
+  decrementItem: (key: string) => void;
   setOrderType: (type: OrderType) => void;
   setNotes: (notes: string) => void;
   clear: () => void;
@@ -29,41 +68,9 @@ export const useCartStore = create<CartStore>((set, get) => ({
   orderType: OrderType.DINE_IN,
   notes: '',
 
-  addItem: (product) =>
-    set((state) => {
-      const existing = state.items.find((i) => i.productId === product.id);
-      if (existing) {
-        return {
-          items: state.items.map((i) =>
-            i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i,
-          ),
-        };
-      }
-      return { items: [...state.items, { productId: product.id, name: product.name, price: product.price, quantity: 1 }] };
-    }),
-
-  removeItem: (productId) =>
-    set((state) => ({ items: state.items.filter((i) => i.productId !== productId) })),
-
-  incrementItem: (productId) =>
-    set((state) => ({
-      items: state.items.map((i) =>
-        i.productId === productId ? { ...i, quantity: i.quantity + 1 } : i,
-      ),
-    })),
-
-  decrementItem: (productId) =>
-    set((state) => {
-      const item = state.items.find((i) => i.productId === productId);
-      if (item && item.quantity <= 1) {
-        return { items: state.items.filter((i) => i.productId !== productId) };
-      }
-      return {
-        items: state.items.map((i) =>
-          i.productId === productId ? { ...i, quantity: i.quantity - 1 } : i,
-        ),
-      };
-    }),
+  addItem: (product, options) => set((state) => ({ items: addLine(state.items, product, options) })),
+  incrementItem: (key) => set((state) => ({ items: changeLine(state.items, key, 1) })),
+  decrementItem: (key) => set((state) => ({ items: changeLine(state.items, key, -1) })),
 
   setOrderType: (type) => set({ orderType: type }),
 

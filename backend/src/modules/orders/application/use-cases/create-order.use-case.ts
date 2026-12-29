@@ -8,6 +8,8 @@ import { OrderPayment } from '../../domain/entities/order-payment.entity';
 import { OrderRepositoryPort } from '../../domain/ports/order-repository.port';
 import { BranchAccessService } from '../../../branch/application/services/branch-access.service';
 import { ProductRepositoryPort } from '../../../catalog/domain/ports/product-repository.port';
+import { OPTION_GROUP_REPOSITORY_PORT, OptionGroupRepositoryPort } from '../../../catalog/domain/ports/option-group-repository.port';
+import { optionResolver } from '../item-options';
 import { CashSessionRepositoryPort } from '../../../cash-session/domain/ports/cash-session-repository.port';
 import { TenantRepositoryPort } from '../../../tenant/domain/ports/tenant-repository.port';
 import { EventsService } from '../../../events/events.service';
@@ -43,6 +45,9 @@ export class CreateOrderUseCase {
     @Optional() private readonly raffleAutoTicket?: RaffleAutoTicketService,
 
     @Optional() private readonly metricsService?: MetricsService,
+
+    @Optional() @Inject(OPTION_GROUP_REPOSITORY_PORT)
+    private readonly optionGroups?: OptionGroupRepositoryPort,
   ) {}
 
   private readonly logger = new Logger(CreateOrderUseCase.name);
@@ -79,6 +84,9 @@ export class CreateOrderUseCase {
     }
 
     const productMap = new Map(products.map((p) => [p.id, p]));
+    // Antes de crear el cliente o tomar número: un pedido rechazado no deja rastro.
+    const optionsOf = await optionResolver(dto.items, tenantId, this.optionGroups);
+    const itemOptions = dto.items.map((i) => optionsOf(productMap.get(i.productId)!, i.optionIds));
 
     // 3. Resolve optional customer
     let resolvedCustomerId: string | null = null;
@@ -134,7 +142,7 @@ export class CreateOrderUseCase {
     const orderId = uuidv4();
 
     // 7. Build order items with product snapshot (name + price at time of order)
-    const items: OrderItem[] = dto.items.map((itemDto) => {
+    const items: OrderItem[] = dto.items.map((itemDto, index) => {
       const product = productMap.get(itemDto.productId)!;
 
       return OrderItem.create({
@@ -142,7 +150,7 @@ export class CreateOrderUseCase {
         productId: product.id,
         productName: product.name,
         quantity: itemDto.quantity,
-        unitPrice: product.price,
+        ...itemOptions[index],
       });
     });
 

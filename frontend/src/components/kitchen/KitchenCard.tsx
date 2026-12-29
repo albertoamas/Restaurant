@@ -3,6 +3,7 @@ import type { OrderDto } from '@pos/shared';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { ItemName } from '../orders/ItemName';
 import { NEXT_STEP } from '../orders/order-status';
 import { orderTypeLabels } from '../../utils/order';
 import { durationLabel, minutesBetween } from '../../utils/date';
@@ -83,7 +84,7 @@ export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCar
             <span className="inline-flex h-8 min-w-9 shrink-0 translate-y-1 items-center justify-center rounded-control bg-surface-2 px-1.5 font-display text-heading font-extrabold text-main tabular-nums">
               {item.quantity}
             </span>
-            <span className="text-[21px] font-semibold leading-tight text-main">{item.productName}</span>
+            <ItemName item={item} className="text-[21px] font-semibold leading-tight text-main" optionsClass="text-[19px] text-soft" />
           </li>
         ))}
       </ul>

@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ProductPage, ProductRepositoryPort } from '../../domain/ports/product-repository.port';
 import { Product } from '../../domain/entities/product.entity';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { Product as PrismaProduct } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+
+const INCLUDE = { optionGroups: { select: { groupId: true, required: true, choose: true } } } satisfies Prisma.ProductInclude;
+type PrismaProduct = Prisma.ProductGetPayload<{ include: typeof INCLUDE }>;
 
 function toDomain(row: PrismaProduct): Product {
   return Product.reconstitute({
@@ -14,6 +17,7 @@ function toDomain(row: PrismaProduct): Product {
     imageUrl: row.imageUrl,
     isActive: row.isActive,
     createdAt: row.createdAt,
+    optionGroups: row.optionGroups,
   });
 }
 
@@ -33,6 +37,7 @@ export class ProductRepository implements ProductRepositoryPort {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
+        include: INCLUDE,
         // Orden total y estable: por categoría (su orden), luego por nombre y el id para desempatar.
         // Por createdAt no servía: los productos cargados juntos comparten la misma marca de
         // tiempo, y Postgres devolvía los empates en orden físico, que cambia al editar una fila.
@@ -48,6 +53,7 @@ export class ProductRepository implements ProductRepositoryPort {
   async findById(id: string, tenantId: string): Promise<Product | null> {
     const row = await this.prisma.product.findFirst({
       where: { id, tenantId },
+      include: INCLUDE,
     });
     return row ? toDomain(row) : null;
   }
@@ -55,6 +61,7 @@ export class ProductRepository implements ProductRepositoryPort {
   async findByIds(ids: string[], tenantId: string): Promise<Product[]> {
     const rows = await this.prisma.product.findMany({
       where: { id: { in: ids }, tenantId, isActive: true },
+      include: INCLUDE,
     });
     return rows.map(toDomain);
   }
@@ -76,10 +83,13 @@ export class ProductRepository implements ProductRepositoryPort {
       createdAt: product.createdAt,
     };
 
+    const links = product.optionGroups.map(({ groupId, required, choose }) => ({ groupId, required, choose, tenantId: product.tenantId }));
+
     const row = await this.prisma.product.upsert({
       where: { id: product.id },
-      create: data,
-      update: data,
+      create: { ...data, optionGroups: { create: links } },
+      update: { ...data, optionGroups: { deleteMany: {}, create: links } },
+      include: INCLUDE,
     });
     return toDomain(row);
   }

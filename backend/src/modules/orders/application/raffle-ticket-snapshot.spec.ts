@@ -10,8 +10,8 @@ function makeOrder(overrides: { status?: OrderStatus; customerId?: string | null
     status: overrides.status ?? OrderStatus.PENDING, paymentMethod: null,
     payments: (overrides.payments ?? []).map((method, i) => ({ id: `p${i}`, orderId: 'order-1', tenantId: 'tenant-1', method, amount: 50 })),
     items: [
-      { id: 'i1', orderId: 'order-1', productId: 'prod-1', productName: 'Burger', unitPrice: 50, quantity: 2, subtotal: 100 },
-      { id: 'i2', orderId: 'order-1', productId: 'prod-2', productName: 'Soda', unitPrice: 20, quantity: 1, subtotal: 20 },
+      { id: 'i1', orderId: 'order-1', productId: 'prod-1', productName: 'Burger', unitPrice: 50, quantity: 2, subtotal: 100, options: [] },
+      { id: 'i2', orderId: 'order-1', productId: 'prod-2', productName: 'Soda', unitPrice: 20, quantity: 1, subtotal: 20, options: [] },
     ],
     subtotal: 120, total: 120, notes: null, createdBy: 'user-1',
     customerId: overrides.customerId === undefined ? 'cust-1' : overrides.customerId,

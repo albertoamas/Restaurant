@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { OrderType } from '@pos/shared';
-import { useCartStore } from './cart.store';
+import { toOrderItems, unitsByProduct, useCartStore } from './cart.store';
 
 // Reset store between tests
 beforeEach(() => {
@@ -30,13 +30,31 @@ describe('useCartStore', () => {
     expect(items[0].quantity).toBe(2);
   });
 
-  it('removeItem elimina el item correcto', () => {
-    useCartStore.getState().addItem(PRODUCT_A);
-    useCartStore.getState().addItem(PRODUCT_B);
-    useCartStore.getState().removeItem('prod-a');
-    const items = useCartStore.getState().items;
-    expect(items).toHaveLength(1);
-    expect(items[0].productId).toBe('prod-b');
+  it('el mismo producto con otros sabores va en otra línea, y con los mismos se suma', () => {
+    const chocolate = { id: 'c', name: 'Chocolate', extraPrice: 0 };
+    const frutilla = { id: 'f', name: 'Frutilla', extraPrice: 0 };
+    const { addItem } = useCartStore.getState();
+    addItem(PRODUCT_A, [chocolate, chocolate]);
+    addItem(PRODUCT_A, [chocolate, frutilla]);
+    addItem(PRODUCT_A, [chocolate, chocolate]);
+    addItem(PRODUCT_B);
+    const { items } = useCartStore.getState();
+    expect(items.map((i) => i.quantity)).toEqual([2, 1, 1]);
+    expect(unitsByProduct(items)).toEqual({ 'prod-a': 3, 'prod-b': 1 });
+    // Sin opciones no viaja el campo: un servidor anterior lo rechazaría.
+    expect(toOrderItems(items)).toEqual([
+      { productId: 'prod-a', quantity: 2, optionIds: ['c', 'c'] },
+      { productId: 'prod-a', quantity: 1, optionIds: ['c', 'f'] },
+      { productId: 'prod-b', quantity: 1 },
+    ]);
+  });
+
+  it('los extras suman al precio de esa línea', () => {
+    const { addItem } = useCartStore.getState();
+    addItem(PRODUCT_A, [{ id: 'q', name: 'Queso', extraPrice: 5.5 }]);
+    addItem(PRODUCT_A);
+    expect(useCartStore.getState().items.map((i) => i.price)).toEqual([55.5, 50]);
+    expect(useCartStore.getState().getTotal()).toBe(105.5);
   });
 
   it('incrementItem sube la cantidad en 1', () => {

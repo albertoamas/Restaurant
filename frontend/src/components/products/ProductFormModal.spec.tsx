@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { CategoryDto } from '@pos/shared';
 import { ProductFormModal } from './ProductFormModal';
 
+vi.mock('../../hooks/useOptionGroups', () => ({ useOptionGroups: () => ({ groups: [] }) }));
+
 const category = (id: string, name: string) => ({ id, name, sortOrder: 1 }) as CategoryDto;
 
 function open(categories: CategoryDto[]) {

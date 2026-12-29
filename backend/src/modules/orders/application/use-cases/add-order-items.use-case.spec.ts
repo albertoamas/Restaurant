@@ -19,7 +19,7 @@ function makeOrder(customerId: string | null, status: OrderStatus = OrderStatus.
   return Order.reconstitute({
     id: 'order-1', tenantId: TENANT_ID, branchId: 'branch-1', orderNumber: 1, type: OrderType.DINE_IN,
     status, paymentMethod: null, payments: [],
-    items: [{ id: 'i1', orderId: 'order-1', productId: 'prod-1', productName: 'Burger', unitPrice: 50, quantity: 1, subtotal: 50 }],
+    items: [{ id: 'i1', orderId: 'order-1', productId: 'prod-1', productName: 'Burger', unitPrice: 50, quantity: 1, subtotal: 50, options: [] }],
     subtotal: 50, total: 50, notes: null, createdBy: 'user-1', customerId, createdAt: CREATED_AT, updatedAt: CREATED_AT,
   });
 }
