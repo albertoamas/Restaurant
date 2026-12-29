@@ -73,8 +73,10 @@ export function KitchenCard({ order, now, isNext = false, onAction }: KitchenCar
           {order.customer && <span className="truncate text-label text-muted">{order.customer.name}</span>}
         </div>
         <div className="ml-auto shrink-0 text-right" aria-label={`Esperando ${durationLabel(minutes)}${level === 'overdue' ? ', demorado' : ''}`}>
-          <span className={`block font-display text-[30px] font-extrabold leading-none tabular-nums ${TIMER_TEXT[level]}`}>{durationLabel(minutes)}</span>
-          {level === 'overdue' && <span className="text-caption font-bold text-danger-text">Demorado</span>}
+          <span className={`block font-display text-[30px] font-extrabold leading-none tabular-nums ${TIMER_TEXT[level]}`}>{minutes < 1 ? '0 min' : durationLabel(minutes)}</span>
+          {level === 'overdue'
+            ? <span className="text-caption font-bold text-danger-text">Demorado</span>
+            : <span className="text-caption text-muted">Esperando</span>}
         </div>
       </header>
 
